@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ShipSweep by Reveo Labs — Clean code before you ship.</title>
+  <title>ShipSweep by Reveo Labs | Clean code before you ship.</title>
   <link rel="canonical" href="https://shipsweep.reveolabs.com" />
   <meta name="description" content="Deterministic pre-launch code sanitizer, security vulnerability scanner, comment cleaner, and esbuild minifier ($0 AI tokens). A product by Reveo Labs." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://shipsweep.reveolabs.com" />
   <meta property="og:site_name" content="ShipSweep by Reveo Labs" />
-  <meta property="og:title" content="ShipSweep — Clean code before you ship." />
+  <meta property="og:title" content="ShipSweep | Clean code before you ship." />
   <meta property="og:description" content="Catch SQLi, RCE, leaked keys, and bloat before launch. Strip noisy comments safely, export a separate minified bundle, and cut AI review tokens by up to 95%+." />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="ShipSweep — Clean code before you ship." />
+  <meta name="twitter:title" content="ShipSweep | Clean code before you ship." />
   <meta name="twitter:description" content="Deterministic pre-launch code sanitizer, security scanner, comment cleaner & minifier." />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -67,7 +67,7 @@
           <div class="hero-sub-grid">
             <p class="hero-desc">
               Catch leaked keys and security flaws, strip stale comments without breaking directives,
-              and export a separate minified production bundle — all in milliseconds, in memory.
+              and export a separate minified production bundle in milliseconds, strictly in memory.
             </p>
 
             <div class="hero-cta-block">
@@ -231,8 +231,8 @@
               <button class="arch-step" type="button">
                 <span class="as-idx">04</span>
                 <div class="as-body">
-                  <strong>Merged ±20 Line AI Pass</strong>
-                  <span>Deduplicated high-risk snippets only — optional BYO API key</span>
+                  <strong>Targeted AI Context Pass</strong>
+                  <span>Deduplicated high-risk slices only, with optional BYO API key</span>
                 </div>
                 <span class="as-tag as-v">CAPPED</span>
               </button>
@@ -274,11 +274,11 @@
 
               <div class="arch-panel">
                 <div class="ap-meta"><span>STAGE 04 / CAPPED AI</span><span>95%+ SAVED</span></div>
-                <h3>Only send what needs human-grade context.</h3>
-                <p>Overlapping <code>±20 line</code> windows around critical/high findings are merged into one compact prompt pack. Copy it for free or run it directly with your own OpenAI key.</p>
+                <h3>Only send what needs deeper context.</h3>
+                <p>Instead of dumping your full repository into an LLM, ShipSweep extracts and merges only the critical risk slices into one compact prompt pack. Copy it free or run with your own OpenAI key.</p>
                 <div class="ap-trace">
                   <div><span>FULL REPO</span><b>~41,800 input tokens</b></div>
-                  <div><span class="v-text">MERGED PACK</span><b>~1,240 input tokens (97% cut)</b></div>
+                  <div><span class="v-text">SCOPED PACK</span><b>~1,240 input tokens (97% cut)</b></div>
                   <div><span>EST. COST</span><b>~$0.0012 on gpt-4o-mini</b></div>
                 </div>
               </div>
@@ -358,8 +358,8 @@
                   </div>
                 </div>
                 <div>
-                  <div class="grade-label" id="gradeLabel">—</div>
-                  <div class="meta-line" id="repoMeta">—</div>
+                  <div class="grade-label" id="gradeLabel">...</div>
+                  <div class="meta-line" id="repoMeta">Loading sample</div>
                   <div class="stack-pills" id="stackPills"></div>
                 </div>
               </div>
@@ -367,26 +367,26 @@
               <div class="res-kpi">
                 <span class="kpi-label">CRITICAL &amp; HIGH</span>
                 <span class="kpi-value v-text" id="kpiIssues">0</span>
-                <span class="kpi-sub" id="kpiIssuesSub">—</span>
+                <span class="kpi-sub" id="kpiIssuesSub">...</span>
               </div>
 
               <div class="res-kpi">
                 <span class="kpi-label">SWEPT ITEMS</span>
                 <span class="kpi-value" id="kpiComments">0</span>
-                <span class="kpi-sub" id="kpiCommentsSub">—</span>
+                <span class="kpi-sub" id="kpiCommentsSub">...</span>
               </div>
 
               <div class="res-kpi">
                 <span class="kpi-label">MINIFY DELTA</span>
                 <span class="kpi-value indigo-text" id="kpiSize">0%</span>
-                <span class="kpi-sub" id="kpiSizeSub">—</span>
+                <span class="kpi-sub" id="kpiSizeSub">...</span>
               </div>
             </div>
 
             <div class="res-exports">
               <div class="re-left">
                 <span class="re-title">ARTIFACTS</span>
-                <span class="token-pill" id="tokenSavingsPill">AI budget: —</span>
+                <span class="token-pill" id="tokenSavingsPill">AI budget: ready</span>
               </div>
               <div class="re-actions">
                 <button id="unlockBtn" class="btn-vermilion btn-sm" type="button" hidden>Unlock Exports ($15)</button>
@@ -401,7 +401,7 @@
               <button class="tab active" data-tab="findings" type="button">Findings (<span id="tabCountFindings">0</span>)</button>
               <button class="tab" data-tab="diffs" type="button">Unified Diff (<span id="tabCountDiffs">0</span>)</button>
               <button class="tab" data-tab="sizes" type="button">Bundle Savings</button>
-              <button class="tab" data-tab="ai" type="button">Stage 3 AI Pass (±20 lines)</button>
+              <button class="tab" data-tab="ai" type="button">Stage 3 AI Pass</button>
             </div>
 
             <div class="tab-panel active" id="panel-findings">
@@ -474,8 +474,8 @@
               <div class="ai-wrap">
                 <div class="ai-header">
                   <div>
-                    <div class="sizes-head">Merged ±20 Line Prompt Pack</div>
-                    <p class="muted" id="aiBudgetSummary">—</p>
+                    <div class="sizes-head">Scoped Context Prompt Pack</div>
+                    <p class="muted" id="aiBudgetSummary">...</p>
                   </div>
                   <button id="copyPromptBtn" class="btn-line btn-sm" type="button">Copy Prompt</button>
                 </div>
@@ -537,7 +537,7 @@
               <li>Full secrets, SAST &amp; hygiene report</li>
               <li>clean-source.zip + unified .patch</li>
               <li>Separate esbuild minified.zip</li>
-              <li>Merged ±20 line AI prompt pack</li>
+              <li>Scoped AI remediation prompt pack</li>
             </ul>
             <a href="#studio" class="btn-vermilion btn-full">Sweep a Repo →</a>
           </div>
@@ -600,11 +600,11 @@
           </div>
           <div class="acc-item">
             <button class="acc-trigger" type="button" aria-expanded="false">
-              <span>Why merge ±20 line windows for Stage 3?</span>
+              <span>How does ShipSweep keep AI token costs low on large repos?</span>
               <span class="px-icon" aria-hidden="true"><i></i><i></i></span>
             </button>
             <div class="acc-body">
-              <p>Security findings cluster inside the same files. Merging nearby line windows eliminates duplicate context and cuts token usage by 80–97% versus sending the full repo.</p>
+              <p>Stages 0 through 2 run deterministically at zero token cost. If you opt into Stage 3, ShipSweep extracts and deduplicates only the flagged risk slices instead of sending your whole repository, cutting token spend by 80 to 97%.</p>
             </div>
           </div>
         </div>

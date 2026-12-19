@@ -95,7 +95,7 @@
     if (beamFlags) beamFlags.textContent = String(Math.max(0, Math.round((1 - bp) * 5))).padStart(2, '0');
     if (beamBytes) beamBytes.textContent = `-${String(Math.round(bp * 52)).padStart(2, '0')}%`;
     if (beamLaserTag) beamLaserTag.textContent = bp >= 0.99 ? 'DONE' : 'SWEEP';
-    if (beamHint) beamHint.textContent = bp >= 0.99 ? '✓ Sweep complete — drag to compare' : 'Scroll or drag left ↔ right';
+    if (beamHint) beamHint.textContent = bp >= 0.99 ? '✓ Sweep complete. Drag to compare.' : 'Scroll or drag left ↔ right';
   }
 
   if (beamStage) {

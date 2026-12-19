@@ -845,7 +845,7 @@ button:disabled { opacity: 0.38; cursor: not-allowed; }
 .pt-list { list-style: none; display: flex; flex-direction: column; gap: 11px; padding: 22px 0 28px; flex: 1; }
 .pt-list li { font-size: 13px; color: var(--ink-2); padding-left: 18px; position: relative; }
 .pt-featured .pt-list li { color: rgba(255,255,255,0.85); }
-.pt-list li::before { content: "—"; position: absolute; left: 0; color: var(--indigo-600); font-family: var(--mono); }
+.pt-list li::before { content: "▪"; position: absolute; left: 0; color: var(--indigo-600); font-family: var(--mono); }
 .pt-featured .pt-list li::before { color: var(--v); }
 
 /* ── 05 / STICKY SPLIT-COLUMN FAQ ─────────────────────────────────────────── */

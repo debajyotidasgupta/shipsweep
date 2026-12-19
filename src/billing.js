@@ -32,7 +32,7 @@ export async function createCheckoutSession({ scanId, projectName, totalLoc, ori
     mode: 'payment',
     'line_items[0][price_data][currency]': 'usd',
     'line_items[0][price_data][unit_amount]': String(tier.priceCents),
-    'line_items[0][price_data][product_data][name]': `ShipSweep — ${tier.name}`,
+    'line_items[0][price_data][product_data][name]': `ShipSweep: ${tier.name}`,
     'line_items[0][price_data][product_data][description]': `Full sanitized ZIP, esbuild minified bundle & unified patch for ${projectName} (${totalLoc.toLocaleString()} LOC)`,
     'line_items[0][quantity]': '1',
     'metadata[scanId]': scanId,

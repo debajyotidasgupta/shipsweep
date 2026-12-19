@@ -488,7 +488,7 @@ export async function runPipeline(rawFiles, options = {}) {
   const aiPrompt = mergedBlocks.length
     ? [
         'You are a concise senior security engineer performing a pre-launch audit.',
-        'For each flagged region below (±20 lines merged per file):',
+        'For each flagged code slice below:',
         '1. Confirm if each flag is a real issue or a false positive.',
         '2. Explain the risk in one plain-English sentence.',
         '3. Provide the minimal unified diff fix.',

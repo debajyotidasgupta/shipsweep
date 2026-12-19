@@ -36,7 +36,7 @@ function walkDir(dir, baseDir, out = []) {
 
 function printHelp() {
   console.log(`
-ShipSweep CLI — Deterministic pre-launch code sanitizer & minifier ($0 AI tokens)
+ShipSweep CLI | Deterministic pre-launch code sanitizer & minifier ($0 AI tokens)
 
 Usage:
   shipsweep scan <directory> [options]
@@ -104,7 +104,7 @@ async function main() {
   }
 
   const c = report.countsBySeverity;
-  console.log(`\nShipSweep Report — ${report.meta.projectName}`);
+  console.log(`\nShipSweep Report: ${report.meta.projectName}`);
   console.log(`Score     : ${report.score}/100 (${report.grade})`);
   console.log(`Scanned   : ${report.meta.filesScanned} files · ${report.meta.totalLoc} LOC · ${report.meta.durationMs}ms · $0 AI tokens`);
   console.log(`Findings  : ${c.critical} critical · ${c.high} high · ${c.medium} medium · ${c.low} low · ${c.info} info`);
@@ -116,7 +116,7 @@ async function main() {
   if (topFindings.length) {
     console.log('\nTop Critical & High Findings:');
     for (const f of topFindings) {
-      console.log(`  [${f.severity.toUpperCase()}] ${f.file}:${f.line} — ${f.title.replace(/`/g, '')}`);
+      console.log(`  [${f.severity.toUpperCase()}] ${f.file}:${f.line} | ${f.title.replace(/`/g, '')}`);
     }
   }
   if (outDir) {

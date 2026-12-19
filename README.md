@@ -2,7 +2,7 @@
 
 **Deterministic pre-launch code sanitizer, security scanner, comment cleaner & minifier (`$0` AI tokens).**
 
-Upload a `.zip`, paste a public GitHub repo URL, or run locally via CLI. ShipSweep catches real exploit-class vulnerabilities (SQLi, RCE, path traversal, JWT auth bypass, XSS, SSRF, unsafe deserialization, leaked keys), strips noisy AI comments without touching directives or docstrings, builds a separate `esbuild` minified production copy, and generates a deduplicated `±20 line` AI prompt pack for optional review.
+Upload a `.zip`, paste a public GitHub repo URL, or run locally via CLI. ShipSweep catches real exploit-class vulnerabilities (SQLi, RCE, path traversal, JWT auth bypass, XSS, SSRF, unsafe deserialization, leaked keys), strips noisy AI comments without touching directives or docstrings, builds a separate `esbuild` minified production copy, and builds a compact scoped AI prompt pack for optional review.
 
 ---
 
