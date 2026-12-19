@@ -9,8 +9,10 @@ import {
   TIERS,
   createCheckoutSession,
   determineTier,
+  getBillingProvider,
   isBillingEnabled,
   verifyCheckoutSession,
+  verifyStandardWebhookSignature,
   verifyStripeWebhookSignature,
 } from './billing.js';
 
@@ -66,7 +68,48 @@ function rateLimit(maxHits = 30, windowMs = 10 * 60 * 1000) {
   };
 }
 
-// Raw body endpoint for Stripe webhooks (must be registered BEFORE express.json)
+// Raw body endpoints for Merchant of Record webhooks (must precede express.json)
+app.post('/api/webhook/polar', express.raw({ type: 'application/json', limit: '1mb' }), (req, res) => {
+  const rawBody = req.body instanceof Buffer ? req.body.toString('utf8') : '';
+  if (!verifyStandardWebhookSignature(rawBody, req.headers, process.env.POLAR_WEBHOOK_SECRET)) {
+    return res.status(400).json({ error: 'Invalid Polar webhook signature.' });
+  }
+  try {
+    const evt = JSON.parse(rawBody);
+    const type = evt.type;
+    const scanId = evt.data?.metadata?.scanId;
+    if (scanId && scans.has(scanId)) {
+      if (
+        type === 'order.paid' ||
+        type === 'order.created' ||
+        (type === 'checkout.updated' && (evt.data?.status === 'succeeded' || evt.data?.status === 'confirmed'))
+      ) {
+        scans.get(scanId).unlocked = true;
+      }
+    }
+    return res.json({ received: true });
+  } catch {
+    return res.status(400).json({ error: 'Malformed webhook payload.' });
+  }
+});
+
+app.post('/api/webhook/dodo', express.raw({ type: 'application/json', limit: '1mb' }), (req, res) => {
+  const rawBody = req.body instanceof Buffer ? req.body.toString('utf8') : '';
+  if (!verifyStandardWebhookSignature(rawBody, req.headers, process.env.DODO_WEBHOOK_SECRET)) {
+    return res.status(400).json({ error: 'Invalid Dodo webhook signature.' });
+  }
+  try {
+    const evt = JSON.parse(rawBody);
+    const scanId = evt.data?.metadata?.scanId;
+    if (scanId && scans.has(scanId) && evt.type === 'payment.succeeded') {
+      scans.get(scanId).unlocked = true;
+    }
+    return res.json({ received: true });
+  } catch {
+    return res.status(400).json({ error: 'Malformed webhook payload.' });
+  }
+});
+
 app.post('/api/webhook/stripe', express.raw({ type: 'application/json', limit: '1mb' }), (req, res) => {
   const rawBody = req.body instanceof Buffer ? req.body.toString('utf8') : '';
   const sig = req.headers['stripe-signature'];
@@ -168,11 +211,17 @@ async function fetchGithubZipball({ owner, repo, branch }) {
 }
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'ShipSweep', version: '0.1.0', billingEnabled: isBillingEnabled() });
+  res.json({
+    ok: true,
+    service: 'ShipSweep',
+    version: '0.1.0',
+    billingEnabled: isBillingEnabled(),
+    billingProvider: getBillingProvider(),
+  });
 });
 
 app.get('/api/config', (_req, res) => {
-  res.json({ billingEnabled: isBillingEnabled(), tiers: TIERS });
+  res.json({ billingEnabled: isBillingEnabled(), billingProvider: getBillingProvider(), tiers: TIERS });
 });
 
 app.post('/api/scan/sample', async (req, res) => {
@@ -324,6 +373,10 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  const mode = isBillingEnabled() ? 'Stripe Live/Test Gate' : 'Free Demo Mode (set STRIPE_SECRET_KEY to enable checkout)';
+  const provider = getBillingProvider();
+  const mode =
+    provider === 'none'
+      ? 'Free Demo Mode (set POLAR_ACCESS_TOKEN or DODO_API_KEY to enable checkout)'
+      : `Billing Active (${provider})`;
   console.log(`\n  ShipSweep running at http://localhost:${PORT} [${mode}]\n`);
 });

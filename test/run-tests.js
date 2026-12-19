@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { cleanCStyleComments, cleanPythonComments } from '../src/commentCleaner.js';
 import { runPipeline } from '../src/pipeline.js';
 import { SAMPLE_REPO_FILES } from '../src/sampleRepo.js';
-import { verifyStripeWebhookSignature } from '../src/billing.js';
+import { verifyStandardWebhookSignature, verifyStripeWebhookSignature } from '../src/billing.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -121,6 +121,26 @@ await test('Stripe webhook HMAC-SHA256 verification accepts valid signatures and
   assert.equal(verifyStripeWebhookSignature(payload, `t=${ts},v1=${sig}`), true);
   assert.equal(verifyStripeWebhookSignature(payload + 'tamper', `t=${ts},v1=${sig}`), false);
   delete process.env.STRIPE_WEBHOOK_SECRET;
+});
+
+await test('Polar / Dodo Standard Webhooks HMAC-SHA256 verification accepts valid and rejects tampered payloads', () => {
+  const rawSecret = Buffer.from('shipsweep-polar-test-secret-key').toString('base64');
+  const whsec = `whsec_${rawSecret}`;
+  const msgId = 'msg_test_001';
+  const msgTs = String(Math.floor(Date.now() / 1000));
+  const payload = JSON.stringify({ type: 'order.paid', data: { metadata: { scanId: 'scan123' } } });
+  const sigB64 = crypto
+    .createHmac('sha256', Buffer.from(rawSecret, 'base64'))
+    .update(`${msgId}.${msgTs}.${payload}`, 'utf8')
+    .digest('base64');
+
+  const validHeaders = {
+    'webhook-id': msgId,
+    'webhook-timestamp': msgTs,
+    'webhook-signature': `v1,${sigB64}`,
+  };
+  assert.equal(verifyStandardWebhookSignature(payload, validHeaders, whsec), true);
+  assert.equal(verifyStandardWebhookSignature(payload + 'tamper', validHeaders, whsec), false);
 });
 
 await test('Local CLI binary runs cleanly on bin/ directory with exit code 0', () => {
