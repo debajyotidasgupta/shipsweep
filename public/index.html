@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShipSweep — Clean code before you ship.</title>
+  <meta name="description" content="Deterministic pre-launch code sanitizer, security vulnerability scanner, comment cleaner, and esbuild minifier ($0 AI tokens). Supports ZIP uploads, public GitHub repos, and local CLI." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="ShipSweep — Clean code before you ship." />
+  <meta property="og:description" content="Catch SQLi, RCE, leaked keys, and bloat before launch. Strip noisy comments safely, export a separate minified bundle, and cut AI review tokens by up to 95%+." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ShipSweep — Clean code before you ship." />
+  <meta name="twitter:description" content="Deterministic pre-launch code sanitizer, security scanner, comment cleaner & minifier." />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Architectural Top Navigation (Edge-to-edge 1px hairline, adapts over midnight indigo band) -->
+  <header class="hdr" id="siteHeader">
+    <div class="hdr-inner">
+      <a href="#" class="brand">
+        <span class="brand-sq" aria-hidden="true"></span>
+        <span class="brand-word">ShipSweep</span>
+        <span class="brand-ver">0.1</span>
+      </a>
+
+      <nav class="hdr-nav" aria-label="Primary">
+        <a href="#scan-beam">Diff</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#studio">Studio</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="hdr-right">
+        <span class="hdr-coord" id="hdrCoord">Y:0000</span>
+        <button class="btn-solid" id="navDemoBtn" type="button">Run Demo</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 00 / FULL-BLEED ARCHITECTURAL HERO + LIVE 60FPS SWEEP CANVAS -->
+    <section class="hero" data-theme="light">
+      <div class="hero-canvas-wrap" aria-hidden="true">
+        <canvas id="sweepCanvas"></canvas>
+      </div>
+
+      <div class="frame hero-inner">
+        <div class="hero-top-meta">
+          <span><i class="v-dot"></i> 00 / PRE-LAUNCH CODE SANITIZER</span>
+          <span>DETERMINISTIC ENGINE · $0 AI TOKENS</span>
+        </div>
+
+        <div class="hero-main">
+          <h1>
+            Clean code<br />
+            <span class="serif-it">before you ship</span><span class="v-mark">.</span>
+          </h1>
+
+          <div class="hero-sub-grid">
+            <p class="hero-desc">
+              Catch leaked keys and security flaws, strip stale comments without breaking directives,
+              and export a separate minified production bundle — all in milliseconds, in memory.
+            </p>
+
+            <div class="hero-cta-block">
+              <div class="hero-btns">
+                <button class="btn-solid btn-lg" id="heroDemoBtn" type="button">
+                  Sweep Sample Repo
+                  <span class="arr" aria-hidden="true">→</span>
+                </button>
+                <a href="#studio" class="btn-line btn-lg">Upload .zip</a>
+              </div>
+              <div class="cli-strip">
+                <span class="cli-sig">$</span>
+                <code id="cliText">npx shipsweep scan ./app --minify</code>
+                <button id="cliCopyBtn" type="button" class="cli-btn">Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-bottom-bar">
+          <div class="hb-cell">
+            <span class="hb-k">TOKEN COST</span>
+            <span class="hb-v">$0.00</span>
+          </div>
+          <div class="hb-cell">
+            <span class="hb-k">MINIFY DELTA</span>
+            <span class="hb-v v-text">-52%</span>
+          </div>
+          <div class="hb-cell">
+            <span class="hb-k">RETENTION</span>
+            <span class="hb-v">0s ON DISK</span>
+          </div>
+          <div class="hb-cell">
+            <span class="hb-k">DIRECTIVES</span>
+            <span class="hb-v">100% KEPT</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01 / CENTERED SCROLL-SCRUBBED LASER SCAN-BEAM DIFF (0% -> 100%) -->
+    <section id="scan-beam" class="beam-wrap" data-theme="light">
+      <div class="beam-sticky">
+        <div class="frame beam-inner">
+          <div class="beam-header beam-header-centered">
+            <span class="kicker"><i class="v-sq">■</i> 01 / REAL-TIME SWEEP</span>
+            <h2>Watch messy code <span class="serif-it">turn ship-ready.</span></h2>
+            <p class="beam-sub">Scroll (or drag across the frame) to sweep vulnerable red lines into sanitized, ship-ready green code.</p>
+
+            <div class="beam-readout">
+              <div class="br-stat">
+                <span class="br-label">SWEEP</span>
+                <span class="br-val" id="beamPct">00%</span>
+              </div>
+              <div class="br-stat">
+                <span class="br-label">RISKS LEFT</span>
+                <span class="br-val v-text" id="beamFlags">05</span>
+              </div>
+              <div class="br-stat">
+                <span class="br-label">SIZE DELTA</span>
+                <span class="br-val beam-green-text" id="beamBytes">-00%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Centered 1-to-1 line-aligned Red (-) -> Green (+) sweep frame -->
+          <div class="beam-stage-wrap">
+            <div class="beam-stage" id="beamStage">
+              <!-- Base Layer: RAW VULNERABLE CODE (visible ahead of the beam) -->
+              <div class="beam-layer beam-raw">
+                <div class="beam-bar">
+                  <span class="bb-tag bb-raw">− RAW SOURCE · 5 ISSUES</span>
+                  <span>src/api/users.ts · 3,436 B</span>
+                </div>
+                <div class="beam-lines">
+                  <div class="bl bl-rem"><span class="bl-g">−</span><span class="bl-n">01</span><span class="bl-c"><span class="cl-dim">// ============================================</span></span></div>
+                  <div class="bl bl-rem"><span class="bl-g">−</span><span class="bl-n">02</span><span class="bl-c"><span class="cl-dim">// Express auth helper generated by AI assistant</span></span></div>
+                  <div class="bl bl-rem"><span class="bl-g">−</span><span class="bl-n">03</span><span class="bl-c"><span class="sy-kw-l">const</span> STRIPE_KEY = <span class="sy-str-l">"sk_live_DEMO••••90XYZ"</span>;</span></div>
+                  <div class="bl bl-rem"><span class="bl-g">−</span><span class="bl-n">04</span><span class="bl-c">app.<span class="sy-fn-l">use</span>(<span class="sy-fn-l">cors</span>({ origin: <span class="sy-str-l">"*"</span> }));</span></div>
+                  <div class="bl"><span class="bl-g"> </span><span class="bl-n">05</span><span class="bl-c"><span class="sy-kw-l">export async function</span> <span class="sy-fn-l">getUser</span>(db: <span class="sy-ty-l">any</span>, id: <span class="sy-ty-l">string</span>) {</span></div>
+                  <div class="bl bl-keep-l"><span class="bl-g"> </span><span class="bl-n">06</span><span class="bl-c">  <span class="cl-dim">// @ts-ignore - database wrapper</span></span></div>
+                  <div class="bl bl-rem"><span class="bl-g">−</span><span class="bl-n">07</span><span class="bl-c">  console.<span class="sy-fn-l">log</span>(<span class="sy-str-l">"DEBUG fetching:"</span>, id, STRIPE_KEY);</span></div>
+                  <div class="bl bl-rem"><span class="bl-g">−</span><span class="bl-n">08</span><span class="bl-c">  <span class="sy-kw-l">debugger</span>;</span></div>
+                  <div class="bl bl-rem"><span class="bl-g">−</span><span class="bl-n">09</span><span class="bl-c">  <span class="sy-kw-l">const</span> claims = jwt.<span class="sy-fn-l">decode</span>(token);</span></div>
+                  <div class="bl bl-rem"><span class="bl-g">−</span><span class="bl-n">10</span><span class="bl-c">  <span class="sy-kw-l">return</span> db.<span class="sy-fn-l">execute</span>(<span class="sy-str-l">`SELECT * FROM users WHERE id='${id}'`</span>);</span></div>
+                  <div class="bl"><span class="bl-g"> </span><span class="bl-n">11</span><span class="bl-c">}</span></div>
+                </div>
+              </div>
+
+              <!-- Swept Layer: CLEAN & FIXED CODE (revealed left -> right as beam sweeps 0% -> 100%) -->
+              <div class="beam-layer beam-clean" id="beamCleanLayer">
+                <div class="beam-bar">
+                  <span class="bb-tag bb-clean">+ SWEPT &amp; SANITIZED · SHIP-READY</span>
+                  <span>src/api/users.ts · 1,634 B (-52%)</span>
+                </div>
+                <div class="beam-lines">
+                  <div class="bl bl-gone"><span class="bl-g">✓</span><span class="bl-n">01</span><span class="bl-c">// stripped banner comment</span></div>
+                  <div class="bl bl-gone"><span class="bl-g">✓</span><span class="bl-n">02</span><span class="bl-c">// stripped redundant AI comment</span></div>
+                  <div class="bl bl-add"><span class="bl-g">+</span><span class="bl-n">03</span><span class="bl-c"><span class="sy-kw">const</span> STRIPE_KEY = process.env.<span class="sy-fn">STRIPE_SECRET</span>;</span></div>
+                  <div class="bl bl-add"><span class="bl-g">+</span><span class="bl-n">04</span><span class="bl-c">app.<span class="sy-fn">use</span>(<span class="sy-fn">cors</span>({ origin: process.env.<span class="sy-fn">APP_ORIGIN</span> }));</span></div>
+                  <div class="bl"><span class="bl-g"> </span><span class="bl-n">05</span><span class="bl-c"><span class="sy-kw">export async function</span> <span class="sy-fn">getUser</span>(db: <span class="sy-ty">any</span>, id: <span class="sy-ty">string</span>) {</span></div>
+                  <div class="bl bl-keep-d"><span class="bl-g">●</span><span class="bl-n">06</span><span class="bl-c">  <span class="cl-keep">// @ts-ignore - database wrapper  ← preserved</span></span></div>
+                  <div class="bl bl-gone"><span class="bl-g">✓</span><span class="bl-n">07</span><span class="bl-c">// stripped console.log debug statement</span></div>
+                  <div class="bl bl-gone"><span class="bl-g">✓</span><span class="bl-n">08</span><span class="bl-c">// stripped debugger statement</span></div>
+                  <div class="bl bl-add"><span class="bl-g">+</span><span class="bl-n">09</span><span class="bl-c"><span class="sy-kw">const</span> claims = jwt.<span class="sy-fn">verify</span>(token, process.env.<span class="sy-fn">JWT_SECRET</span>);</span></div>
+                  <div class="bl bl-add"><span class="bl-g">+</span><span class="bl-n">10</span><span class="bl-c"><span class="sy-kw">return</span> db.<span class="sy-fn">execute</span>(<span class="sy-str">"SELECT * FROM users WHERE id = $1"</span>, [id]);</span></div>
+                  <div class="bl"><span class="bl-g"> </span><span class="bl-n">11</span><span class="bl-c">}</span></div>
+                </div>
+              </div>
+
+              <div class="beam-laser" id="beamLaser" aria-hidden="true">
+                <span class="beam-laser-tag" id="beamLaserTag">SWEEP</span>
+              </div>
+            </div>
+
+            <div class="beam-foot">
+              <span class="bf-badge-green">■ Left of beam: sanitized (+)</span>
+              <span class="bf-hint" id="beamHint">Scroll or drag left ↔ right</span>
+              <span class="bf-badge-red">■ Right of beam: raw risks (−)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 / MIDNIGHT INDIGO ARCHITECTURAL PIPELINE (High-contrast sticky stage) -->
+    <section id="architecture" class="arch-wrap" data-theme="dark">
+      <div class="arch-sticky">
+        <div class="frame arch-inner">
+          <div class="arch-head">
+            <span class="kicker kicker-inv"><i class="v-sq">■</i> 02 / FOUR-STAGE HARNESS</span>
+            <h2>Zero wasted tokens.<br /><span class="serif-it-inv">Precision by design.</span></h2>
+          </div>
+
+          <div class="arch-grid">
+            <div class="arch-rail">
+              <button class="arch-step active" type="button">
+                <span class="as-idx">01</span>
+                <div class="as-body">
+                  <strong>Triage &amp; Exclusion</strong>
+                  <span>Drops build artifacts, binaries, lockfiles &amp; counts source LOC</span>
+                </div>
+                <span class="as-tag">$0</span>
+              </button>
+              <button class="arch-step" type="button">
+                <span class="as-idx">02</span>
+                <div class="as-body">
+                  <strong>Secrets &amp; Static SAST</strong>
+                  <span>Detects keys, tracked .env, SQL injection, eval, XSS &amp; CORS</span>
+                </div>
+                <span class="as-tag">$0</span>
+              </button>
+              <button class="arch-step" type="button">
+                <span class="as-idx">03</span>
+                <div class="as-body">
+                  <strong>Comment Clean &amp; Minify</strong>
+                  <span>Tokenizer preserves directives; esbuild minifies a separate copy</span>
+                </div>
+                <span class="as-tag">$0</span>
+              </button>
+              <button class="arch-step" type="button">
+                <span class="as-idx">04</span>
+                <div class="as-body">
+                  <strong>Merged ±20 Line AI Pass</strong>
+                  <span>Deduplicated high-risk snippets only — optional BYO API key</span>
+                </div>
+                <span class="as-tag as-v">CAPPED</span>
+              </button>
+            </div>
+
+            <div class="arch-viewport">
+              <div class="arch-panel active">
+                <div class="ap-meta"><span>STAGE 01 / TRIAGE</span><span>DURATION ~4ms</span></div>
+                <h3>Never scan what you never wrote.</h3>
+                <p>Instantly strips <code>node_modules</code>, <code>.next</code>, <code>dist</code>, lockfiles, images, and already-minified files before running a single check.</p>
+                <div class="ap-trace">
+                  <div><span>EXCLUDED</span><b>14,218 vendor &amp; build files</b></div>
+                  <div><span>DETECTED</span><b>Next.js · TypeScript · Python</b></div>
+                  <div><span>SOURCE LOC</span><b>4,180 lines across 42 files</b></div>
+                </div>
+              </div>
+
+              <div class="arch-panel">
+                <div class="ap-meta"><span>STAGE 02 / SECRETS &amp; SAST</span><span>HIGH SIGNAL</span></div>
+                <h3>Catch launch-ending mistakes first.</h3>
+                <p>Pattern-matches OpenAI, Anthropic, Stripe, AWS, GitHub, and private keys, flags committed <code>.env</code> files, and identifies unused <code>package.json</code> dependencies.</p>
+                <div class="ap-trace">
+                  <div><span class="v-text">CRITICAL</span><b>.env committed + 2 live API keys</b></div>
+                  <div><span class="v-text">HIGH</span><b>SQL interpolation &amp; eval() sink</b></div>
+                  <div><span>HYGIENE</span><b>2 unused dependencies flagged</b></div>
+                </div>
+              </div>
+
+              <div class="arch-panel">
+                <div class="ap-meta"><span>STAGE 03 / CLEAN &amp; MINIFY</span><span>TWO ARTIFACTS</span></div>
+                <h3>Clean source stays readable. Always.</h3>
+                <p>Our string- and URL-aware tokenizer strips noisy AI comments while preserving <code>@ts-ignore</code>, <code># noqa</code>, licenses, and docstrings. Minification runs strictly on a separate copy.</p>
+                <div class="ap-trace">
+                  <div><span>SWEPT</span><b>27 stale comments · 4 debuggers</b></div>
+                  <div><span>PRESERVED</span><b>4 directives · 2 docstrings · 2 TODOs</b></div>
+                  <div><span>MINIFIED</span><b>3,436 B → 1,634 B (-52%)</b></div>
+                </div>
+              </div>
+
+              <div class="arch-panel">
+                <div class="ap-meta"><span>STAGE 04 / CAPPED AI</span><span>95%+ SAVED</span></div>
+                <h3>Only send what needs human-grade context.</h3>
+                <p>Overlapping <code>±20 line</code> windows around critical/high findings are merged into one compact prompt pack. Copy it for free or run it directly with your own OpenAI key.</p>
+                <div class="ap-trace">
+                  <div><span>FULL REPO</span><b>~41,800 input tokens</b></div>
+                  <div><span class="v-text">MERGED PACK</span><b>~1,240 input tokens (97% cut)</b></div>
+                  <div><span>EST. COST</span><b>~$0.0012 on gpt-4o-mini</b></div>
+                </div>
+              </div>
+
+              <div class="arch-progress">
+                <span id="archCounter">01 / 04</span>
+                <div class="arch-bar"><div id="archBarFill"></div></div>
+                <a href="#studio" class="arch-link" data-scramble>Open studio →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 / LIVE SHIPSWEEP STUDIO (Clean Architectural IDE Workbench) -->
+    <section id="studio" class="section" data-theme="light">
+      <div class="frame">
+        <div class="studio-head">
+          <span class="kicker"><i class="v-sq">■</i> 03 / LIVE STUDIO</span>
+          <h2 data-word-reveal>Drop a repository archive. Leave with clean code.</h2>
+        </div>
+
+        <div class="studio-shell">
+          <!-- Command Bar Top: ZIP Upload OR Public GitHub URL -->
+          <div class="studio-bar">
+            <label id="dropzone" class="studio-drop" for="zipInput">
+              <input id="zipInput" type="file" accept=".zip" hidden />
+              <span class="sd-icon">+</span>
+              <span class="sd-text" id="dzTitle">Drop a <strong>.zip</strong> archive here or click to browse</span>
+              <span class="sd-meta">JS · TS · Python · max 25 MB</span>
+            </label>
+
+            <div class="studio-bar-actions">
+              <button id="scanZipBtn" class="btn-solid" type="button" disabled>Sweep ZIP</button>
+              <button id="scanSampleBtn" class="btn-line" type="button">Reset Sample</button>
+            </div>
+          </div>
+
+          <div class="studio-gh-bar">
+            <span class="sgh-label">GITHUB</span>
+            <input id="ghUrlInput" type="text" class="sgh-input" placeholder="Paste public repo URL or owner/repo (e.g. vercel/next-learn)" />
+            <button id="scanGhBtn" class="btn-line btn-sm" type="button">Sweep GitHub Repo →</button>
+          </div>
+
+          <!-- Compact inline switch strip (zero clunky stacked rows) -->
+          <div class="studio-opts">
+            <label class="opt-chip"><input type="checkbox" id="optStripComments" checked /><span>Strip noisy comments</span></label>
+            <label class="opt-chip"><input type="checkbox" id="optKeepDocstrings" checked /><span>Keep docstrings</span></label>
+            <label class="opt-chip"><input type="checkbox" id="optKeepTodos" checked /><span>Keep &amp; flag TODOs</span></label>
+            <label class="opt-chip"><input type="checkbox" id="optStripConsole" checked /><span>Strip console.log</span></label>
+            <label class="opt-chip"><input type="checkbox" id="optFixGitignore" checked /><span>Fix .gitignore &amp; debugger</span></label>
+            <label class="opt-chip"><input type="checkbox" id="optMinify" checked /><span>Separate esbuild minify</span></label>
+          </div>
+
+          <!-- Progress + Status -->
+          <div id="pipelineProgress" class="progress-rail" hidden>
+            <div class="pr-step" data-pstep="0"><span>01</span> Triage</div>
+            <div class="pr-step" data-pstep="1"><span>02</span> Secrets &amp; SAST</div>
+            <div class="pr-step" data-pstep="2"><span>03</span> Clean &amp; Minify</div>
+            <div class="pr-step" data-pstep="3"><span>04</span> Diff &amp; Prompt</div>
+          </div>
+          <div id="statusMsg" class="status-msg" hidden></div>
+
+          <!-- Live Audit Results -->
+          <div id="results" class="results" hidden>
+            <div class="res-summary">
+              <div class="res-score-cell">
+                <div class="score-ring-wrap">
+                  <svg viewBox="0 0 120 120" class="score-ring">
+                    <circle cx="60" cy="60" r="52" class="ring-bg" />
+                    <circle cx="60" cy="60" r="52" class="ring-fg" id="scoreRing" />
+                  </svg>
+                  <div class="score-number">
+                    <span id="scoreValue">0</span>
+                    <small>/100</small>
+                  </div>
+                </div>
+                <div>
+                  <div class="grade-label" id="gradeLabel">—</div>
+                  <div class="meta-line" id="repoMeta">—</div>
+                  <div class="stack-pills" id="stackPills"></div>
+                </div>
+              </div>
+
+              <div class="res-kpi">
+                <span class="kpi-label">CRITICAL &amp; HIGH</span>
+                <span class="kpi-value v-text" id="kpiIssues">0</span>
+                <span class="kpi-sub" id="kpiIssuesSub">—</span>
+              </div>
+
+              <div class="res-kpi">
+                <span class="kpi-label">SWEPT ITEMS</span>
+                <span class="kpi-value" id="kpiComments">0</span>
+                <span class="kpi-sub" id="kpiCommentsSub">—</span>
+              </div>
+
+              <div class="res-kpi">
+                <span class="kpi-label">MINIFY DELTA</span>
+                <span class="kpi-value indigo-text" id="kpiSize">0%</span>
+                <span class="kpi-sub" id="kpiSizeSub">—</span>
+              </div>
+            </div>
+
+            <div class="res-exports">
+              <div class="re-left">
+                <span class="re-title">ARTIFACTS</span>
+                <span class="token-pill" id="tokenSavingsPill">AI budget: —</span>
+              </div>
+              <div class="re-actions">
+                <button id="unlockBtn" class="btn-vermilion btn-sm" type="button" hidden>Unlock Exports ($15)</button>
+                <a id="dlClean" class="btn-solid btn-sm" href="#">↓ clean-source.zip</a>
+                <a id="dlMin" class="btn-line btn-sm" href="#">↓ minified.zip</a>
+                <a id="dlPatch" class="btn-line btn-sm" href="#">↓ shipsweep.patch</a>
+                <a id="dlReport" class="btn-line btn-sm" href="#">↓ report.json</a>
+              </div>
+            </div>
+
+            <div class="tabs">
+              <button class="tab active" data-tab="findings" type="button">Findings (<span id="tabCountFindings">0</span>)</button>
+              <button class="tab" data-tab="diffs" type="button">Unified Diff (<span id="tabCountDiffs">0</span>)</button>
+              <button class="tab" data-tab="sizes" type="button">Bundle Savings</button>
+              <button class="tab" data-tab="ai" type="button">Stage 3 AI Pass (±20 lines)</button>
+            </div>
+
+            <div class="tab-panel active" id="panel-findings">
+              <div class="screen-viewer" id="findingsViewer">
+                <div class="sv-chrome">
+                  <div class="sv-left">
+                    <div class="sv-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+                    <span class="sv-crumb" id="svCrumb">vibe-saas-demo / inspector</span>
+                  </div>
+                  <div class="filter-bar">
+                    <button class="chip active" data-sev="all" type="button">All</button>
+                    <button class="chip" data-sev="critical" type="button">Critical</button>
+                    <button class="chip" data-sev="high" type="button">High</button>
+                    <button class="chip" data-sev="medium" type="button">Medium</button>
+                    <button class="chip" data-sev="low" type="button">Low</button>
+                    <button class="chip" data-sev="info" type="button">Info</button>
+                  </div>
+                  <div class="sv-right">
+                    <button class="sv-tour-btn active" id="svTourBtn" type="button" title="Toggle animated preview tour">
+                      <i class="v-dot"></i>
+                      <span id="svTourLabel">Auto-Tour</span>
+                    </button>
+                    <span class="sv-pos" id="findingsVisibleCount">01 / 25</span>
+                  </div>
+                </div>
+
+                <div class="sv-body">
+                  <!-- Left: compact scannable issue rail (no ugly scrollbars) -->
+                  <div class="sv-rail" id="findingsList" role="listbox" aria-label="Detected issues"></div>
+
+                  <!-- Right: animated code & remediation screen -->
+                  <div class="sv-screen">
+                    <div class="sv-stage" id="svInspector"></div>
+                    <div class="sv-controls">
+                      <div class="sv-progress-track"><div class="sv-progress-fill" id="svTourProgress"></div></div>
+                      <div class="sv-nav-btns">
+                        <button class="sv-nav" id="svPrevBtn" type="button" aria-label="Previous finding">← Prev</button>
+                        <button class="sv-nav" id="svNextBtn" type="button" aria-label="Next finding">Next →</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="tab-panel" id="panel-diffs">
+              <div class="screen-viewer">
+                <div class="sv-chrome">
+                  <div class="sv-left">
+                    <div class="sv-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+                    <span class="sv-crumb" id="diffCrumb">shipsweep.patch</span>
+                  </div>
+                  <span class="sv-pos" id="diffsVisibleCount">0 files</span>
+                </div>
+                <div class="sv-body">
+                  <div class="sv-rail" id="diffFileList" role="listbox" aria-label="Modified files"></div>
+                  <div class="sv-screen sv-screen-diff" id="diffsList"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="tab-panel" id="panel-sizes">
+              <div class="sizes-wrap">
+                <div class="sizes-head">File Size Reduction (Original → Minified)</div>
+                <div id="sizesTable" class="sizes-table"></div>
+              </div>
+            </div>
+
+            <div class="tab-panel" id="panel-ai">
+              <div class="ai-wrap">
+                <div class="ai-header">
+                  <div>
+                    <div class="sizes-head">Merged ±20 Line Prompt Pack</div>
+                    <p class="muted" id="aiBudgetSummary">—</p>
+                  </div>
+                  <button id="copyPromptBtn" class="btn-line btn-sm" type="button">Copy Prompt</button>
+                </div>
+                <pre id="aiPromptPreview" class="code-box"></pre>
+                <div class="byok-box">
+                  <div class="sizes-head">Optional: Execute with Your Own OpenAI Key</div>
+                  <p class="muted">Forwarded directly for this single request and never logged or stored.</p>
+                  <div class="byok-row">
+                    <input id="byokInput" type="password" placeholder="sk-... (optional)" class="text-input" />
+                    <button id="runAiBtn" class="btn-solid btn-sm" type="button">Run Snippet Audit</button>
+                  </div>
+                  <pre id="aiReviewOutput" class="code-box" hidden></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 / MONOCHROME PRICING (Hairline Table Grid — Zero Generic SaaS Cards) -->
+    <section id="pricing" class="section" data-theme="light">
+      <div class="frame">
+        <div class="split-sec-head">
+          <div>
+            <span class="kicker"><i class="v-sq">■</i> 04 / PRICING</span>
+            <h2>Pay per sweep. <span class="serif-it">Never a subscription.</span></h2>
+          </div>
+          <p class="muted-lead">Triage any codebase for free. Unlock full sanitized archives and minified exports right before launch.</p>
+        </div>
+
+        <div class="price-table">
+          <div class="pt-col">
+            <div class="pt-head">
+              <span class="pt-tier">01 / STARTER</span>
+              <div class="pt-price">$0</div>
+              <p>Instant readiness triage.</p>
+            </div>
+            <ul class="pt-list">
+              <li>Launch readiness score (0–100)</li>
+              <li>Issue count by severity</li>
+              <li>Stack &amp; LOC breakdown</li>
+              <li>Estimated AI token savings</li>
+            </ul>
+            <a href="#studio" class="btn-line btn-full">Run Free Triage</a>
+          </div>
+
+          <div class="pt-col pt-featured">
+            <div class="pt-head">
+              <div class="pt-tier-row">
+                <span class="pt-tier">02 / INDIE SWEEP</span>
+                <span class="pt-tag">RECOMMENDED</span>
+              </div>
+              <div class="pt-price">$15<span>/sweep</span></div>
+              <p>Complete pre-launch sanitization.</p>
+            </div>
+            <ul class="pt-list">
+              <li>Up to 25,000 source LOC</li>
+              <li>Full secrets, SAST &amp; hygiene report</li>
+              <li>clean-source.zip + unified .patch</li>
+              <li>Separate esbuild minified.zip</li>
+              <li>Merged ±20 line AI prompt pack</li>
+            </ul>
+            <a href="#studio" class="btn-vermilion btn-full">Sweep a Repo →</a>
+          </div>
+
+          <div class="pt-col">
+            <div class="pt-head">
+              <span class="pt-tier">03 / AGENCY</span>
+              <div class="pt-price">$39<span>/sweep</span></div>
+              <p>Large repos &amp; client handoffs.</p>
+            </div>
+            <ul class="pt-list">
+              <li>Up to 150,000 source LOC</li>
+              <li>Client-ready JSON &amp; diff reports</li>
+              <li>Unlimited BYO-key snippet reviews</li>
+              <li>Isolated production minify export</li>
+            </ul>
+            <a href="#studio" class="btn-line btn-full">Preview Sample</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 / STICKY SPLIT-COLUMN FAQ -->
+    <section id="faq" class="section faq-sec" data-theme="light">
+      <div class="frame faq-split">
+        <div class="faq-left">
+          <span class="kicker"><i class="v-sq">■</i> 05 / SECURITY &amp; FAQ</span>
+          <h2>Questions,<br /><span class="serif-it">answered.</span></h2>
+          <p class="muted-lead">Built for engineers who refuse black-box tools touching their source code.</p>
+          <a href="#studio" class="scramble-link" data-scramble>Open live studio →</a>
+        </div>
+
+        <div class="acc-list">
+          <div class="acc-item open">
+            <button class="acc-trigger" type="button" aria-expanded="true">
+              <span>Do you store my source code or API keys?</span>
+              <span class="px-icon" aria-hidden="true"><i></i><i></i></span>
+            </button>
+            <div class="acc-body">
+              <p>Never. Archives are processed strictly in memory, auto-expire after 30 minutes, and are never written to disk or sent to any LLM unless you explicitly trigger a BYO-key audit.</p>
+            </div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-trigger" type="button" aria-expanded="false">
+              <span>Will comment cleanup break TypeScript or Python?</span>
+              <span class="px-icon" aria-hidden="true"><i></i><i></i></span>
+            </button>
+            <div class="acc-body">
+              <p>No. Our state-machine tokenizer skips string literals, template strings, and URLs while preserving <code>@ts-ignore</code>, <code>eslint-disable</code>, <code># noqa</code>, <code># type: ignore</code>, license headers, and optional docstrings.</p>
+            </div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-trigger" type="button" aria-expanded="false">
+              <span>Does minification overwrite my readable source?</span>
+              <span class="px-icon" aria-hidden="true"><i></i><i></i></span>
+            </button>
+            <div class="acc-body">
+              <p>Never. You always receive two isolated outputs: a readable <code>clean-source.zip</code> (plus a reviewable <code>.patch</code>) alongside a separate <code>minified.zip</code> generated by <code>esbuild</code>.</p>
+            </div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-trigger" type="button" aria-expanded="false">
+              <span>Why merge ±20 line windows for Stage 3?</span>
+              <span class="px-icon" aria-hidden="true"><i></i><i></i></span>
+            </button>
+            <div class="acc-body">
+              <p>Security findings cluster inside the same files. Merging nearby line windows eliminates duplicate context and cuts token usage by 80–97% versus sending the full repo.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ftr" data-theme="dark">
+    <div class="frame ftr-inner">
+      <div class="ftr-top">
+        <div class="ftr-brand">
+          <span class="brand-sq"></span>
+          <span>ShipSweep</span>
+        </div>
+        <div class="ftr-links">
+          <a href="#scan-beam">Diff</a>
+          <a href="#architecture">Architecture</a>
+          <a href="#studio">Studio</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#faq">Security</a>
+        </div>
+      </div>
+      <div class="ftr-bottom">
+        <span>© 2026 ShipSweep · Deterministic pre-launch code sanitizer.</span>
+        <span class="ftr-status"><i class="v-dot"></i> ENGINE READY</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/canvas.js"></script>
+  <script src="/app.js"></script>
+  <script src="/motion.js"></script>
+</body>
+</html>

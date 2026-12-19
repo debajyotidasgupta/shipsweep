@@ -1,0 +1,33 @@
+{
+  "name": "shipsweep",
+  "version": "0.1.0",
+  "description": "Deterministic pre-launch code sanitizer, security scanner, comment cleaner & minifier ($0 AI tokens).",
+  "type": "module",
+  "main": "src/server.js",
+  "bin": {
+    "shipsweep": "./bin/shipsweep.js"
+  },
+  "keywords": [
+    "security",
+    "sast",
+    "code-cleaner",
+    "minifier",
+    "pre-launch",
+    "dev-tools",
+    "secrets-scanner"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node test/run-tests.js",
+    "test:sample": "node src/test-sample.js"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.16",
+    "diff": "^8.0.2",
+    "esbuild": "^0.25.2",
+    "express": "^5.1.0",
+    "multer": "^2.1.1"
+  }
+}
