@@ -337,7 +337,7 @@ $('copyPromptBtn').addEventListener('click', async () => {
   }
 });
 
-// Structured Stage 3 AI Review Renderer (server-included OR BYO key)
+// Structured AI Stage Review Renderer (server-included OR BYO key)
 function renderAiResult(data) {
   const box = $('aiStructuredOutput');
   const rawOut = $('aiReviewOutput');
@@ -429,7 +429,7 @@ async function executeAiReview(apiKey = '') {
     const res = await fetch(`/api/scan/${state.scanId}/ai-review`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(apiKey ? { apiKey, provider: 'openai' } : {}),
+      body: JSON.stringify(apiKey ? { apiKey } : {}),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'AI review failed');

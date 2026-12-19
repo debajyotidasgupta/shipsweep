@@ -1540,7 +1540,7 @@ button:disabled { opacity: 0.38; cursor: not-allowed; }
 .legal-frame a { color: var(--indigo-600); text-decoration: none; border-bottom: 1px solid var(--indigo-200); }
 .legal-frame a:hover { color: var(--v); border-bottom-color: var(--v); }
 
-/* ── Structured Stage 3 AI Verdict Cards ──────────────────────────────────── */
+/* ── Structured AI Stage Verdict Cards ────────────────────────────────────── */
 .ai-header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .ai-prompt-details {
   margin-top: 14px;

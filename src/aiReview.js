@@ -60,7 +60,7 @@ export function isServerAiEnabled() {
 export async function runStructuredAiReview({ promptPack, apiKey, model = DEFAULT_OPENAI_MODEL, maxOutputTokens = 2200 }) {
   const key = (apiKey || process.env.OPENAI_API_KEY || '').trim();
   if (!key) {
-    throw new Error('No OpenAI API key configured. Provide your own key or set OPENAI_API_KEY on the server.');
+    throw new Error('Server AI engine is not configured. Provide your own API key or copy the prompt pack.');
   }
 
   const body = {
@@ -91,7 +91,14 @@ export async function runStructuredAiReview({ promptPack, apiKey, model = DEFAUL
 
   const data = await res.json();
   if (!res.ok) {
-    throw new Error(data?.error?.message || `OpenAI API error (HTTP ${res.status}).`);
+    console.error(`[ShipSweep AI] Upstream error HTTP ${res.status}:`, data?.error?.message || 'unknown');
+    if (res.status === 401 || res.status === 403) {
+      throw new Error('AI API key was rejected. Check your key and try again.');
+    }
+    if (res.status === 429) {
+      throw new Error('AI engine rate limit reached. Please retry in a moment.');
+    }
+    throw new Error(`AI stage request failed (HTTP ${res.status}). Please try again.`);
   }
 
   const rawContent = data.choices?.[0]?.message?.content || '';
