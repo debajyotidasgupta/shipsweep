@@ -293,26 +293,114 @@ $('copyPromptBtn').addEventListener('click', async () => {
   }
 });
 
-// Optional BYOK AI review
-$('runAiBtn').addEventListener('click', async () => {
+// Structured Stage 3 AI Review Renderer (server-included OR BYO key)
+function renderAiResult(data) {
+  const box = $('aiStructuredOutput');
+  const rawOut = $('aiReviewOutput');
+  if (!box) return;
+
+  if (data.structured && Array.isArray(data.structured.findings)) {
+    rawOut.hidden = true;
+    box.hidden = false;
+    const { summary, findings } = data.structured;
+    const usageText = data.usage
+      ? `${data.usage.prompt_tokens || 0} in / ${data.usage.completion_tokens || 0} out tokens`
+      : '';
+    const cards = findings
+      .map((item, idx) => {
+        const verdictLabel =
+          item.verdict === 'real_risk'
+            ? 'REAL RISK'
+            : item.verdict === 'false_positive'
+              ? 'FALSE POSITIVE'
+              : 'NEEDS REVIEW';
+        const fixId = `ai-fix-${idx}`;
+        return `
+          <div class="ai-card ai-v-${escapeHtml(item.verdict)}">
+            <div class="ai-card-head">
+              <div class="ai-card-badges">
+                <span class="ai-verdict ai-verdict-${escapeHtml(item.verdict)}">${verdictLabel}</span>
+                <span class="sev sev-${escapeHtml(item.severity)}">${escapeHtml(item.severity)}</span>
+              </div>
+              <span class="finding-loc">${escapeHtml(item.file)}:${item.line}</span>
+            </div>
+            <p class="ai-impact">${escapeHtml(item.impact)}</p>
+            ${
+              item.fixCode
+                ? `<div class="ai-fix-wrap">
+                     <div class="ai-fix-bar">
+                       <span>SUGGESTED FIX</span>
+                       <button class="ai-copy-fix" type="button" data-fix-target="${fixId}">Copy Fix</button>
+                     </div>
+                     <pre class="ai-fix-code" id="${fixId}">${highlightCode(item.fixCode)}</pre>
+                   </div>`
+                : ''
+            }
+            ${item.explanation ? `<p class="ai-note">${escapeHtml(item.explanation)}</p>` : ''}
+          </div>`;
+      })
+      .join('');
+
+    box.innerHTML = `
+      <div class="ai-summary-banner">
+        <div>
+          <strong>AI Verdict (${escapeHtml(data.model || 'gpt-6-luna')})</strong>
+          <p>${escapeHtml(summary || '')}</p>
+        </div>
+        ${usageText ? `<span class="token-pill">${escapeHtml(usageText)}${data.cached ? ' · cached' : ''}</span>` : ''}
+      </div>
+      <div class="ai-cards-grid">${cards || '<div class="finding-empty">No high-risk findings flagged.</div>'}</div>
+    `;
+
+    box.querySelectorAll('.ai-copy-fix').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const el = document.getElementById(btn.dataset.fixTarget);
+        if (!el) return;
+        try {
+          await navigator.clipboard.writeText(el.textContent);
+          btn.textContent = 'Copied ✓';
+          setTimeout(() => (btn.textContent = 'Copy Fix'), 1400);
+        } catch {
+          btn.textContent = 'Copy';
+        }
+      });
+    });
+    return;
+  }
+
+  // Fallback raw text
+  box.hidden = true;
+  rawOut.hidden = false;
+  rawOut.textContent = data.raw || data.review || 'No output returned.';
+}
+
+async function executeAiReview(apiKey = '') {
   if (!state.scanId) return;
-  const apiKey = $('byokInput').value.trim();
-  if (!apiKey) return;
-  const out = $('aiReviewOutput');
-  out.hidden = false;
-  out.textContent = 'Running capped snippet-only review with your key…';
+  const box = $('aiStructuredOutput');
+  const rawOut = $('aiReviewOutput');
+  box.hidden = false;
+  rawOut.hidden = true;
+  box.innerHTML = `<div class="finding-empty">Running clubbed Stage 3 AI triage on scoped risk slices…</div>`;
   try {
     const res = await fetch(`/api/scan/${state.scanId}/ai-review`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ apiKey, provider: 'openai' }),
+      body: JSON.stringify(apiKey ? { apiKey, provider: 'openai' } : {}),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'AI review failed');
-    out.textContent = data.review;
+    renderAiResult(data);
   } catch (err) {
-    out.textContent = `Error: ${err.message}`;
+    box.innerHTML = `<div class="status-msg error">${escapeHtml(err.message)}</div>`;
   }
+}
+
+$('runIncludedAiBtn')?.addEventListener('click', () => executeAiReview(''));
+
+$('runAiBtn')?.addEventListener('click', () => {
+  const apiKey = $('byokInput').value.trim();
+  if (!apiKey) return;
+  executeAiReview(apiKey);
 });
 
 // ── Animated Master-Detail Findings Screen Viewer ────────────────────────────
@@ -678,6 +766,8 @@ function renderResults(scanId, report, { scroll = false, unlocked = true, tier =
   $('aiBudgetSummary').textContent =
     `${ab.targetsCount} scoped risk slices · ~${ab.snippetTokens.toLocaleString()} tokens vs ~${ab.wholeRepoTokens.toLocaleString()} whole-repo (~$${ab.estimatedCostUsd} est. on gpt-6-luna).`;
   $('aiPromptPreview').innerHTML = highlightCode(ab.promptPack);
+  const aiStruct = $('aiStructuredOutput');
+  if (aiStruct) { aiStruct.hidden = true; aiStruct.innerHTML = ''; }
   $('aiReviewOutput').hidden = true;
 
   startTour();

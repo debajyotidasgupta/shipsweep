@@ -474,18 +474,29 @@
               <div class="ai-wrap">
                 <div class="ai-header">
                   <div>
-                    <div class="sizes-head">Scoped Context Prompt Pack</div>
+                    <div class="sizes-head">Stage 3 AI Triage (Structured Review)</div>
                     <p class="muted" id="aiBudgetSummary">...</p>
                   </div>
-                  <button id="copyPromptBtn" class="btn-line btn-sm" type="button">Copy Prompt</button>
+                  <div class="ai-header-actions">
+                    <button id="runIncludedAiBtn" class="btn-solid btn-sm" type="button">Run Included AI Audit</button>
+                    <button id="copyPromptBtn" class="btn-line btn-sm" type="button">Copy Prompt</button>
+                  </div>
                 </div>
-                <pre id="aiPromptPreview" class="code-box"></pre>
+
+                <!-- Structured verdict cards rendered here -->
+                <div id="aiStructuredOutput" class="ai-structured" hidden></div>
+
+                <details class="ai-prompt-details">
+                  <summary>Inspect scoped prompt pack</summary>
+                  <pre id="aiPromptPreview" class="code-box"></pre>
+                </details>
+
                 <div class="byok-box">
-                  <div class="sizes-head">Optional: Execute with Your Own OpenAI Key</div>
+                  <div class="sizes-head">Optional: Run with Your Own OpenAI Key</div>
                   <p class="muted">Forwarded directly for this single request and never logged or stored.</p>
                   <div class="byok-row">
                     <input id="byokInput" type="password" placeholder="sk-... (optional)" class="text-input" />
-                    <button id="runAiBtn" class="btn-solid btn-sm" type="button">Run Snippet Audit</button>
+                    <button id="runAiBtn" class="btn-line btn-sm" type="button">Run with BYO Key</button>
                   </div>
                   <pre id="aiReviewOutput" class="code-box" hidden></pre>
                 </div>

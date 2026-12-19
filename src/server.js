@@ -15,6 +15,7 @@ import {
   verifyStandardWebhookSignature,
   verifyStripeWebhookSignature,
 } from './billing.js';
+import { DEFAULT_OPENAI_MODEL, isServerAiEnabled, runStructuredAiReview } from './aiReview.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -217,11 +218,19 @@ app.get('/api/health', (_req, res) => {
     version: '0.1.0',
     billingEnabled: isBillingEnabled(),
     billingProvider: getBillingProvider(),
+    aiEnabled: isServerAiEnabled(),
+    aiModel: DEFAULT_OPENAI_MODEL,
   });
 });
 
 app.get('/api/config', (_req, res) => {
-  res.json({ billingEnabled: isBillingEnabled(), billingProvider: getBillingProvider(), tiers: TIERS });
+  res.json({
+    billingEnabled: isBillingEnabled(),
+    billingProvider: getBillingProvider(),
+    aiEnabled: isServerAiEnabled(),
+    aiModel: DEFAULT_OPENAI_MODEL,
+    tiers: TIERS,
+  });
 });
 
 app.post('/api/scan/sample', async (req, res) => {
@@ -342,32 +351,46 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
   const entry = scans.get(req.params.id);
   if (!entry) return res.status(404).json({ error: 'Scan expired or not found.' });
 
-  const { apiKey, provider = 'openai' } = req.body || {};
-  if (!apiKey || typeof apiKey !== 'string') {
-    return res.status(400).json({ error: 'Provide your own API key (never stored on server).' });
+  const userKey = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim() : '';
+
+  // Return cached structured review on repeat clicks (saves tokens & latency)
+  if (!userKey && entry.aiReview) {
+    return res.json({ ...entry.aiReview, cached: true });
   }
 
-  const prompt = entry.report.aiBudget.promptPack;
-  try {
-    if (provider === 'openai') {
-      const model = process.env.OPENAI_MODEL || 'gpt-6-luna';
-      const r = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey.trim()}`,
-        },
-        body: JSON.stringify({
-          model,
-          max_completion_tokens: 1200,
-          messages: [{ role: 'user', content: prompt }],
-        }),
-      });
-      const data = await r.json();
-      if (!r.ok) return res.status(r.status).json({ error: data?.error?.message || 'OpenAI request failed.' });
-      return res.json({ review: data.choices?.[0]?.message?.content || '', usage: data.usage || null, model });
+  // Only allow server-side OPENAI_API_KEY on unlocked non-sample scans (prevents bot drain)
+  if (!userKey) {
+    if (!isServerAiEnabled()) {
+      return res.status(400).json({ error: 'Server AI key not configured yet. Provide your own OpenAI key or copy the prompt pack free.' });
     }
-    return res.status(400).json({ error: 'Supported BYO-key provider: openai.' });
+    if (isBillingEnabled() && (entry.isSample || !entry.unlocked)) {
+      return res.status(402).json({
+        error: entry.isSample
+          ? 'Included AI audit runs on your uploaded ZIP or GitHub scan. You can also test below with your own OpenAI key.'
+          : `Unlock this sweep (${entry.tier.label}) to run the included AI audit, or paste your own key below.`,
+        tier: entry.tier,
+      });
+    }
+  }
+
+  const promptPack = entry.report.aiBudget.promptPack;
+  if (!entry.report.aiBudget.targetsCount) {
+    return res.json({
+      structured: { summary: 'No critical or high-severity findings required an AI review.', findings: [] },
+      raw: '',
+      model: DEFAULT_OPENAI_MODEL,
+      usage: null,
+    });
+  }
+
+  try {
+    const result = await runStructuredAiReview({
+      promptPack,
+      apiKey: userKey || undefined,
+      maxOutputTokens: entry.tier?.id === 'agency' ? 3200 : 2000,
+    });
+    if (!userKey) entry.aiReview = result;
+    return res.json(result);
   } catch (err) {
     return res.status(500).json({ error: err.message || 'AI review request failed.' });
   }
