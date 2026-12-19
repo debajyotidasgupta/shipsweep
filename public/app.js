@@ -676,7 +676,7 @@ function renderResults(scanId, report, { scroll = false, unlocked = true, tier =
   renderSizes();
 
   $('aiBudgetSummary').textContent =
-    `${ab.targetsCount} scoped risk slices · ~${ab.snippetTokens.toLocaleString()} tokens vs ~${ab.wholeRepoTokens.toLocaleString()} whole-repo (~$${ab.estimatedCostUsd} est. on gpt-4o-mini).`;
+    `${ab.targetsCount} scoped risk slices · ~${ab.snippetTokens.toLocaleString()} tokens vs ~${ab.wholeRepoTokens.toLocaleString()} whole-repo (~$${ab.estimatedCostUsd} est. on gpt-6-luna).`;
   $('aiPromptPreview').innerHTML = highlightCode(ab.promptPack);
   $('aiReviewOutput').hidden = true;
 

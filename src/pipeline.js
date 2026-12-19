@@ -504,7 +504,8 @@ export async function runPipeline(rawFiles, options = {}) {
   const tokenSavingsPct =
     wholeRepoTokens > 0 ? Math.max(0, Math.round(((wholeRepoTokens - snippetTokens) / wholeRepoTokens) * 100)) : 0;
 
-  const estimatedAiCostUsd = Number(((snippetTokens / 1_000_000) * 0.15 + (1500 / 1_000_000) * 0.6).toFixed(4));
+  // gpt-6-luna standard pricing: $0.10 / 1M input, $0.50 / 1M output
+  const estimatedAiCostUsd = Number(((snippetTokens / 1_000_000) * 0.1 + (1500 / 1_000_000) * 0.5).toFixed(4));
 
   const report = {
     meta: {

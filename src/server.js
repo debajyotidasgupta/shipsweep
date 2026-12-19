@@ -350,6 +350,7 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
   const prompt = entry.report.aiBudget.promptPack;
   try {
     if (provider === 'openai') {
+      const model = process.env.OPENAI_MODEL || 'gpt-6-luna';
       const r = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -357,14 +358,14 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
           Authorization: `Bearer ${apiKey.trim()}`,
         },
         body: JSON.stringify({
-          model: 'gpt-4o-mini',
-          max_tokens: 1200,
+          model,
+          max_completion_tokens: 1200,
           messages: [{ role: 'user', content: prompt }],
         }),
       });
       const data = await r.json();
       if (!r.ok) return res.status(r.status).json({ error: data?.error?.message || 'OpenAI request failed.' });
-      return res.json({ review: data.choices?.[0]?.message?.content || '', usage: data.usage || null });
+      return res.json({ review: data.choices?.[0]?.message?.content || '', usage: data.usage || null, model });
     }
     return res.status(400).json({ error: 'Supported BYO-key provider: openai.' });
   } catch (err) {
