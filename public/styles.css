@@ -1488,3 +1488,14 @@ button:disabled { opacity: 0.38; cursor: not-allowed; }
 }
 .sgh-input:focus { outline: none; border-color: var(--indigo-600); background: var(--w); }
 .dl-locked { opacity: 0.42; pointer-events: none; }
+
+/* Reveo Labs subtle parent-company attribution links */
+.meta-brand-link {
+  color: var(--indigo-600);
+  text-decoration: none;
+  border-bottom: 1px solid var(--indigo-200);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.meta-brand-link:hover { color: var(--v); border-bottom-color: var(--v); }
+.ftr-parent-link { color: var(--indigo-200); text-decoration: none; }
+.ftr-parent-link:hover { color: var(--w); text-decoration: underline; }
