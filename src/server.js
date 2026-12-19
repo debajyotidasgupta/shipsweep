@@ -14,7 +14,7 @@ import {
   verifyStandardWebhookSignature,
   verifyStripeWebhookSignature,
 } from './billing.js';
-import { DEFAULT_OPENAI_MODEL, isServerAiEnabled, runStructuredAiReview } from './aiReview.js';
+import { isServerAiEnabled, runStructuredAiReview } from './aiReview.js';
 import {
   attachCheckoutId,
   createScanEntry,
@@ -229,7 +229,6 @@ app.get('/api/health', (_req, res) => {
     billingEnabled: isBillingEnabled(),
     billingProvider: getBillingProvider(),
     aiEnabled: isServerAiEnabled(),
-    aiModel: DEFAULT_OPENAI_MODEL,
   });
 });
 
@@ -248,7 +247,6 @@ app.get('/api/config', (_req, res) => {
     billingEnabled: isBillingEnabled(),
     billingProvider: getBillingProvider(),
     aiEnabled: isServerAiEnabled(),
-    aiModel: DEFAULT_OPENAI_MODEL,
     tiers: TIERS,
   });
 });
@@ -470,13 +468,13 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
 
   if (!userKey) {
     if (!isServerAiEnabled()) {
-      return res.status(400).json({ error: 'Server AI key not configured yet. Provide your own OpenAI key or copy the prompt pack free.' });
+      return res.status(400).json({ error: 'Server AI stage not configured yet. Provide your own API key or copy the prompt pack free.' });
     }
     if (isBillingEnabled() && (entry.isSample || !entry.unlocked)) {
       return res.status(402).json({
         error: entry.isSample
-          ? 'Included AI audit runs on your uploaded ZIP or GitHub scan. You can also test below with your own OpenAI key.'
-          : `Unlock this sweep (${entry.tier.label}) to run the included AI audit, or paste your own key below.`,
+          ? 'Included AI audit runs on your uploaded ZIP or GitHub scan. You can also test below with your own API key.'
+          : `Unlock this sweep (${entry.tier.label}) to run the included AI audit, or bring your own key below.`,
         tier: entry.tier,
       });
     }
@@ -487,7 +485,6 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
     return res.json({
       structured: { summary: 'No critical or high-severity findings required an AI review.', findings: [] },
       raw: '',
-      model: DEFAULT_OPENAI_MODEL,
       usage: null,
     });
   }
@@ -498,8 +495,9 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
       apiKey: userKey || undefined,
       maxOutputTokens: entry.tier?.id === 'agency' ? 3200 : 2000,
     });
-    if (!userKey) saveAiReviewOnScan(entry.id, result);
-    return res.json(result);
+    const publicResult = { structured: result.structured, raw: result.raw, usage: result.usage };
+    if (!userKey) saveAiReviewOnScan(entry.id, publicResult);
+    return res.json(publicResult);
   } catch (err) {
     return res.status(500).json({ error: err.message || 'AI review request failed.' });
   }

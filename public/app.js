@@ -139,7 +139,7 @@ async function runSampleScan({ scrollToStudio = true, silent = false } = {}) {
     const target = $('studio') || $('workspace');
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  if (!silent) setStatus('Running deterministic Stage 0–3 sweep on sample repo…');
+  if (!silent) setStatus('Running deterministic sweep on sample repo…');
   try {
     const data = await runWithProgress(async () => {
       const res = await fetch('/api/scan/sample', {
@@ -388,7 +388,7 @@ function renderAiResult(data) {
     box.innerHTML = `
       <div class="ai-summary-banner">
         <div>
-          <strong>AI Verdict (${escapeHtml(data.model || 'gpt-6-luna')})</strong>
+          <strong>AI Stage Verdict</strong>
           <p>${escapeHtml(summary || '')}</p>
         </div>
         ${usageText ? `<span class="token-pill">${escapeHtml(usageText)}${data.cached ? ' · cached' : ''}</span>` : ''}
@@ -424,7 +424,7 @@ async function executeAiReview(apiKey = '') {
   const rawOut = $('aiReviewOutput');
   box.hidden = false;
   rawOut.hidden = true;
-  box.innerHTML = `<div class="finding-empty">Running clubbed Stage 3 AI triage on scoped risk slices…</div>`;
+  box.innerHTML = `<div class="finding-empty">Running AI Stage triage on scoped risk slices…</div>`;
   try {
     const res = await fetch(`/api/scan/${state.scanId}/ai-review`, {
       method: 'POST',
@@ -808,7 +808,7 @@ function renderResults(scanId, report, { scroll = false, unlocked = true, tier =
   renderSizes();
 
   $('aiBudgetSummary').textContent =
-    `${ab.targetsCount} scoped risk slices · ~${ab.snippetTokens.toLocaleString()} tokens vs ~${ab.wholeRepoTokens.toLocaleString()} whole-repo (~$${ab.estimatedCostUsd} est. on gpt-6-luna).`;
+    `${ab.targetsCount} scoped risk slices · ~${ab.snippetTokens.toLocaleString()} tokens vs ~${ab.wholeRepoTokens.toLocaleString()} whole-repo (~$${ab.estimatedCostUsd} est.).`;
   $('aiPromptPreview').innerHTML = highlightCode(ab.promptPack);
   const aiStruct = $('aiStructuredOutput');
   if (aiStruct) { aiStruct.hidden = true; aiStruct.innerHTML = ''; }

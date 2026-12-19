@@ -64,7 +64,7 @@
     <div class="frame legal-frame">
       <span class="kicker"><i class="v-sq">■</i> OBSERVABILITY / LIVE COMPONENT STATUS</span>
       <h1>System Health</h1>
-      <p class="legal-updated">Live diagnostics across ShipSweep core engine, ephemeral store, Polar billing, OpenAI Stage 3, and GitHub intake.</p>
+      <p class="legal-updated">Live diagnostics across ShipSweep core engine, ephemeral store, billing gateway, AI stage, and GitHub intake.</p>
 
       <div id="overallBanner" class="st-banner">
         <div>
@@ -114,7 +114,7 @@
           ['Core Engine', c.engine, (x) => `SAST + esbuild self-test passed (${x.latencyMs}ms · ${x.minifiedBytes}B)`],
           ['Temp Storage', c.storage, (x) => `disk=${x.diskWritable ? 'writable' : 'ram-only'} · active=${x.ramScans} · paid=${x.paidScans}`],
           ['Polar Billing', c.polar, (x) => x.ok ? `${x.provider} (${x.environment || 'mode'}) · products=${x.productsConfigured} · webhook=${x.webhookConfigured} (${x.latencyMs}ms)` : x.error],
-          ['OpenAI Stage 3', c.openai, (x) => x.ok ? `model=${x.model} reachable (${x.latencyMs}ms · $0 probe)` : x.error],
+          ['AI Stage', c.ai, (x) => x.ok ? `AI engine reachable (${x.latencyMs}ms)` : x.error],
           ['GitHub Intake', c.github, (x) => x.ok ? `quota=${x.remaining}/${x.limit} (${x.latencyMs}ms)` : x.error],
         ];
         document.getElementById('compGrid').innerHTML = rows.map(([name, obj, fmt]) => {

@@ -273,13 +273,13 @@
               </div>
 
               <div class="arch-panel">
-                <div class="ap-meta"><span>STAGE 04 / CAPPED AI</span><span>95%+ SAVED</span></div>
+                <div class="ap-meta"><span>04 / AI STAGE</span><span>95%+ SAVED</span></div>
                 <h3>Only send what needs deeper context.</h3>
-                <p>Instead of dumping your full repository into an LLM, ShipSweep extracts and merges only the critical risk slices into one compact prompt pack. Copy it free or run with your own OpenAI key.</p>
+                <p>Instead of dumping your full repository into an LLM, ShipSweep extracts and merges only the critical risk slices into one compact prompt pack. Copy it free or run with your own API key.</p>
                 <div class="ap-trace">
                   <div><span>FULL REPO</span><b>~41,800 input tokens</b></div>
                   <div><span class="v-text">SCOPED PACK</span><b>~1,240 input tokens (97% cut)</b></div>
-                  <div><span>EST. COST</span><b>~$0.0009 on gpt-6-luna</b></div>
+                  <div><span>EST. COST</span><b>&lt; $0.002 per sweep</b></div>
                 </div>
               </div>
 
@@ -401,7 +401,7 @@
               <button class="tab active" data-tab="findings" type="button">Findings (<span id="tabCountFindings">0</span>)</button>
               <button class="tab" data-tab="diffs" type="button">Unified Diff (<span id="tabCountDiffs">0</span>)</button>
               <button class="tab" data-tab="sizes" type="button">Bundle Savings</button>
-              <button class="tab" data-tab="ai" type="button">Stage 3 AI Pass</button>
+              <button class="tab" data-tab="ai" type="button">AI Stage</button>
             </div>
 
             <div class="tab-panel active" id="panel-findings">
@@ -474,7 +474,7 @@
               <div class="ai-wrap">
                 <div class="ai-header">
                   <div>
-                    <div class="sizes-head">Stage 3 AI Triage (Structured Review)</div>
+                    <div class="sizes-head">AI Stage Triage (Structured Review)</div>
                     <p class="muted" id="aiBudgetSummary">...</p>
                   </div>
                   <div class="ai-header-actions">
@@ -492,7 +492,7 @@
                 </details>
 
                 <div class="byok-box">
-                  <div class="sizes-head">Optional: Run with Your Own OpenAI Key</div>
+                  <div class="sizes-head">Optional: Bring Your Own API Key</div>
                   <p class="muted">Forwarded directly for this single request and never logged or stored.</p>
                   <div class="byok-row">
                     <input id="byokInput" type="password" placeholder="sk-... (optional)" class="text-input" />
@@ -615,7 +615,7 @@
               <span class="px-icon" aria-hidden="true"><i></i><i></i></span>
             </button>
             <div class="acc-body">
-              <p>Stages 0 through 2 run deterministically at zero token cost. If you opt into Stage 3, ShipSweep extracts and deduplicates only the flagged risk slices instead of sending your whole repository, cutting token spend by 80 to 97%.</p>
+              <p>Deterministic checks run at zero token cost. When you opt into the AI Stage, ShipSweep extracts and deduplicates only the flagged risk slices instead of sending your whole repository, cutting token spend by 80 to 97%.</p>
             </div>
           </div>
         </div>

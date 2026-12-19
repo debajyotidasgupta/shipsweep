@@ -74,23 +74,19 @@ async function checkPolar() {
   };
 }
 
-async function checkOpenAI() {
+async function checkAiStage() {
   if (!isServerAiEnabled()) {
-    return { status: 'disabled', model: DEFAULT_OPENAI_MODEL, note: 'BYO-key mode only' };
+    return { status: 'disabled', note: 'BYO-key mode only' };
   }
-  // GET /v1/models/{model} verifies both API key validity and model access at $0.00 cost!
   const res = await fetch(`https://api.openai.com/v1/models/${encodeURIComponent(DEFAULT_OPENAI_MODEL)}`, {
     headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY.trim()}` },
     signal: AbortSignal.timeout(6000),
   });
   if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data?.error?.message || `OpenAI model check HTTP ${res.status}`);
+    throw new Error(`AI provider health probe failed (HTTP ${res.status})`);
   }
-  const data = await res.json();
   return {
     status: 'operational',
-    model: data.id || DEFAULT_OPENAI_MODEL,
   };
 }
 
@@ -118,10 +114,10 @@ export async function runDeepHealthCheck({ force = false } = {}) {
     return { ...cachedResult, cached: true };
   }
 
-  const [engine, polar, openai, github] = await Promise.all([
+  const [engine, polar, ai, github] = await Promise.all([
     timedCheck(checkEngine),
     timedCheck(checkPolar),
-    timedCheck(checkOpenAI),
+    timedCheck(checkAiStage),
     timedCheck(checkGitHub),
   ]);
 
@@ -144,7 +140,7 @@ export async function runDeepHealthCheck({ force = false } = {}) {
   const criticalOk =
     engine.ok &&
     (!isBillingEnabled() || polar.ok) &&
-    (!isServerAiEnabled() || openai.ok);
+    (!isServerAiEnabled() || ai.ok);
 
   const payload = {
     ok: criticalOk,
@@ -153,7 +149,7 @@ export async function runDeepHealthCheck({ force = false } = {}) {
     version: '0.1.0',
     checkedAt: new Date().toISOString(),
     cached: false,
-    components: { engine, storage, polar, openai, github },
+    components: { engine, storage, polar, ai, github },
     system,
   };
 
