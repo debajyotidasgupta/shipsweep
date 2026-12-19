@@ -1,0 +1,115 @@
+name: ShipSweep Health Monitor
+
+on:
+  schedule:
+    # Runs every 15 minutes
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe all ShipSweep production components
+        id: probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://shipsweep.reveolabs.com"
+          ERRORS=""
+
+          check_code() {
+            local url="$1"
+            local expected="$2"
+            local code
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 "$url" || echo "000")
+            echo "$url -> HTTP $code"
+            if [ "$code" != "$expected" ]; then
+              ERRORS="${ERRORS}- ${url} returned HTTP ${code} (expected ${expected})\n"
+            fi
+          }
+
+          check_code "${BASE}/" "200"
+          check_code "${BASE}/status.html" "200"
+          check_code "${BASE}/terms.html" "200"
+          check_code "${BASE}/privacy.html" "200"
+          check_code "${BASE}/refunds.html" "200"
+
+          # Deep component probe (engine, storage, Polar, OpenAI, GitHub)
+          DEEP_BODY=$(curl -s --max-time 20 -w "\n%{http_code}" "${BASE}/api/health/deep?fresh=1" || printf '{"ok":false}\n000')
+          DEEP_CODE=$(echo "$DEEP_BODY" | tail -n 1)
+          DEEP_JSON=$(echo "$DEEP_BODY" | sed '$d')
+          echo "Deep health (HTTP $DEEP_CODE): $DEEP_JSON"
+          if [ "$DEEP_CODE" != "200" ]; then
+            ERRORS="${ERRORS}- /api/health/deep returned HTTP ${DEEP_CODE}: ${DEEP_JSON}\n"
+          fi
+
+          # End-to-end sample pipeline probe
+          SAMPLE_CODE=$(curl -s -o /tmp/sample.json -w "%{http_code}" --max-time 20 -X POST "${BASE}/api/scan/sample" -H "Content-Type: application/json" -d '{}' || echo "000")
+          echo "POST /api/scan/sample -> HTTP $SAMPLE_CODE"
+          if [ "$SAMPLE_CODE" != "200" ]; then
+            ERRORS="${ERRORS}- POST /api/scan/sample returned HTTP ${SAMPLE_CODE}\n"
+          fi
+
+          if [ -n "$ERRORS" ]; then
+            echo "status=failed" >> "$GITHUB_OUTPUT"
+            {
+              echo "details<<EOF"
+              printf "%b" "$ERRORS"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          else
+            echo "status=ok" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open incident issue on failure (or auto-close on recovery)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const status = '${{ steps.probe.outputs.status }}';
+            const details = `${{ steps.probe.outputs.details }}`;
+            const { owner, repo } = context.repo;
+            const issues = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: 'open',
+              labels: 'incident',
+            });
+
+            if (status !== 'ok') {
+              if (issues.data.length === 0) {
+                await github.rest.issues.create({
+                  owner,
+                  repo,
+                  title: '[Incident] ShipSweep production health probe failed',
+                  labels: ['incident'],
+                  body: `Automated 15-minute health monitor detected a failure on \`https://shipsweep.reveolabs.com\`:\n\n${details}\nRun: ${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`,
+                });
+              } else {
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: issues.data[0].number,
+                  body: `Still failing at ${new Date().toISOString()}:\n\n${details}`,
+                });
+              }
+              core.setFailed('ShipSweep health probe failed');
+            } else if (issues.data.length > 0) {
+              for (const issue of issues.data) {
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: issue.number,
+                  body: `Recovered! All components returned HTTP 200 on \`/api/health/deep\` at ${new Date().toISOString()}. Auto-closing.`,
+                });
+                await github.rest.issues.update({
+                  owner,
+                  repo,
+                  issue_number: issue.number,
+                  state: 'closed',
+                });
+              }
+            }

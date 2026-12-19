@@ -50,6 +50,7 @@ export async function createCheckoutSession({ scanId, projectName, totalLoc, ori
   const tier = determineTier(totalLoc);
   const baseUrl = (process.env.PUBLIC_URL || origin || 'https://shipsweep.reveolabs.com').replace(/\/$/, '');
   const successUrl = `${baseUrl}/?unlocked=${encodeURIComponent(scanId)}&session_id={CHECKOUT_ID}#studio`;
+  const returnUrl = `${baseUrl}/?checkout=cancelled&scan=${encodeURIComponent(scanId)}#studio`;
 
   if (provider === 'polar') {
     const productId =
@@ -67,6 +68,7 @@ export async function createCheckoutSession({ scanId, projectName, totalLoc, ori
       body: JSON.stringify({
         products: [productId],
         success_url: successUrl,
+        return_url: returnUrl,
         metadata: { scanId, tier: tier.id, projectName: String(projectName || '').slice(0, 100) },
       }),
     });
@@ -136,30 +138,50 @@ export async function createCheckoutSession({ scanId, projectName, totalLoc, ori
 
 export async function verifyCheckoutSession(sessionId, expectedScanId) {
   const provider = getBillingProvider();
-  if (provider === 'none') return true;
-  if (!sessionId || typeof sessionId !== 'string') return false;
+  if (provider === 'none') {
+    return { paid: true, status: 'demo', scanId: expectedScanId, tierId: 'indie', checkoutId: sessionId || 'demo' };
+  }
+  if (!sessionId || typeof sessionId !== 'string') {
+    return { paid: false, status: 'missing_session' };
+  }
 
   if (provider === 'polar') {
     const res = await fetch(`${getPolarBaseUrl()}/checkouts/${encodeURIComponent(sessionId)}`, {
       headers: { Authorization: `Bearer ${process.env.POLAR_ACCESS_TOKEN}` },
     });
-    if (!res.ok) return false;
+    if (!res.ok) return { paid: false, status: `http_${res.status}` };
     const checkout = await res.json();
     const okStatus = checkout.status === 'succeeded' || checkout.status === 'confirmed';
-    return okStatus && checkout.metadata?.scanId === expectedScanId;
+    const metaScanId = checkout.metadata?.scanId || null;
+    const scanMatches = !expectedScanId || metaScanId === expectedScanId;
+    return {
+      paid: Boolean(okStatus && scanMatches),
+      status: checkout.status || 'unknown',
+      scanId: metaScanId,
+      tierId: checkout.metadata?.tier || 'indie',
+      checkoutId: checkout.id || sessionId,
+    };
   }
 
   if (provider === 'stripe') {
-    if (!/^cs_[a-zA-Z0-9_]+$/.test(sessionId)) return false;
+    if (!/^cs_[a-zA-Z0-9_]+$/.test(sessionId)) return { paid: false, status: 'invalid_id' };
     const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, {
       headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` },
     });
-    if (!res.ok) return false;
+    if (!res.ok) return { paid: false, status: `http_${res.status}` };
     const session = await res.json();
-    return session.payment_status === 'paid' && session.metadata?.scanId === expectedScanId;
+    const metaScanId = session.metadata?.scanId || null;
+    const scanMatches = !expectedScanId || metaScanId === expectedScanId;
+    return {
+      paid: Boolean(session.payment_status === 'paid' && scanMatches),
+      status: session.payment_status || 'unknown',
+      scanId: metaScanId,
+      tierId: session.metadata?.tier || 'indie',
+      checkoutId: session.id || sessionId,
+    };
   }
 
-  return false;
+  return { paid: false, status: 'unsupported_provider' };
 }
 
 /**

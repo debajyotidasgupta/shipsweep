@@ -167,20 +167,54 @@ $('scanSampleBtn').addEventListener('click', () => {
 $('heroDemoBtn').addEventListener('click', () => runSampleScan({ scrollToStudio: true }));
 $('navDemoBtn').addEventListener('click', () => runSampleScan({ scrollToStudio: true }));
 
+// Helpers for persistent anonymous session & paid-credit recovery
+const LS_LAST_SCAN = 'shipsweep_last_scan_v1';
+const LS_CREDIT = 'shipsweep_paid_credit_v1';
+
+function saveLastScanSession(scanId, { unlocked, isSample, receiptToken } = {}) {
+  try {
+    if (isSample) return;
+    localStorage.setItem(LS_LAST_SCAN, JSON.stringify({ scanId, unlocked: Boolean(unlocked), receiptToken: receiptToken || null, ts: Date.now() }));
+  } catch { /* ignore storage errors */ }
+}
+
+function getPendingCredit() {
+  try { return localStorage.getItem(LS_CREDIT) || ''; } catch { return ''; }
+}
+
+function setPendingCredit(token) {
+  try {
+    if (token) localStorage.setItem(LS_CREDIT, token);
+    else localStorage.removeItem(LS_CREDIT);
+  } catch { /* ignore */ }
+}
+
 $('scanZipBtn').addEventListener('click', async () => {
   if (!state.file) return;
   setStatus(`Sweeping ${state.file.name}…`);
   try {
+    const creditToken = getPendingCredit();
     const data = await runWithProgress(async () => {
       const fd = new FormData();
       fd.append('repo', state.file);
       Object.entries(getOptions()).forEach(([k, v]) => fd.append(k, String(v)));
-      const res = await fetch('/api/scan/zip', { method: 'POST', body: fd });
+      if (creditToken) fd.append('creditToken', creditToken);
+      const res = await fetch('/api/scan/zip', {
+        method: 'POST',
+        headers: creditToken ? { 'x-shipsweep-credit': creditToken } : {},
+        body: fd,
+      });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Scan failed');
       return json;
     });
-    setStatus(`Sweep complete in ${data.report.meta.durationMs} ms · $0.00 AI tokens spent.`);
+    if (data.redeemedCredit) {
+      setPendingCredit('');
+      setStatus(`Paid credit redeemed! ${data.report.meta.projectName} unlocked in ${data.report.meta.durationMs} ms.`);
+    } else {
+      setStatus(`Sweep complete in ${data.report.meta.durationMs} ms · $0.00 AI tokens spent.`);
+    }
+    saveLastScanSession(data.scanId, { unlocked: data.unlocked, isSample: false, receiptToken: data.receiptToken });
     renderResults(data.scanId, data.report, { scroll: true, unlocked: data.unlocked !== false, tier: data.tier });
   } catch (err) {
     setStatus(err.message, true);
@@ -196,17 +230,27 @@ async function triggerGithubScan() {
   }
   setStatus(`Fetching & sweeping ${repoUrl}…`);
   try {
+    const creditToken = getPendingCredit();
     const data = await runWithProgress(async () => {
       const res = await fetch('/api/scan/github', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...getOptions(), repoUrl }),
+        headers: {
+          'Content-Type': 'application/json',
+          ...(creditToken ? { 'x-shipsweep-credit': creditToken } : {}),
+        },
+        body: JSON.stringify({ ...getOptions(), repoUrl, creditToken }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'GitHub sweep failed');
       return json;
     });
-    setStatus(`Swept ${data.report.meta.projectName} in ${data.report.meta.durationMs} ms · $0.00 AI tokens spent.`);
+    if (data.redeemedCredit) {
+      setPendingCredit('');
+      setStatus(`Paid credit redeemed! ${data.report.meta.projectName} unlocked in ${data.report.meta.durationMs} ms.`);
+    } else {
+      setStatus(`Swept ${data.report.meta.projectName} in ${data.report.meta.durationMs} ms · $0.00 AI tokens spent.`);
+    }
+    saveLastScanSession(data.scanId, { unlocked: data.unlocked, isSample: false, receiptToken: data.receiptToken });
     renderResults(data.scanId, data.report, { scroll: true, unlocked: data.unlocked !== false, tier: data.tier });
   } catch (err) {
     setStatus(err.message, true);
@@ -777,28 +821,94 @@ function renderResults(scanId, report, { scroll = false, unlocked = true, tier =
   }
 }
 
-// Handle post-Stripe redirect unlock OR auto-load sample repo by default!
-window.addEventListener('DOMContentLoaded', async () => {
-  const params = new URLSearchParams(window.location.search);
-  const unlockedId = params.get('unlocked');
-  const sessionId = params.get('session_id');
-  if (unlockedId && sessionId) {
+// Verify Polar checkout with automatic retry polling (handles 1-5s confirmation latency cleanly)
+async function pollVerifyPayment(scanId, sessionId) {
+  const maxAttempts = 8;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    setStatus(`Confirming payment with Polar (${attempt}/${maxAttempts})…`);
     try {
-      const res = await fetch(`/api/scan/${encodeURIComponent(unlockedId)}/verify`, {
+      const res = await fetch(`/api/scan/${encodeURIComponent(scanId)}/verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sessionId }),
       });
       const data = await res.json();
-      if (res.ok && data.unlocked) {
-        setStatus('Payment verified! Full sanitized & minified artifacts unlocked.');
-        renderResults(data.scanId, data.report, { scroll: true, unlocked: true, tier: data.tier });
+      if (res.ok && data.unlocked) return data;
+      if (!data.retryable && res.status !== 402) return null;
+    } catch {
+      // transient network hiccup, retry
+    }
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  return null;
+}
+
+// Handle post-Polar redirect unlock, canceled return, saved session restore, OR default sample repo!
+window.addEventListener('DOMContentLoaded', async () => {
+  const params = new URLSearchParams(window.location.search);
+  const unlockedId = params.get('unlocked');
+  const sessionId = params.get('session_id');
+  const cancelledScan = params.get('scan');
+
+  // 1. Returning from successful Polar checkout
+  if (unlockedId && sessionId) {
+    const studio = $('studio');
+    if (studio) studio.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const data = await pollVerifyPayment(unlockedId, sessionId);
+    if (data && data.needsReupload && data.creditToken) {
+      setPendingCredit(data.creditToken);
+      setStatus(data.message || 'Payment verified! Re-upload your ZIP or GitHub URL to unlock immediately at $0.');
+      window.history.replaceState({}, '', '/#studio');
+      runSampleScan({ scrollToStudio: false, silent: true });
+      return;
+    }
+    if (data && data.unlocked && data.report) {
+      saveLastScanSession(data.scanId, { unlocked: true, isSample: false, receiptToken: data.receiptToken });
+      setStatus('Payment verified! Full sanitized & minified artifacts unlocked (available for 24h).');
+      renderResults(data.scanId, data.report, { scroll: true, unlocked: true, tier: data.tier });
+      if (data.aiReview) renderAiResult(data.aiReview);
+      window.history.replaceState({}, '', '/#studio');
+      return;
+    }
+    setStatus('Payment is still processing. Refresh in a few seconds or contact support@reveolabs.com with your Polar receipt.', true);
+  }
+
+  // 2. Returning from canceled checkout -> restore their scan so they don't lose work
+  if (cancelledScan) {
+    try {
+      const res = await fetch(`/api/scan/${encodeURIComponent(cancelledScan)}`);
+      if (res.ok) {
+        const data = await res.json();
+        setStatus('Checkout cancelled. Your scan is still ready whenever you want to unlock exports.');
+        renderResults(data.scanId, data.report, { scroll: true, unlocked: data.unlocked, tier: data.tier });
         window.history.replaceState({}, '', '/#studio');
         return;
       }
-    } catch {
-      // fall through to sample
-    }
+    } catch { /* fall through */ }
   }
+
+  // 3. Pending paid credit banner (if user had to reload before re-uploading)
+  if (getPendingCredit()) {
+    setStatus('You have an active paid sweep credit ready. Upload a ZIP or paste a GitHub URL to unlock immediately.');
+  }
+
+  // 4. Restore recent non-sample scan on page refresh (keeps paid exports alive across reloads for 24h!)
+  try {
+    const savedRaw = localStorage.getItem(LS_LAST_SCAN);
+    if (savedRaw) {
+      const saved = JSON.parse(savedRaw);
+      if (saved?.scanId && saved.unlocked && Date.now() - saved.ts < 24 * 60 * 60 * 1000) {
+        const res = await fetch(`/api/scan/${encodeURIComponent(saved.scanId)}`);
+        if (res.ok) {
+          const data = await res.json();
+          setStatus(`Restored your unlocked sweep for ${data.report.meta.projectName} (valid 24h).`);
+          renderResults(data.scanId, data.report, { scroll: false, unlocked: data.unlocked, tier: data.tier });
+          if (data.aiReview) renderAiResult(data.aiReview);
+          return;
+        }
+      }
+    }
+  } catch { /* ignore */ }
+
   runSampleScan({ scrollToStudio: false, silent: true });
 });
