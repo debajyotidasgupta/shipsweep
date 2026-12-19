@@ -29,7 +29,8 @@ export function determineTier(totalLoc) {
 }
 
 function getPolarBaseUrl() {
-  return process.env.POLAR_SERVER === 'sandbox'
+  const env = process.env.POLAR_ENVIRONMENT || process.env.POLAR_SERVER || 'production';
+  return env === 'sandbox'
     ? 'https://sandbox-api.polar.sh/v1'
     : 'https://api.polar.sh/v1';
 }
