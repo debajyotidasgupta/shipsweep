@@ -230,6 +230,9 @@ const upload = multer({
 
 app.use(express.json({ limit: '2mb' }));
 attachClerkMiddleware(app);
+app.get('/dashboard', (_req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'dashboard.html'));
+});
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 function parseOptions(body = {}) {

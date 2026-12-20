@@ -276,9 +276,13 @@ function renderAccountUI() {
   const hasLicense = Boolean(state.licenseInfo?.valid);
 
   // Header controls
+  const navDash = $('navDashboardLink');
+  const navDemo = $('navDemoBtn');
   if (user) {
     if (navSignIn) navSignIn.hidden = true;
     if (navBilling) navBilling.hidden = false;
+    if (navDash) navDash.hidden = false;
+    if (navDemo) navDemo.hidden = true;
     const badge = $('navPlanBadge');
     const emailEl = $('navUserEmail');
     const planLabel = billing?.active ? billing.planId.toUpperCase() : hasLicense ? state.licenseInfo.tier.id.toUpperCase() : 'FREE';
@@ -292,6 +296,8 @@ function renderAccountUI() {
   } else {
     if (navSignIn) navSignIn.hidden = !state.clerkReady;
     if (navBilling) navBilling.hidden = true;
+    if (navDash) navDash.hidden = true;
+    if (navDemo) navDemo.hidden = false;
   }
 
   // Studio Account Strip
@@ -465,11 +471,12 @@ function closeBillingModal() {
   if ($('bmCancelConfirm')) $('bmCancelConfirm').hidden = true;
 }
 
-function openClerkSignIn() {
+function openClerkSignIn({ redirectToDashboard = true } = {}) {
   if (!window.Clerk || !state.clerkReady) {
     setStatus('Account sign-in is initializing. Please try again in a moment.', true);
     return;
   }
+  state.redirectAfterSignIn = Boolean(redirectToDashboard);
   window.Clerk.openSignIn({
     appearance: {
       variables: {
@@ -615,6 +622,7 @@ async function handleClerkStateChange() {
 
     // If user clicked Subscribe while logged out, resume checkout unless they ALREADY have a matching plan!
     if (state.pendingCheckout) {
+      state.redirectAfterSignIn = false;
       const pending = state.pendingCheckout;
       state.pendingCheckout = null;
       const alreadyCovers =
@@ -625,6 +633,13 @@ async function handleClerkStateChange() {
       } else {
         startSubscriptionCheckout(pending);
       }
+      return;
+    }
+
+    // If user signed in from the header/studio, take them straight to their Dashboard!
+    if (state.redirectAfterSignIn) {
+      state.redirectAfterSignIn = false;
+      window.location.href = '/dashboard';
     }
   } else if (!userId && lastHandledClerkUserId) {
     lastHandledClerkUserId = null;
@@ -814,7 +829,7 @@ async function startSubscriptionCheckout({ plan, interval, scanId = '', buttonEl
   // If Clerk is ready and user is signed out, prompt clean sign-in first so subscription auto-links to their account!
   if (state.clerkReady && !state.clerkUser) {
     state.pendingCheckout = { plan, interval: interval || state.billingInterval, scanId };
-    openClerkSignIn();
+    openClerkSignIn({ redirectToDashboard: false });
     return;
   }
 
