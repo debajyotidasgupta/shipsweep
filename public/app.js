@@ -643,19 +643,34 @@ async function initClerkAuth() {
     state.clerkEnabled = Boolean(cfg.clerkEnabled && cfg.clerkPublishableKey && cfg.clerkFrontendApi);
     if (!state.clerkEnabled) return;
 
-    await new Promise((resolve) => {
-      const script = document.createElement('script');
-      script.async = true;
-      script.crossOrigin = 'anonymous';
-      script.dataset.clerkPublishableKey = cfg.clerkPublishableKey;
-      script.src = `https://${cfg.clerkFrontendApi}/npm/@clerk/clerk-js@6/dist/clerk.browser.js`;
-      script.onload = resolve;
-      script.onerror = resolve;
-      document.head.appendChild(script);
-    });
+    const loadExternalScript = (src, dataset = {}) =>
+      new Promise((resolve) => {
+        const script = document.createElement('script');
+        script.async = true;
+        script.crossOrigin = 'anonymous';
+        Object.entries(dataset).forEach(([k, v]) => { script.dataset[k] = v; });
+        script.src = src;
+        script.onload = resolve;
+        script.onerror = resolve;
+        document.head.appendChild(script);
+      });
+
+    await Promise.all([
+      loadExternalScript(
+        `https://${cfg.clerkFrontendApi}/npm/@clerk/ui@1/dist/ui.browser.js`,
+        { clerkPublishableKey: cfg.clerkPublishableKey }
+      ),
+      loadExternalScript(
+        `https://${cfg.clerkFrontendApi}/npm/@clerk/clerk-js@6/dist/clerk.browser.js`,
+        { clerkPublishableKey: cfg.clerkPublishableKey }
+      ),
+    ]);
 
     if (!window.Clerk) return;
-    await window.Clerk.load();
+    const loadOpts = window.__internal_ClerkUICtor
+      ? { ui: { ClerkUI: window.__internal_ClerkUICtor } }
+      : {};
+    await window.Clerk.load(loadOpts);
     state.clerkReady = true;
     window.Clerk.addListener(handleClerkStateChange);
     await handleClerkStateChange();
