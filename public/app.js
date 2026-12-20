@@ -648,7 +648,7 @@ async function initClerkAuth() {
       script.async = true;
       script.crossOrigin = 'anonymous';
       script.dataset.clerkPublishableKey = cfg.clerkPublishableKey;
-      script.src = `https://${cfg.clerkFrontendApi}/npm/@clerk/clerk-js@5/dist/clerk.browser.js`;
+      script.src = `https://${cfg.clerkFrontendApi}/npm/@clerk/clerk-js@6/dist/clerk.browser.js`;
       script.onload = resolve;
       script.onerror = resolve;
       document.head.appendChild(script);
