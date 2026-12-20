@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 
 /**
- * Multi-provider Merchant of Record subscription & license key module (zero external SDK dependencies).
+ * Multi-provider Merchant of Record subscription, customer state & license key module
+ * (zero external SDK dependencies).
  * Primary provider: Polar (polar.sh), auto-activated when POLAR_ACCESS_TOKEN is set.
  * Runs automatically in Free Demo Mode when no provider credentials are configured.
  */
@@ -85,7 +86,10 @@ export function tierCoversLoc(planId, totalLoc) {
   return totalLoc <= TIERS.pro.maxLoc;
 }
 
-function getPolarBaseUrl() {
+export function getPolarBaseUrl() {
+  if (process.env.POLAR_API_BASE_URL) {
+    return process.env.POLAR_API_BASE_URL.replace(/\/$/, '');
+  }
   const env = process.env.POLAR_ENVIRONMENT || process.env.POLAR_SERVER || 'production';
   return env === 'sandbox'
     ? 'https://sandbox-api.polar.sh/v1'
@@ -120,12 +124,44 @@ export function arePolarSubscriptionProductsConfigured() {
   );
 }
 
+function mapPolarProductToPlan(productId, recurringInterval = '', amount = 0) {
+  if (
+    productId &&
+    (productId === process.env.POLAR_PRODUCT_ID_STUDIO_ANNUAL ||
+      productId === process.env.POLAR_PRODUCT_ID_STUDIO_MONTHLY)
+  ) {
+    return {
+      planId: 'studio',
+      interval: productId === process.env.POLAR_PRODUCT_ID_STUDIO_MONTHLY ? 'monthly' : 'annual',
+    };
+  }
+  if (
+    productId &&
+    (productId === process.env.POLAR_PRODUCT_ID_PRO_ANNUAL ||
+      productId === process.env.POLAR_PRODUCT_ID_PRO_MONTHLY)
+  ) {
+    return {
+      planId: 'pro',
+      interval: productId === process.env.POLAR_PRODUCT_ID_PRO_MONTHLY ? 'monthly' : 'annual',
+    };
+  }
+  // Never match unrelated products in the same Polar organization (e.g. Reveo Radar)
+  if (arePolarSubscriptionProductsConfigured()) return null;
+
+  // Fallback for local/mock setups without product IDs configured
+  const interval = recurringInterval === 'month' ? 'monthly' : 'annual';
+  const planId = amount >= 3000 ? 'studio' : 'pro';
+  return { planId, interval };
+}
+
 export async function createCheckoutSession({
   scanId = '',
   projectName = '',
   totalLoc = 0,
   plan = '',
   interval = 'annual',
+  customerId = '',
+  customerEmail = '',
   origin = '',
 }) {
   const provider = getBillingProvider();
@@ -155,7 +191,17 @@ export async function createCheckoutSession({
       tier: tier.id,
       interval: billingInterval,
       ...(scanId ? { scanId } : {}),
+      ...(customerId ? { userId: customerId } : {}),
       ...(projectName ? { projectName: String(projectName).slice(0, 100) } : {}),
+    };
+
+    const payload = {
+      products: [productId],
+      success_url: successUrl,
+      return_url: returnUrl,
+      metadata,
+      ...(customerId ? { external_customer_id: customerId } : {}),
+      ...(customerEmail ? { customer_email: customerEmail } : {}),
     };
 
     const res = await fetch(`${getPolarBaseUrl()}/checkouts/`, {
@@ -164,12 +210,7 @@ export async function createCheckoutSession({
         Authorization: `Bearer ${process.env.POLAR_ACCESS_TOKEN}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        products: [productId],
-        success_url: successUrl,
-        return_url: returnUrl,
-        metadata,
-      }),
+      body: JSON.stringify(payload),
     });
 
     const data = await res.json();
@@ -218,6 +259,7 @@ export async function createCheckoutSession({
     'metadata[tier]': tier.id,
     'metadata[interval]': billingInterval,
     ...(scanId ? { 'metadata[scanId]': scanId } : {}),
+    ...(customerEmail ? { customer_email: customerEmail } : {}),
     success_url: scanId
       ? `${baseUrl}/?unlocked=${encodeURIComponent(scanId)}&session_id={CHECKOUT_SESSION_ID}#studio`
       : `${baseUrl}/?subscribed=1&session_id={CHECKOUT_SESSION_ID}#studio`,
@@ -261,6 +303,7 @@ export async function verifyCheckoutSession(sessionId, expectedScanId) {
       paid: Boolean(okStatus && scanMatches),
       status: checkout.status || 'unknown',
       scanId: metaScanId,
+      userId: checkout.external_customer_id || checkout.metadata?.userId || null,
       tierId: normalizePlanId(checkout.metadata?.tier || 'pro'),
       interval: normalizeInterval(checkout.metadata?.interval || 'annual'),
       checkoutId: checkout.id || sessionId,
@@ -288,7 +331,188 @@ export async function verifyCheckoutSession(sessionId, expectedScanId) {
   return { paid: false, status: 'unsupported_provider' };
 }
 
-// ── Polar License Key Validation (60s memory cache, zero extra token scope!) ──
+// ── Polar Customer State, In-App Cancel/Resume & Portal Sessions ─────────────
+const SUB_CACHE_TTL_MS = 30_000;
+const subStateCache = new Map();
+
+export function clearUserSubscriptionCache(userId) {
+  if (userId) subStateCache.delete(String(userId));
+  else subStateCache.clear();
+}
+
+export async function getUserSubscriptionState({ userId, email = '', skipCache = false } = {}) {
+  const portalUrl = getPolarPortalUrl();
+  if (!userId) return { active: false, planId: null, tier: TIERS.starter, subscription: null, portalUrl };
+  if (getBillingProvider() !== 'polar') {
+    return { active: false, planId: null, tier: TIERS.starter, subscription: null, portalUrl };
+  }
+
+  if (!skipCache) {
+    const cached = subStateCache.get(userId);
+    if (cached && Date.now() < cached.expiresAt) {
+      return cached.state;
+    }
+  }
+
+  const headers = { Authorization: `Bearer ${process.env.POLAR_ACCESS_TOKEN}` };
+  const base = getPolarBaseUrl();
+
+  try {
+    let customerState = null;
+
+    // 1. Primary lookup by Clerk userId (external_customer_id)
+    const stateRes = await fetch(`${base}/customers/external/${encodeURIComponent(userId)}/state`, {
+      headers,
+      signal: AbortSignal.timeout(7000),
+    });
+
+    if (stateRes.ok) {
+      customerState = await stateRes.json();
+    } else if (stateRes.status === 401 || stateRes.status === 403) {
+      return {
+        active: false,
+        scopeMissing: true,
+        planId: null,
+        tier: TIERS.starter,
+        subscription: null,
+        portalUrl,
+      };
+    } else if (stateRes.status === 404 && email) {
+      // 2. Email fallback: picks up subscriptions purchased before creating a ShipSweep account
+      const listRes = await fetch(`${base}/customers/?email=${encodeURIComponent(email)}&limit=1`, {
+        headers,
+        signal: AbortSignal.timeout(7000),
+      });
+      if (listRes.ok) {
+        const listData = await listRes.json();
+        const found = listData?.items?.[0];
+        if (found?.id) {
+          const byIdRes = await fetch(`${base}/customers/${encodeURIComponent(found.id)}/state`, {
+            headers,
+            signal: AbortSignal.timeout(7000),
+          });
+          if (byIdRes.ok) customerState = await byIdRes.json();
+        }
+      }
+    }
+
+    const activeSubs = Array.isArray(customerState?.active_subscriptions)
+      ? customerState.active_subscriptions
+      : [];
+
+    // Match only ShipSweep subscription products (prefer Studio over Pro if both exist)
+    const matched = [];
+    for (const sub of activeSubs) {
+      const mapping = mapPolarProductToPlan(sub.product_id, sub.recurring_interval, sub.amount);
+      if (mapping) matched.push({ sub, ...mapping });
+    }
+    matched.sort((a, b) => (a.planId === 'studio' ? -1 : b.planId === 'studio' ? 1 : 0));
+    const best = matched[0] || null;
+
+    const result = best
+      ? {
+          active: true,
+          customerId: customerState?.id || null,
+          planId: best.planId,
+          interval: best.interval,
+          tier: TIERS[best.planId],
+          subscription: {
+            id: best.sub.id,
+            status: best.sub.status || 'active',
+            currentPeriodEnd: best.sub.current_period_end || null,
+            cancelAtPeriodEnd: Boolean(best.sub.cancel_at_period_end),
+            amountCents: best.sub.amount ?? (best.interval === 'annual' ? TIERS[best.planId].annualPriceCents : TIERS[best.planId].monthlyPriceCents),
+            currency: best.sub.currency || 'usd',
+            recurringInterval: best.sub.recurring_interval || (best.interval === 'annual' ? 'year' : 'month'),
+          },
+          portalUrl,
+        }
+      : {
+          active: false,
+          customerId: customerState?.id || null,
+          planId: null,
+          interval: null,
+          tier: TIERS.starter,
+          subscription: null,
+          portalUrl,
+        };
+
+    subStateCache.set(userId, { state: result, expiresAt: Date.now() + SUB_CACHE_TTL_MS });
+    return result;
+  } catch (err) {
+    console.error('[ShipSweep Billing] Failed to fetch Polar customer state:', err.message);
+    return {
+      active: false,
+      error: 'Unable to reach billing provider right now.',
+      planId: null,
+      tier: TIERS.starter,
+      subscription: null,
+      portalUrl,
+    };
+  }
+}
+
+export async function updateUserSubscriptionCancellation({ userId, email = '', cancelAtPeriodEnd = true }) {
+  const current = await getUserSubscriptionState({ userId, email, skipCache: true });
+  if (current.scopeMissing) {
+    throw new Error('In-app cancellation needs subscriptions:write scope on Polar token. Use Manage Billing portal for now.');
+  }
+  if (!current.active || !current.subscription?.id) {
+    throw new Error('No active ShipSweep subscription found on this account.');
+  }
+
+  const res = await fetch(`${getPolarBaseUrl()}/subscriptions/${encodeURIComponent(current.subscription.id)}`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${process.env.POLAR_ACCESS_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ cancel_at_period_end: Boolean(cancelAtPeriodEnd) }),
+    signal: AbortSignal.timeout(7000),
+  });
+
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    if (res.status === 401 || res.status === 403) {
+      throw new Error('In-app cancellation requires subscriptions:write permission on the Polar API token. Use Manage Billing portal to cancel.');
+    }
+    throw new Error(errData?.detail || errData?.error || `Unable to update subscription (HTTP ${res.status}).`);
+  }
+
+  clearUserSubscriptionCache(userId);
+  return getUserSubscriptionState({ userId, email, skipCache: true });
+}
+
+export async function createCustomerPortalSession({ userId, email = '' }) {
+  const fallbackUrl = getPolarPortalUrl();
+  if (getBillingProvider() !== 'polar' || !userId) {
+    return { url: fallbackUrl, fallback: true };
+  }
+
+  const state = await getUserSubscriptionState({ userId, email });
+  const body = state.customerId
+    ? { customer_id: state.customerId }
+    : { external_customer_id: userId };
+
+  try {
+    const res = await fetch(`${getPolarBaseUrl()}/customer-sessions/`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.POLAR_ACCESS_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!res.ok) return { url: fallbackUrl, fallback: true };
+    const data = await res.json();
+    return { url: data.customer_portal_url || fallbackUrl, fallback: !data.customer_portal_url };
+  } catch {
+    return { url: fallbackUrl, fallback: true };
+  }
+}
+
+// ── Polar License Key Validation (CLI / optional fallback, 60s cache) ────────
 const LICENSE_CACHE_TTL_MS = 60_000;
 const licenseCache = new Map();
 
@@ -382,7 +606,6 @@ export async function validateLicenseKey(rawKey, { skipCache = false } = {}) {
     } else if (proBenefitId && data.benefit_id === proBenefitId) {
       tier = TIERS.pro;
     } else if (!proBenefitId && !studioBenefitId) {
-      // Fallback only if benefit IDs are not configured
       tier = key.toUpperCase().startsWith('SWEEPSTD') ? TIERS.studio : TIERS.pro;
     }
 
@@ -404,7 +627,7 @@ export async function validateLicenseKey(rawKey, { skipCache = false } = {}) {
     };
     licenseCache.set(keyHash, { result, cachedUntil: Date.now() + LICENSE_CACHE_TTL_MS });
     return result;
-  } catch (err) {
+  } catch {
     return {
       valid: false,
       reason: 'network_error',

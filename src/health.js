@@ -1,5 +1,6 @@
 import { runPipeline } from './pipeline.js';
 import { arePolarSubscriptionProductsConfigured, getBillingProvider, isBillingEnabled } from './billing.js';
+import { isClerkEnabled } from './auth.js';
 import { DEFAULT_OPENAI_MODEL, isServerAiEnabled } from './aiReview.js';
 import { getStoreStats } from './store.js';
 
@@ -70,12 +71,26 @@ async function checkPolar() {
     throw new Error(`Polar API HTTP ${res.status}${body ? `: ${body.slice(0, 120)}` : ''}`);
   }
   if (!hasProducts) throw new Error('Missing one or more Polar subscription product IDs');
+
+  // Check whether token has subscription management scopes (non-fatal probe)
+  let subscriptionsScopeReady = false;
+  try {
+    const subRes = await fetch(`${baseUrl}/subscriptions/?limit=1`, {
+      headers: { Authorization: `Bearer ${process.env.POLAR_ACCESS_TOKEN}` },
+      signal: AbortSignal.timeout(4000),
+    });
+    subscriptionsScopeReady = subRes.ok;
+  } catch {
+    subscriptionsScopeReady = false;
+  }
+
   return {
     status: 'operational',
     provider: 'polar',
     environment: env,
     productsConfigured: hasProducts,
     licenseKeysConfigured: hasLicenseConfig,
+    subscriptionsScopeReady,
     webhookConfigured: hasWebhook,
   };
 }
@@ -148,6 +163,12 @@ export async function runDeepHealthCheck({ force = false } = {}) {
     (!isBillingEnabled() || polar.ok) &&
     (!isServerAiEnabled() || ai.ok);
 
+  const auth = {
+    ok: true,
+    status: isClerkEnabled() ? 'operational' : 'optional',
+    enabled: isClerkEnabled(),
+  };
+
   const payload = {
     ok: criticalOk,
     status: criticalOk ? 'operational' : 'degraded',
@@ -155,7 +176,7 @@ export async function runDeepHealthCheck({ force = false } = {}) {
     version: '0.1.0',
     checkedAt: new Date().toISOString(),
     cached: false,
-    components: { engine, storage, polar, ai, github },
+    components: { engine, storage, auth, polar, ai, github },
     system,
   };
 

@@ -1834,3 +1834,303 @@ button:disabled { opacity: 0.38; cursor: not-allowed; }
   color: var(--v);
   border-bottom-color: var(--v);
 }
+
+
+/* ── Header Account Pill & Studio Account Strip ───────────────────────────── */
+.hdr-signin {
+  white-space: nowrap;
+}
+.hdr.hdr-dark .hdr-signin {
+  background: transparent;
+  color: var(--w);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+.hdr.hdr-dark .hdr-signin:hover {
+  border-color: var(--w);
+}
+
+.acct-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 5px 6px;
+  background: var(--paper);
+  border: 1px solid var(--line-dark);
+  color: var(--ink);
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 11px;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+.acct-pill:hover { border-color: var(--indigo-950); }
+.acct-tier {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  background: var(--indigo-950);
+  color: var(--w);
+}
+.acct-tier.tier-pro,
+.acct-tier.tier-studio {
+  background: var(--v);
+}
+.acct-email {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.acct-caret {
+  color: var(--indigo-600);
+  font-weight: 600;
+  padding-left: 6px;
+  border-left: 1px solid var(--line-dark);
+}
+.hdr.hdr-dark .acct-pill {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--w);
+}
+.hdr.hdr-dark .acct-email { color: rgba(255, 255, 255, 0.85); }
+.hdr.hdr-dark .acct-caret { color: var(--indigo-200); border-left-color: rgba(255, 255, 255, 0.2); }
+
+.studio-acct-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  flex-wrap: wrap;
+}
+.studio-acct-bar .slic-active-wrap {
+  justify-content: space-between;
+}
+.slic-dot.dot-free { background: var(--indigo-400); }
+.slic-dot.dot-warn { background: #f59e0b; }
+
+/* ── In-App Account & Subscription Billing Modal ──────────────────────────── */
+.bm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(11, 13, 33, 0.62);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.bm-dialog {
+  width: 100%;
+  max-width: 540px;
+  background: var(--w);
+  border: 1px solid var(--indigo-950);
+  box-shadow: 0 24px 64px rgba(11, 13, 33, 0.35);
+  overflow: hidden;
+}
+.bm-head {
+  background: var(--indigo-950);
+  color: var(--w);
+  padding: 20px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.bm-kicker {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--indigo-200);
+}
+.bm-head h3 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  margin-top: 2px;
+}
+.bm-email {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.68);
+  margin-top: 4px;
+}
+.bm-close {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: var(--w);
+  width: 30px;
+  height: 30px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.bm-close:hover { background: rgba(255, 255, 255, 0.12); }
+
+.bm-body {
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.bm-notice {
+  padding: 10px 13px;
+  font-size: 12.5px;
+  border: 1px solid var(--indigo-200);
+  background: var(--indigo-50);
+  color: var(--indigo-900);
+}
+.bm-notice.error {
+  border-color: rgba(230, 62, 38, 0.4);
+  background: rgba(230, 62, 38, 0.08);
+  color: #b92612;
+}
+.bm-plan-card {
+  border: 1px solid var(--line-dark);
+  background: var(--paper);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.bm-plan-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.bm-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--ink-3);
+}
+.bm-plan-name {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  margin-top: 2px;
+}
+.bm-status-pill {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 3px 9px;
+  background: var(--line);
+  color: var(--ink-2);
+}
+.bm-status-pill.st-active { background: #059669; color: var(--w); }
+.bm-status-pill.st-canceling { background: #d97706; color: var(--w); }
+.bm-plan-meta {
+  font-size: 13px;
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+
+.bm-quota-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bm-quota-head {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+.bm-quota-head strong { color: var(--ink); }
+.bm-quota-track {
+  height: 6px;
+  background: var(--line);
+  overflow: hidden;
+}
+.bm-quota-fill {
+  height: 100%;
+  background: var(--indigo-600);
+  transition: width 0.3s ease;
+}
+
+.bm-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.btn-danger-line {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 7px 13px;
+  background: var(--w);
+  border: 1px solid rgba(230, 62, 38, 0.45);
+  color: var(--v);
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.btn-danger-line:hover {
+  background: var(--v);
+  color: var(--w);
+}
+.bm-confirm-box {
+  padding: 13px 14px;
+  background: var(--w);
+  border: 1px solid rgba(230, 62, 38, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bm-confirm-box p {
+  font-size: 12.5px;
+  color: var(--ink);
+  line-height: 1.5;
+}
+.bm-upgrade-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bm-lic-details {
+  border: 1px solid var(--line);
+  background: var(--w);
+  font-size: 12px;
+}
+.bm-lic-details summary {
+  padding: 9px 12px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.bm-lic-row {
+  display: flex;
+  gap: 8px;
+  padding: 0 12px 12px;
+  align-items: center;
+}
+.bm-lic-note {
+  padding: 0 12px 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--indigo-600);
+}
+
+.bm-foot {
+  padding: 14px 24px;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.bm-foot-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}

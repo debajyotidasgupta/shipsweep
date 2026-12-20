@@ -6,6 +6,12 @@ const state = {
   isSample: true,
   tier: null,
   billingInterval: 'annual',
+  clerkReady: false,
+  clerkEnabled: false,
+  clerkUser: null,
+  accountBilling: null,
+  accountAiUsage: null,
+  pendingCheckout: null,
   licenseKey: '',
   licenseInfo: null,
   sevFilter: 'all',
@@ -206,26 +212,455 @@ function setSavedLicenseKey(key) {
 }
 
 function renderLicenseBar() {
-  const inputWrap = $('licInputWrap');
-  const activeWrap = $('licActiveWrap');
-  if (!inputWrap || !activeWrap) return;
-
+  const note = $('licUsageText');
+  const clearBtn = $('clearLicBtn');
   if (state.licenseInfo && state.licenseInfo.valid) {
-    inputWrap.hidden = true;
-    activeWrap.hidden = false;
-    const tierName = (state.licenseInfo.tier?.name || 'PRO').toUpperCase();
-    const masked = state.licenseInfo.displayKey || '';
-    $('licStatusText').textContent = masked ? `${tierName} ACTIVE · ${masked}` : `${tierName} ACTIVE`;
-    const u = state.licenseInfo.aiUsage;
-    $('licUsageText').textContent = u
-      ? `${u.remaining}/${u.limit} AI audits left this month`
-      : 'Unlimited sweeps active';
-    if (state.licenseInfo.portalUrl && $('portalManageLink')) {
-      $('portalManageLink').href = state.licenseInfo.portalUrl;
+    if (note) {
+      const u = state.licenseInfo.aiUsage;
+      note.hidden = false;
+      note.textContent = `${state.licenseInfo.tier?.name || 'Pro'} key active · ${u ? `${u.remaining}/${u.limit} AI audits left` : 'Active'}`;
+    }
+    if (clearBtn) clearBtn.hidden = false;
+  } else {
+    if (note) note.hidden = true;
+    if (clearBtn) clearBtn.hidden = true;
+  }
+  renderAccountUI();
+}
+
+// ── Clerk Auth & In-App Account / Billing Modal ──────────────────────────────
+async function getAuthHeaders(extra = {}) {
+  const headers = { ...extra };
+  try {
+    if (window.Clerk?.session) {
+      const token = await window.Clerk.session.getToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+    }
+  } catch { /* ignore */ }
+  const licenseKey = state.licenseKey || getSavedLicenseKey();
+  if (licenseKey) headers['x-shipsweep-license'] = licenseKey;
+  return headers;
+}
+
+function fmtDateShort(iso) {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  } catch {
+    return '';
+  }
+}
+
+function setBillingModalNotice(msg, isError = false) {
+  const el = $('bmNotice');
+  if (!el) return;
+  if (!msg) {
+    el.hidden = true;
+    return;
+  }
+  el.hidden = false;
+  el.textContent = msg;
+  el.className = isError ? 'bm-notice error' : 'bm-notice';
+}
+
+function renderAccountUI() {
+  const navSignIn = $('navSignInBtn');
+  const navBilling = $('navBillingBtn');
+  const outWrap = $('acctSignedOutWrap');
+  const inWrap = $('acctSignedInWrap');
+  const acctBar = $('studioAcctBar');
+
+  const user = state.clerkUser;
+  const billing = state.accountBilling;
+  const usage = state.accountAiUsage;
+  const hasLicense = Boolean(state.licenseInfo?.valid);
+
+  // Header controls
+  if (user) {
+    if (navSignIn) navSignIn.hidden = true;
+    if (navBilling) navBilling.hidden = false;
+    const badge = $('navPlanBadge');
+    const emailEl = $('navUserEmail');
+    const planLabel = billing?.active ? billing.planId.toUpperCase() : hasLicense ? state.licenseInfo.tier.id.toUpperCase() : 'FREE';
+    if (badge) {
+      badge.textContent = planLabel;
+      badge.className = `acct-tier ${billing?.active ? `tier-${billing.planId}` : ''}`;
+    }
+    if (emailEl) {
+      emailEl.textContent = user.primaryEmailAddress?.emailAddress || user.firstName || 'Account';
     }
   } else {
-    inputWrap.hidden = false;
-    activeWrap.hidden = true;
+    if (navSignIn) navSignIn.hidden = !state.clerkReady;
+    if (navBilling) navBilling.hidden = true;
+  }
+
+  // Studio Account Strip
+  if (acctBar) {
+    if (!state.clerkReady && !hasLicense) {
+      if (outWrap) outWrap.hidden = false;
+      if (inWrap) inWrap.hidden = true;
+      if ($('studioSignInBtn')) $('studioSignInBtn').hidden = !state.clerkReady;
+    } else if (user) {
+      if (outWrap) outWrap.hidden = true;
+      if (inWrap) inWrap.hidden = false;
+      const dot = $('studioAcctDot');
+      const statusEl = $('studioPlanStatus');
+      const usageEl = $('studioUsageText');
+      if (billing?.active) {
+        const sub = billing.subscription;
+        const planTitle = billing.tier?.name || billing.planId.toUpperCase();
+        const periodTag = billing.interval === 'annual' ? 'Annual' : 'Monthly';
+        if (statusEl) statusEl.textContent = `${planTitle.toUpperCase()} (${periodTag})`;
+        if (dot) dot.className = sub?.cancelAtPeriodEnd ? 'slic-dot dot-warn' : 'slic-dot';
+        const remText = usage ? `${usage.remaining}/${usage.limit} AI audits left` : 'Unlimited sweeps';
+        const cancelText = sub?.cancelAtPeriodEnd && sub.currentPeriodEnd
+          ? ` · Cancels ${fmtDateShort(sub.currentPeriodEnd)}`
+          : '';
+        if (usageEl) usageEl.textContent = `${remText}${cancelText}`;
+      } else if (hasLicense) {
+        if (statusEl) statusEl.textContent = `${(state.licenseInfo.tier?.name || 'PRO').toUpperCase()} KEY`;
+        if (dot) dot.className = 'slic-dot';
+        if (usageEl) usageEl.textContent = `${state.licenseInfo.aiUsage?.remaining ?? ''} AI audits left`;
+      } else {
+        if (statusEl) statusEl.textContent = 'FREE STARTER';
+        if (dot) dot.className = 'slic-dot dot-free';
+        if (usageEl) usageEl.textContent = `${user.primaryEmailAddress?.emailAddress || 'Signed in'} · Upgrade for unlimited exports`;
+      }
+    } else if (hasLicense) {
+      if (outWrap) outWrap.hidden = true;
+      if (inWrap) inWrap.hidden = false;
+      if ($('studioPlanStatus')) $('studioPlanStatus').textContent = `${(state.licenseInfo.tier?.name || 'PRO').toUpperCase()} KEY`;
+      if ($('studioUsageText')) $('studioUsageText').textContent = `${state.licenseInfo.aiUsage?.remaining ?? 0}/${state.licenseInfo.aiUsage?.limit ?? 60} AI audits left`;
+    } else {
+      if (outWrap) outWrap.hidden = false;
+      if (inWrap) inWrap.hidden = true;
+      if ($('studioSignInBtn')) $('studioSignInBtn').hidden = false;
+    }
+  }
+
+  // Billing Modal body
+  if ($('billingModal') && !$('billingModal').hidden) {
+    renderBillingModalContent();
+  }
+}
+
+function renderBillingModalContent() {
+  const user = state.clerkUser;
+  const billing = state.accountBilling;
+  const usage = state.accountAiUsage;
+
+  $('bmUserEmail').textContent = user?.primaryEmailAddress?.emailAddress || 'Signed in';
+  const planName = $('bmPlanName');
+  const statusPill = $('bmStatusPill');
+  const planMeta = $('bmPlanMeta');
+  const quotaWrap = $('bmQuotaWrap');
+  const activeActions = $('bmActiveActions');
+  const cancelBtn = $('bmCancelInitBtn');
+  const resumeBtn = $('bmResumeBtn');
+  const confirmBox = $('bmCancelConfirm');
+  const upgradeGrid = $('bmUpgradeGrid');
+  const portalLink = $('portalManageLink');
+  if (billing?.portalUrl && portalLink) portalLink.href = billing.portalUrl;
+
+  if (billing?.active && billing.subscription) {
+    const sub = billing.subscription;
+    const tierName = billing.tier?.name || 'Pro';
+    const isAnnual = billing.interval === 'annual';
+    const priceLabel = isAnnual ? `${billing.tier?.annualLabel}/year` : `${billing.tier?.monthlyLabel}/month`;
+    planName.textContent = `${tierName} (${isAnnual ? 'Annual' : 'Monthly'})`;
+
+    if (sub.cancelAtPeriodEnd) {
+      statusPill.textContent = 'CANCELING';
+      statusPill.className = 'bm-status-pill st-canceling';
+      planMeta.textContent = `Auto-renewal is off. You keep full ${tierName} access (up to ${(billing.tier?.maxLoc || 35000).toLocaleString()} LOC) until ${fmtDateShort(sub.currentPeriodEnd) || 'the end of this billing period'}.`;
+      if (cancelBtn) cancelBtn.hidden = true;
+      if (resumeBtn) resumeBtn.hidden = false;
+    } else {
+      statusPill.textContent = 'ACTIVE';
+      statusPill.className = 'bm-status-pill st-active';
+      planMeta.textContent = `${priceLabel} · Up to ${(billing.tier?.maxLoc || 35000).toLocaleString()} source LOC per sweep.${sub.currentPeriodEnd ? ` Renews ${fmtDateShort(sub.currentPeriodEnd)}.` : ''}`;
+      if (cancelBtn) cancelBtn.hidden = false;
+      if (resumeBtn) resumeBtn.hidden = true;
+    }
+
+    if (confirmBox) confirmBox.hidden = true;
+    if (activeActions) activeActions.hidden = false;
+    if (upgradeGrid) upgradeGrid.hidden = true;
+
+    if (quotaWrap && usage && usage.limit > 0) {
+      quotaWrap.hidden = false;
+      $('bmQuotaNums').textContent = `${usage.used} / ${usage.limit} used (${usage.remaining} left)`;
+      const pct = Math.min(100, Math.round((usage.used / usage.limit) * 100));
+      $('bmQuotaFill').style.width = `${pct}%`;
+    } else if (quotaWrap) {
+      quotaWrap.hidden = true;
+    }
+  } else {
+    planName.textContent = 'Starter (Free)';
+    statusPill.textContent = 'FREE';
+    statusPill.className = 'bm-status-pill';
+    if (billing?.scopeMissing) {
+      planMeta.textContent = 'In-app subscription sync is finishing setup. You can view or cancel your subscription anytime in the Polar Portal below.';
+      if (activeActions) activeActions.hidden = false;
+      if (cancelBtn) cancelBtn.hidden = true;
+      if (resumeBtn) resumeBtn.hidden = true;
+    } else {
+      planMeta.textContent = 'Subscribe to automatically unlock unlimited clean & minified exports and monthly AI Stage audits across devices.';
+      if (activeActions) activeActions.hidden = true;
+    }
+    if (quotaWrap) quotaWrap.hidden = true;
+    if (confirmBox) confirmBox.hidden = true;
+    if (upgradeGrid) upgradeGrid.hidden = false;
+  }
+}
+
+async function refreshAccountBilling({ fresh = false, unlockCurrent = false } = {}) {
+  if (!state.clerkUser) {
+    state.accountBilling = null;
+    state.accountAiUsage = null;
+    renderAccountUI();
+    return null;
+  }
+  try {
+    const res = await fetch(`/api/billing/me${fresh ? '?fresh=1' : ''}`, {
+      headers: await getAuthHeaders(),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    state.accountBilling = data.billing || null;
+    state.accountAiUsage = data.aiUsage || null;
+    renderAccountUI();
+
+    if (unlockCurrent && data.billing?.active && state.scanId && !state.unlocked && !state.isSample) {
+      const uRes = await fetch(`/api/scan/${encodeURIComponent(state.scanId)}/unlock-with-account`, {
+        method: 'POST',
+        headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ fresh }),
+      });
+      const uData = await uRes.json();
+      if (uRes.ok && uData.unlocked) {
+        updateExportGate(true, uData.tier || state.tier);
+        saveLastScanSession(state.scanId, { unlocked: true, isSample: false });
+        setStatus(`Welcome back! Your ${uData.tier?.name || 'Pro'} subscription unlocked this sweep automatically.`);
+      }
+    }
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function openBillingModal() {
+  const modal = $('billingModal');
+  if (!modal) return;
+  setBillingModalNotice('');
+  modal.hidden = false;
+  renderBillingModalContent();
+  refreshAccountBilling({ fresh: true });
+}
+
+function closeBillingModal() {
+  const modal = $('billingModal');
+  if (modal) modal.hidden = true;
+  if ($('bmCancelConfirm')) $('bmCancelConfirm').hidden = true;
+}
+
+function openClerkSignIn() {
+  if (!window.Clerk || !state.clerkReady) {
+    setStatus('Account sign-in is initializing. Please try again in a moment.', true);
+    return;
+  }
+  window.Clerk.openSignIn({
+    appearance: {
+      variables: {
+        colorPrimary: '#0b0d21',
+        colorDanger: '#e63e26',
+        borderRadius: '0px',
+      },
+    },
+  });
+}
+
+$('navSignInBtn')?.addEventListener('click', openClerkSignIn);
+$('studioSignInBtn')?.addEventListener('click', openClerkSignIn);
+$('navBillingBtn')?.addEventListener('click', openBillingModal);
+$('studioBillingBtn')?.addEventListener('click', () => {
+  if (state.clerkUser) openBillingModal();
+  else openClerkSignIn();
+});
+$('bmCloseBtn')?.addEventListener('click', closeBillingModal);
+$('billingModal')?.addEventListener('click', (e) => {
+  if (e.target === $('billingModal')) closeBillingModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('billingModal') && !$('billingModal').hidden) closeBillingModal();
+});
+
+$('bmRefreshBtn')?.addEventListener('click', async () => {
+  setBillingModalNotice('Refreshing subscription status…');
+  await refreshAccountBilling({ fresh: true, unlockCurrent: true });
+  setBillingModalNotice('Subscription status updated.');
+});
+
+$('bmPortalBtn')?.addEventListener('click', async () => {
+  const btn = $('bmPortalBtn');
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Opening…';
+  try {
+    const res = await fetch('/api/billing/portal', {
+      method: 'POST',
+      headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
+    });
+    const data = await res.json();
+    if (data.url) window.open(data.url, '_blank', 'noopener');
+  } catch {
+    setBillingModalNotice('Could not open billing portal right now.', true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+});
+
+$('bmCancelInitBtn')?.addEventListener('click', () => {
+  const endDate = fmtDateShort(state.accountBilling?.subscription?.currentPeriodEnd);
+  const tierName = state.accountBilling?.tier?.name || 'Pro';
+  $('bmCancelConfirmText').textContent = endDate
+    ? `Cancel automatic renewal? You will keep full ${tierName} access until ${endDate}.`
+    : `Cancel automatic renewal? You will keep full ${tierName} access until the end of your current billing cycle.`;
+  $('bmCancelConfirm').hidden = false;
+});
+
+$('bmCancelAbortBtn')?.addEventListener('click', () => {
+  $('bmCancelConfirm').hidden = true;
+});
+
+$('bmCancelConfirmBtn')?.addEventListener('click', async () => {
+  const btn = $('bmCancelConfirmBtn');
+  btn.disabled = true;
+  btn.textContent = 'Canceling…';
+  try {
+    const res = await fetch('/api/billing/cancel', {
+      method: 'POST',
+      headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Unable to cancel subscription.');
+    state.accountBilling = data.billing;
+    state.accountAiUsage = data.aiUsage;
+    $('bmCancelConfirm').hidden = true;
+    renderAccountUI();
+    setBillingModalNotice('Subscription canceled. You will not be charged again and keep access through the end of your paid period.');
+  } catch (err) {
+    setBillingModalNotice(err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Confirm Cancellation';
+  }
+});
+
+$('bmResumeBtn')?.addEventListener('click', async () => {
+  const btn = $('bmResumeBtn');
+  btn.disabled = true;
+  btn.textContent = 'Resuming…';
+  try {
+    const res = await fetch('/api/billing/resume', {
+      method: 'POST',
+      headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Unable to resume subscription.');
+    state.accountBilling = data.billing;
+    state.accountAiUsage = data.aiUsage;
+    renderAccountUI();
+    setBillingModalNotice('Subscription resumed! Automatic renewal is back on.');
+  } catch (err) {
+    setBillingModalNotice(err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Resume Subscription';
+  }
+});
+
+$('bmSignOutBtn')?.addEventListener('click', async () => {
+  try {
+    if (window.Clerk) await window.Clerk.signOut();
+  } catch { /* ignore */ }
+  state.clerkUser = null;
+  state.accountBilling = null;
+  state.accountAiUsage = null;
+  closeBillingModal();
+  renderAccountUI();
+  setStatus('Signed out.');
+});
+
+document.querySelectorAll('.bm-sub-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const plan = btn.dataset.plan || 'pro';
+    const attachScanId = state.scanId && !state.isSample && !state.unlocked ? state.scanId : '';
+    startSubscriptionCheckout({ plan, interval: state.billingInterval, scanId: attachScanId, buttonEl: btn });
+  });
+});
+
+let lastHandledClerkUserId = null;
+async function handleClerkStateChange() {
+  const user = window.Clerk?.user || null;
+  const userId = user?.id || null;
+  state.clerkUser = user;
+  renderAccountUI();
+
+  if (userId && userId !== lastHandledClerkUserId) {
+    lastHandledClerkUserId = userId;
+    const data = await refreshAccountBilling({ fresh: true, unlockCurrent: true });
+
+    // If user clicked Subscribe while logged out, resume checkout unless they ALREADY have a matching plan!
+    if (state.pendingCheckout) {
+      const pending = state.pendingCheckout;
+      state.pendingCheckout = null;
+      const alreadyCovers =
+        data?.billing?.active &&
+        (data.billing.planId === 'studio' || pending.plan === 'pro');
+      if (alreadyCovers) {
+        setStatus(`You already have an active ${data.billing.tier?.name || 'Pro'} subscription! Exports are unlocked.`);
+      } else {
+        startSubscriptionCheckout(pending);
+      }
+    }
+  } else if (!userId && lastHandledClerkUserId) {
+    lastHandledClerkUserId = null;
+    state.accountBilling = null;
+    state.accountAiUsage = null;
+    renderAccountUI();
+  }
+}
+
+async function initClerkAuth() {
+  try {
+    const cfgRes = await fetch('/api/config');
+    if (!cfgRes.ok) return;
+    const cfg = await cfgRes.json();
+    if (cfg.portalUrl && $('portalManageLink')) $('portalManageLink').href = cfg.portalUrl;
+    state.clerkEnabled = Boolean(cfg.clerkEnabled && cfg.clerkPublishableKey && cfg.clerkFrontendApi);
+    if (!state.clerkEnabled) return;
+
+    await new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.async = true;
+      script.crossOrigin = 'anonymous';
+      script.dataset.clerkPublishableKey = cfg.clerkPublishableKey;
+      script.src = `https://${cfg.clerkFrontendApi}/npm/@clerk/clerk-js@5/dist/clerk.browser.js`;
+      script.onload = resolve;
+      script.onerror = resolve;
+      document.head.appendChild(script);
+    });
+
+    if (!window.Clerk) return;
+    await window.Clerk.load();
+    state.clerkReady = true;
+    window.Clerk.addListener(handleClerkStateChange);
+    await handleClerkStateChange();
+  } catch {
+    // Graceful degradation if Clerk DNS/CDN is not yet reachable
   }
 }
 
@@ -361,6 +796,13 @@ $('btMonthly')?.addEventListener('click', () => setBillingInterval('monthly'));
 $('btAnnual')?.addEventListener('click', () => setBillingInterval('annual'));
 
 async function startSubscriptionCheckout({ plan, interval, scanId = '', buttonEl = null } = {}) {
+  // If Clerk is ready and user is signed out, prompt clean sign-in first so subscription auto-links to their account!
+  if (state.clerkReady && !state.clerkUser) {
+    state.pendingCheckout = { plan, interval: interval || state.billingInterval, scanId };
+    openClerkSignIn();
+    return;
+  }
+
   const origText = buttonEl ? buttonEl.textContent : '';
   if (buttonEl) {
     buttonEl.disabled = true;
@@ -370,7 +812,7 @@ async function startSubscriptionCheckout({ plan, interval, scanId = '', buttonEl
     const endpoint = scanId ? `/api/scan/${encodeURIComponent(scanId)}/checkout` : '/api/checkout';
     const res = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ plan, interval: interval || state.billingInterval, scanId }),
     });
     const data = await res.json();
@@ -433,9 +875,7 @@ $('scanZipBtn').addEventListener('click', async () => {
       fd.append('repo', state.file);
       Object.entries(getOptions()).forEach(([k, v]) => fd.append(k, String(v)));
       if (creditToken) fd.append('creditToken', creditToken);
-      const headers = {};
-      if (creditToken) headers['x-shipsweep-credit'] = creditToken;
-      if (licenseKey) headers['x-shipsweep-license'] = licenseKey;
+      const headers = await getAuthHeaders(creditToken ? { 'x-shipsweep-credit': creditToken } : {});
       const res = await fetch('/api/scan/zip', {
         method: 'POST',
         headers,
@@ -445,7 +885,9 @@ $('scanZipBtn').addEventListener('click', async () => {
       if (!res.ok) throw new Error(json.error || 'Scan failed');
       return json;
     });
-    if (data.unlockedByLicense) {
+    if (data.unlockedByAccount) {
+      setStatus(`Swept & automatically unlocked via your ${data.tier?.name || 'Pro'} subscription in ${data.report.meta.durationMs} ms.`);
+    } else if (data.unlockedByLicense) {
       setStatus(`Swept & unlocked via license key in ${data.report.meta.durationMs} ms · $0.00 AI tokens spent.`);
     } else if (data.licenseUpgradeNeeded) {
       setStatus(`Swept ${data.report.meta.projectName} (${data.report.meta.totalLoc.toLocaleString()} LOC). Exceeds Pro's 35,000 LOC cap; upgrade to Studio to export.`, true);
@@ -474,20 +916,22 @@ async function triggerGithubScan() {
     const creditToken = getPendingCredit();
     const licenseKey = state.licenseKey || getSavedLicenseKey();
     const data = await runWithProgress(async () => {
+      const headers = await getAuthHeaders({
+        'Content-Type': 'application/json',
+        ...(creditToken ? { 'x-shipsweep-credit': creditToken } : {}),
+      });
       const res = await fetch('/api/scan/github', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(creditToken ? { 'x-shipsweep-credit': creditToken } : {}),
-          ...(licenseKey ? { 'x-shipsweep-license': licenseKey } : {}),
-        },
+        headers,
         body: JSON.stringify({ ...getOptions(), repoUrl, creditToken }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'GitHub sweep failed');
       return json;
     });
-    if (data.unlockedByLicense) {
+    if (data.unlockedByAccount) {
+      setStatus(`Swept & automatically unlocked ${data.report.meta.projectName} via your ${data.tier?.name || 'Pro'} subscription in ${data.report.meta.durationMs} ms.`);
+    } else if (data.unlockedByLicense) {
       setStatus(`Swept & unlocked ${data.report.meta.projectName} via license key in ${data.report.meta.durationMs} ms.`);
     } else if (data.licenseUpgradeNeeded) {
       setStatus(`Swept ${data.report.meta.projectName} (${data.report.meta.totalLoc.toLocaleString()} LOC). Exceeds Pro's 35,000 LOC cap; upgrade to Studio to export.`, true);
@@ -663,20 +1107,20 @@ async function executeAiReview(apiKey = '') {
   rawOut.hidden = true;
   box.innerHTML = `<div class="finding-empty">Running AI Stage triage on scoped risk slices…</div>`;
   try {
-    const licenseKey = state.licenseKey || getSavedLicenseKey();
+    const headers = apiKey
+      ? { 'Content-Type': 'application/json' }
+      : await getAuthHeaders({ 'Content-Type': 'application/json' });
     const res = await fetch(`/api/scan/${state.scanId}/ai-review`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(!apiKey && licenseKey ? { 'x-shipsweep-license': licenseKey } : {}),
-      },
+      headers,
       body: JSON.stringify(apiKey ? { apiKey } : {}),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'AI review failed');
-    if (data.aiUsage && state.licenseInfo) {
-      state.licenseInfo.aiUsage = data.aiUsage;
-      renderLicenseBar();
+    if (data.aiUsage) {
+      if (state.accountBilling?.active) state.accountAiUsage = data.aiUsage;
+      if (state.licenseInfo) state.licenseInfo.aiUsage = data.aiUsage;
+      renderAccountUI();
     }
     renderAiResult(data);
   } catch (err) {
@@ -1080,7 +1524,7 @@ async function pollVerifyPayment(scanId, sessionId) {
     try {
       const res = await fetch(`/api/scan/${encodeURIComponent(scanId)}/verify`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ sessionId }),
       });
       const data = await res.json();
@@ -1094,12 +1538,15 @@ async function pollVerifyPayment(scanId, sessionId) {
   return null;
 }
 
-// Handle post-Polar redirect unlock, subscription welcome, saved license key, OR default sample repo!
+// Handle Clerk auth boot, post-Polar redirect unlock, subscription welcome, OR default sample repo!
 window.addEventListener('DOMContentLoaded', async () => {
   // Annual billing toggle defaults to ON
   setBillingInterval('annual');
 
-  // Auto-restore saved subscriber license key in background
+  // Boot Clerk Auth & auto-sync active subscription
+  await initClerkAuth();
+
+  // Auto-restore optional saved CLI license key
   const savedLic = getSavedLicenseKey();
   if (savedLic) {
     await validateAndApplyLicense(savedLic, { silent: true, unlockCurrentScan: false });
@@ -1115,9 +1562,9 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (subscribed === '1') {
     const studio = $('studio');
     if (studio) studio.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    setStatus('Subscription active! Your personal license key has been emailed by Polar (and is available under Manage Billing). Paste it above to unlock unlimited sweeps.');
+    await refreshAccountBilling({ fresh: true });
+    setStatus('Subscription active! Your account is unlocked automatically across all sweeps. Manage or cancel anytime under Billing.');
     window.history.replaceState({}, '', '/#studio');
-    setTimeout(() => $('licenseKeyInput')?.focus(), 400);
     runSampleScan({ scrollToStudio: false, silent: true });
     return;
   }
@@ -1127,22 +1574,23 @@ window.addEventListener('DOMContentLoaded', async () => {
     const studio = $('studio');
     if (studio) studio.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const data = await pollVerifyPayment(unlockedId, sessionId);
+    await refreshAccountBilling({ fresh: true });
     if (data && data.needsReupload && data.creditToken) {
       setPendingCredit(data.creditToken);
-      setStatus(data.message || 'Subscription verified! Activate your Polar license key above or re-upload your repo to unlock immediately.');
+      setStatus(data.message || 'Subscription verified! Re-upload your repo to unlock immediately.');
       window.history.replaceState({}, '', '/#studio');
       runSampleScan({ scrollToStudio: false, silent: true });
       return;
     }
     if (data && data.unlocked && data.report) {
       saveLastScanSession(data.scanId, { unlocked: true, isSample: false, receiptToken: data.receiptToken });
-      setStatus('Subscription verified! Full artifacts & AI Stage unlocked. Your personal license key was also emailed by Polar for future sweeps.');
+      setStatus('Subscription verified! Full artifacts & AI Stage unlocked. Manage or cancel anytime under Billing.');
       renderResults(data.scanId, data.report, { scroll: true, unlocked: true, tier: data.tier, isSample: false });
       if (data.aiReview) renderAiResult(data.aiReview);
       window.history.replaceState({}, '', '/#studio');
       return;
     }
-    setStatus('Subscription is still confirming. Refresh in a few seconds or paste your Polar license key above.', true);
+    setStatus('Subscription is still confirming. Refresh in a few seconds or open Billing in the header.', true);
   }
 
   // 2. Returning from canceled checkout -> restore their scan so they don't lose work

@@ -40,6 +40,12 @@
 
       <div class="hdr-right">
         <span class="hdr-coord" id="hdrCoord">Y:0000</span>
+        <button class="btn-line btn-sm hdr-signin" id="navSignInBtn" type="button" hidden>Sign In</button>
+        <button class="acct-pill" id="navBillingBtn" type="button" hidden>
+          <span class="acct-tier" id="navPlanBadge">FREE</span>
+          <span class="acct-email" id="navUserEmail">Account</span>
+          <span class="acct-caret">Billing</span>
+        </button>
         <button class="btn-solid" id="navDemoBtn" type="button">Run Demo</button>
       </div>
     </div>
@@ -324,18 +330,17 @@
             <button id="scanGhBtn" class="btn-line btn-sm" type="button">Sweep GitHub Repo →</button>
           </div>
 
-          <div class="studio-lic-bar" id="licenseBar">
-            <span class="sgh-label">LICENSE</span>
-            <div class="slic-input-wrap" id="licInputWrap">
-              <input id="licenseKeyInput" type="text" class="sgh-input" placeholder="Already subscribed? Paste your license key (SWEEPPRO-... or SWEEPSTD-...)" />
-              <button id="activateLicBtn" class="btn-line btn-sm" type="button">Activate Key</button>
+          <div class="studio-acct-bar" id="studioAcctBar">
+            <span class="sgh-label">ACCOUNT</span>
+            <div class="slic-active-wrap" id="acctSignedOutWrap">
+              <span class="slic-meta">Sign in to automatically unlock Pro / Studio exports and manage billing in-app.</span>
+              <button id="studioSignInBtn" class="btn-line btn-sm" type="button">Sign In</button>
             </div>
-            <div class="slic-active-wrap" id="licActiveWrap" hidden>
-              <span class="slic-pill"><i class="slic-dot"></i><span id="licStatusText">PRO ACTIVE</span></span>
-              <span class="slic-meta" id="licUsageText">60/60 AI audits left this month</span>
-              <button id="clearLicBtn" class="slic-link-btn" type="button">Switch Key</button>
+            <div class="slic-active-wrap" id="acctSignedInWrap" hidden>
+              <span class="slic-pill"><i class="slic-dot" id="studioAcctDot"></i><span id="studioPlanStatus">FREE STARTER</span></span>
+              <span class="slic-meta" id="studioUsageText">Signed in</span>
+              <button id="studioBillingBtn" class="btn-line btn-sm" type="button">Billing &amp; Plan</button>
             </div>
-            <a id="portalManageLink" class="slic-portal" href="https://polar.sh/reveo-labs/portal" target="_blank" rel="noopener">Manage Billing ↗</a>
           </div>
 
           <!-- Compact inline switch strip (zero clunky stacked rows) -->
@@ -530,7 +535,7 @@
             <h2>Simple plans. <span class="serif-it">Ship clean every release.</span></h2>
           </div>
           <div class="pricing-head-right">
-            <p class="muted-lead">Triage any codebase for free. Subscribe for unlimited clean exports, AI Stage audits, and a license key for web and CLI. Cancel anytime in one click.</p>
+            <p class="muted-lead">Triage any codebase for free. Sign in and subscribe for automatic unlimited clean exports, AI Stage audits, and in-app billing management. Cancel anytime in one click.</p>
             <div class="billing-toggle-bar" role="group" aria-label="Billing frequency">
               <button type="button" class="bt-opt" id="btMonthly" data-interval="monthly">Monthly</button>
               <button type="button" class="bt-switch annual" id="billingSwitch" role="switch" aria-checked="true" aria-label="Toggle annual billing">
@@ -586,7 +591,7 @@
               <li>clean-source.zip + unified .patch</li>
               <li>Separate esbuild minified.zip</li>
               <li>60 included AI Stage audits / month</li>
-              <li>License key for Web Studio &amp; local CLI</li>
+              <li>Automatic account unlock &amp; in-app billing</li>
             </ul>
             <button type="button" class="btn-vermilion btn-full subscribe-plan-btn" data-plan="pro">Subscribe to Pro →</button>
           </div>
@@ -610,7 +615,7 @@
               <li>250 included AI Stage audits / month</li>
               <li>Client-ready JSON &amp; diff reports</li>
               <li>Isolated production minify export</li>
-              <li>License key for Web Studio &amp; local CLI</li>
+              <li>Automatic account unlock &amp; in-app billing</li>
             </ul>
             <button type="button" class="btn-line btn-full subscribe-plan-btn" data-plan="studio">Subscribe to Studio →</button>
           </div>
@@ -667,11 +672,11 @@
           </div>
           <div class="acc-item">
             <button class="acc-trigger" type="button" aria-expanded="false">
-              <span>How do subscriptions and license keys work? Can I cancel anytime?</span>
+              <span>How do subscriptions work? Can I cancel right inside ShipSweep?</span>
               <span class="px-icon" aria-hidden="true"><i></i><i></i></span>
             </button>
             <div class="acc-body">
-              <p>Yes. Every Pro and Studio plan includes a personal license key emailed automatically after checkout. Paste it once in Studio to unlock unlimited sweeps across sessions, and cancel or manage billing anytime in one click via the <a href="https://polar.sh/reveo-labs/portal" target="_blank" rel="noopener">Customer Portal</a>.</p>
+              <p>Yes. Sign in once and your Pro or Studio plan unlocks every sweep automatically across devices. Open the Billing panel in the header anytime to view your renewal date, check monthly AI Stage usage, download invoices, or cancel your subscription in one click (keeping access through the end of your paid period).</p>
             </div>
           </div>
         </div>
@@ -704,6 +709,84 @@
       </div>
     </div>
   </footer>
+
+  <!-- In-App Account & Subscription Billing Modal -->
+  <div id="billingModal" class="bm-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="bmTitle">
+    <div class="bm-dialog">
+      <div class="bm-head">
+        <div>
+          <span class="bm-kicker">ACCOUNT &amp; BILLING</span>
+          <h3 id="bmTitle">Subscription</h3>
+          <p class="bm-email" id="bmUserEmail">Not signed in</p>
+        </div>
+        <button id="bmCloseBtn" class="bm-close" type="button" aria-label="Close billing panel">×</button>
+      </div>
+
+      <div class="bm-body">
+        <div id="bmNotice" class="bm-notice" hidden></div>
+
+        <div class="bm-plan-card" id="bmPlanCard">
+          <div class="bm-plan-top">
+            <div>
+              <span class="bm-label">CURRENT PLAN</span>
+              <div class="bm-plan-name" id="bmPlanName">Starter (Free)</div>
+            </div>
+            <span class="bm-status-pill" id="bmStatusPill">FREE</span>
+          </div>
+          <p class="bm-plan-meta" id="bmPlanMeta">Upgrade to unlock unlimited clean &amp; minified ZIP exports and monthly AI Stage audits.</p>
+
+          <div class="bm-quota-wrap" id="bmQuotaWrap" hidden>
+            <div class="bm-quota-head">
+              <span>MONTHLY AI STAGE AUDITS</span>
+              <strong id="bmQuotaNums">0 / 60 used</strong>
+            </div>
+            <div class="bm-quota-track"><div class="bm-quota-fill" id="bmQuotaFill" style="width:0%"></div></div>
+          </div>
+
+          <!-- Active Subscription Controls (Cancel / Resume / Portal) -->
+          <div class="bm-actions" id="bmActiveActions" hidden>
+            <button id="bmPortalBtn" class="btn-line btn-sm" type="button">Card &amp; Invoices ↗</button>
+            <button id="bmCancelInitBtn" class="btn-danger-line btn-sm" type="button">Cancel Subscription</button>
+            <button id="bmResumeBtn" class="btn-solid btn-sm" type="button" hidden>Resume Subscription</button>
+          </div>
+
+          <!-- Inline 2-step Cancel Confirmation -->
+          <div class="bm-confirm-box" id="bmCancelConfirm" hidden>
+            <p id="bmCancelConfirmText">Cancel automatic renewal? You will keep full Pro access until the end of your current billing period.</p>
+            <div class="bm-actions">
+              <button id="bmCancelConfirmBtn" class="btn-vermilion btn-sm" type="button">Confirm Cancellation</button>
+              <button id="bmCancelAbortBtn" class="btn-line btn-sm" type="button">Keep Subscription</button>
+            </div>
+          </div>
+
+          <!-- Upgrade Buttons when on Free Plan -->
+          <div class="bm-upgrade-grid" id="bmUpgradeGrid">
+            <button type="button" class="btn-vermilion btn-sm bm-sub-btn" data-plan="pro">Upgrade to Pro ($11.58/mo · 22% off)</button>
+            <button type="button" class="btn-line btn-sm bm-sub-btn" data-plan="studio">Upgrade to Studio ($27.42/mo · 22% off)</button>
+          </div>
+        </div>
+
+        <!-- Optional CLI / Manual License Key Fallback -->
+        <details class="bm-lic-details">
+          <summary>Have a standalone license key? (Optional CLI / offline unlock)</summary>
+          <div class="bm-lic-row">
+            <input id="licenseKeyInput" type="text" class="sgh-input" placeholder="SWEEPPRO-... or SWEEPSTD-..." />
+            <button id="activateLicBtn" class="btn-line btn-sm" type="button">Activate</button>
+            <button id="clearLicBtn" class="slic-link-btn" type="button" hidden>Clear</button>
+          </div>
+          <p class="bm-lic-note" id="licUsageText" hidden></p>
+        </details>
+      </div>
+
+      <div class="bm-foot">
+        <button id="bmRefreshBtn" class="slic-link-btn" type="button">Refresh Status</button>
+        <div class="bm-foot-right">
+          <a id="portalManageLink" class="slic-portal" href="https://polar.sh/reveo-labs/portal" target="_blank" rel="noopener">Polar Portal ↗</a>
+          <button id="bmSignOutBtn" class="btn-line btn-sm" type="button">Sign Out</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="/canvas.js"></script>
   <script src="/app.js"></script>

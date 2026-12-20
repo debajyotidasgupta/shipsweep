@@ -5,15 +5,26 @@ import multer from 'multer';
 import { extractFilesFromZip, runPipeline } from './pipeline.js';
 import { SAMPLE_REPO_FILES } from './sampleRepo.js';
 import {
+  attachClerkMiddleware,
+  getClerkFrontendApi,
+  getClerkPublishableKey,
+  isClerkEnabled,
+  resolveRequestUser,
+} from './auth.js';
+import {
   TIERS,
+  clearUserSubscriptionCache,
   createCheckoutSession,
+  createCustomerPortalSession,
   determineTier,
   getBillingProvider,
   getPolarPortalUrl,
+  getUserSubscriptionState,
   isBillingEnabled,
   normalizeInterval,
   normalizePlanId,
   tierCoversLoc,
+  updateUserSubscriptionCancellation,
   validateLicenseKey,
   verifyCheckoutSession,
   verifyStandardWebhookSignature,
@@ -68,32 +79,48 @@ function rateLimit(maxHits = 30, windowMs = 10 * 60 * 1000) {
   };
 }
 
-async function saveScanWithAccess(result, { isSample = false, creditToken = '', licenseKey = '' } = {}) {
+async function saveScanWithAccess(result, { isSample = false, user = null, creditToken = '', licenseKey = '' } = {}) {
   const tier = determineTier(result.report.meta.totalLoc);
   let unlocked = isSample || !isBillingEnabled();
+  let unlockedByAccount = false;
   let unlockedByLicense = false;
-  let licenseUpgradeNeeded = false;
-  let licenseKeyId = null;
-  let licenseTierId = null;
+  let upgradeNeeded = false;
+  let quotaOwnerId = null;
+  let activePlanId = null;
   let redeemedCredit = false;
   let receiptToken = null;
 
-  // 1. Check active Polar subscription license key
+  // 1. Primary path: signed-in Clerk user with active Polar subscription (automatic!)
+  if (!unlocked && user?.userId) {
+    const sub = await getUserSubscriptionState({ userId: user.userId, email: user.email });
+    if (sub.active && sub.planId) {
+      if (tierCoversLoc(sub.planId, result.report.meta.totalLoc)) {
+        unlocked = true;
+        unlockedByAccount = true;
+        quotaOwnerId = `usr_${user.userId}`;
+        activePlanId = sub.planId;
+      } else {
+        upgradeNeeded = true;
+      }
+    }
+  }
+
+  // 2. Secondary path: active Polar subscription license key (CLI / optional manual unlock)
   if (!unlocked && licenseKey) {
     const lic = await validateLicenseKey(licenseKey);
     if (lic.valid) {
       if (tierCoversLoc(lic.tier.id, result.report.meta.totalLoc)) {
         unlocked = true;
         unlockedByLicense = true;
-        licenseKeyId = lic.keyId;
-        licenseTierId = lic.tier.id;
+        quotaOwnerId = lic.keyId;
+        activePlanId = lic.tier.id;
       } else {
-        licenseUpgradeNeeded = true;
+        upgradeNeeded = true;
       }
     }
   }
 
-  // 2. Fallback: signed one-use credit token if a user's scan expired across a restart mid-checkout
+  // 3. Fallback: signed one-use credit token if a user's scan expired across a restart mid-checkout
   if (!unlocked && creditToken) {
     const credit = verifyReceiptToken(creditToken);
     if (credit && !isCheckoutAlreadyRedeemed(credit.checkoutId)) {
@@ -108,9 +135,9 @@ async function saveScanWithAccess(result, { isSample = false, creditToken = '', 
   }
 
   const entry = createScanEntry(result, { isSample, tier, unlocked });
-  if (licenseKeyId) {
-    entry.licenseKeyId = licenseKeyId;
-    entry.licenseTierId = licenseTierId;
+  if (quotaOwnerId) {
+    entry.licenseKeyId = quotaOwnerId;
+    entry.licenseTierId = activePlanId;
   }
   if (redeemedCredit) {
     receiptToken = signReceiptToken({ scanId: entry.id, checkoutId: `redeemed_${entry.id}`, tierId: tier.id });
@@ -119,8 +146,9 @@ async function saveScanWithAccess(result, { isSample = false, creditToken = '', 
     id: entry.id,
     tier,
     unlocked,
+    unlockedByAccount,
     unlockedByLicense,
-    licenseUpgradeNeeded,
+    licenseUpgradeNeeded: upgradeNeeded,
     redeemedCredit,
     receiptToken,
   };
@@ -137,6 +165,12 @@ app.post('/api/webhook/polar', express.raw({ type: 'application/json', limit: '1
     const type = evt.type;
     const checkoutId = evt.data?.checkout_id || (type?.startsWith('checkout.') ? evt.data?.id : null);
     const scanId = evt.data?.metadata?.scanId || resolveScanIdByCheckout(checkoutId);
+    const extUserId = evt.data?.customer?.external_id || evt.data?.metadata?.userId || null;
+
+    if (extUserId) {
+      clearUserSubscriptionCache(extUserId);
+    }
+
     const isPaidEvent =
       type === 'order.paid' ||
       type === 'subscription.active' ||
@@ -195,6 +229,7 @@ const upload = multer({
 });
 
 app.use(express.json({ limit: '2mb' }));
+attachClerkMiddleware(app);
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 function parseOptions(body = {}) {
@@ -260,12 +295,13 @@ async function fetchGithubZipball({ owner, repo, branch }) {
   return Buffer.concat(chunks);
 }
 
-// ── Health & Component Monitoring Endpoints ──────────────────────────────────
+// ── Health & Public Config Endpoints ─────────────────────────────────────────
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'ShipSweep',
     version: '0.1.0',
+    authEnabled: isClerkEnabled(),
     billingEnabled: isBillingEnabled(),
     billingProvider: getBillingProvider(),
     billingModel: 'subscription',
@@ -284,7 +320,11 @@ app.get('/api/health/deep', rateLimit(40, 5 * 60 * 1000), async (req, res) => {
 });
 
 app.get('/api/config', (_req, res) => {
+  const publishableKey = getClerkPublishableKey();
   res.json({
+    clerkEnabled: isClerkEnabled(),
+    clerkPublishableKey: isClerkEnabled() ? publishableKey : '',
+    clerkFrontendApi: isClerkEnabled() ? getClerkFrontendApi(publishableKey) : '',
     billingEnabled: isBillingEnabled(),
     billingProvider: getBillingProvider(),
     billingModel: 'subscription',
@@ -295,7 +335,66 @@ app.get('/api/config', (_req, res) => {
   });
 });
 
-// ── Subscription License Key Validation & Direct Checkout ────────────────────
+// ── Authenticated Account Billing & In-App Subscription Cancellation ─────────
+app.get('/api/billing/me', rateLimit(60), async (req, res) => {
+  const user = await resolveRequestUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign in required.' });
+
+  const fresh = req.query.fresh === '1' || req.query.fresh === 'true';
+  const sub = await getUserSubscriptionState({ userId: user.userId, email: user.email, skipCache: fresh });
+  const quotaLimit = sub.active && sub.tier ? sub.tier.monthlyAiQuota : 0;
+  const aiUsage = sub.active ? getLicenseAiUsage(`usr_${user.userId}`, quotaLimit) : { used: 0, limit: 0, remaining: 0 };
+
+  return res.json({
+    user: { id: user.userId, email: user.email, name: user.name },
+    billing: sub,
+    aiUsage,
+  });
+});
+
+app.post('/api/billing/cancel', rateLimit(15), async (req, res) => {
+  const user = await resolveRequestUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign in required.' });
+
+  try {
+    const updated = await updateUserSubscriptionCancellation({
+      userId: user.userId,
+      email: user.email,
+      cancelAtPeriodEnd: true,
+    });
+    const aiUsage = updated.active ? getLicenseAiUsage(`usr_${user.userId}`, updated.tier.monthlyAiQuota) : { used: 0, limit: 0, remaining: 0 };
+    return res.json({ ok: true, billing: updated, aiUsage });
+  } catch (err) {
+    return res.status(400).json({ error: err.message || 'Unable to cancel subscription.' });
+  }
+});
+
+app.post('/api/billing/resume', rateLimit(15), async (req, res) => {
+  const user = await resolveRequestUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign in required.' });
+
+  try {
+    const updated = await updateUserSubscriptionCancellation({
+      userId: user.userId,
+      email: user.email,
+      cancelAtPeriodEnd: false,
+    });
+    const aiUsage = updated.active ? getLicenseAiUsage(`usr_${user.userId}`, updated.tier.monthlyAiQuota) : { used: 0, limit: 0, remaining: 0 };
+    return res.json({ ok: true, billing: updated, aiUsage });
+  } catch (err) {
+    return res.status(400).json({ error: err.message || 'Unable to resume subscription.' });
+  }
+});
+
+app.post('/api/billing/portal', rateLimit(20), async (req, res) => {
+  const user = await resolveRequestUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign in required.' });
+
+  const session = await createCustomerPortalSession({ userId: user.userId, email: user.email });
+  return res.json(session);
+});
+
+// ── Optional License Key Validation (CLI / Manual Fallback) & Direct Checkout ─
 app.post('/api/license/validate', rateLimit(30), async (req, res) => {
   const key = String(req.body?.licenseKey || req.headers['x-shipsweep-license'] || '').trim();
   const result = await validateLicenseKey(key, { skipCache: Boolean(req.body?.fresh) });
@@ -317,6 +416,7 @@ app.post('/api/license/validate', rateLimit(30), async (req, res) => {
 
 app.post('/api/checkout', rateLimit(20), async (req, res) => {
   try {
+    const user = await resolveRequestUser(req);
     const plan = normalizePlanId(req.body?.plan || 'pro');
     const interval = normalizeInterval(req.body?.interval || 'annual');
     const scanId = typeof req.body?.scanId === 'string' ? req.body.scanId.trim() : '';
@@ -329,6 +429,8 @@ app.post('/api/checkout', rateLimit(20), async (req, res) => {
       totalLoc: entry?.report?.meta?.totalLoc || 0,
       plan,
       interval,
+      customerId: user?.userId || '',
+      customerEmail: user?.email || '',
       origin,
     });
     if (entry && !entry.isSample && session.sessionId) {
@@ -363,13 +465,15 @@ app.post('/api/scan/zip', rateLimit(30), upload.single('repo'), async (req, res)
     const projectName = req.file.originalname.replace(/\.zip$/i, '');
     const opts = { ...parseOptions(req.body), projectName };
     const result = await runPipeline(files, opts);
+    const user = await resolveRequestUser(req);
     const creditToken = req.headers['x-shipsweep-credit'] || req.body?.creditToken || '';
     const licenseKey = req.headers['x-shipsweep-license'] || req.body?.licenseKey || '';
-    const saved = await saveScanWithAccess(result, { isSample: false, creditToken, licenseKey });
+    const saved = await saveScanWithAccess(result, { isSample: false, user, creditToken, licenseKey });
     res.json({
       scanId: saved.id,
       tier: saved.tier,
       unlocked: saved.unlocked,
+      unlockedByAccount: saved.unlockedByAccount,
       unlockedByLicense: saved.unlockedByLicense,
       licenseUpgradeNeeded: saved.licenseUpgradeNeeded,
       redeemedCredit: saved.redeemedCredit,
@@ -394,13 +498,15 @@ app.post('/api/scan/github', rateLimit(20), async (req, res) => {
     if (!files.length) return res.status(400).json({ error: 'No readable source files found in that repository.' });
     const opts = { ...parseOptions(req.body), projectName: `${parsed.owner}/${parsed.repo}` };
     const result = await runPipeline(files, opts);
+    const user = await resolveRequestUser(req);
     const creditToken = req.headers['x-shipsweep-credit'] || req.body?.creditToken || '';
     const licenseKey = req.headers['x-shipsweep-license'] || req.body?.licenseKey || '';
-    const saved = await saveScanWithAccess(result, { isSample: false, creditToken, licenseKey });
+    const saved = await saveScanWithAccess(result, { isSample: false, user, creditToken, licenseKey });
     res.json({
       scanId: saved.id,
       tier: saved.tier,
       unlocked: saved.unlocked,
+      unlockedByAccount: saved.unlockedByAccount,
       unlockedByLicense: saved.unlockedByLicense,
       licenseUpgradeNeeded: saved.licenseUpgradeNeeded,
       redeemedCredit: saved.redeemedCredit,
@@ -414,7 +520,7 @@ app.post('/api/scan/github', rateLimit(20), async (req, res) => {
   }
 });
 
-// Restore an existing scan session (e.g., after page refresh or canceled checkout return)
+// Restore an existing scan session
 app.get('/api/scan/:id', (req, res) => {
   const entry = getScanEntry(req.params.id);
   if (!entry) return res.status(404).json({ error: 'Scan expired or not found.' });
@@ -429,7 +535,39 @@ app.get('/api/scan/:id', (req, res) => {
   });
 });
 
-// Unlock an existing scan immediately with an active Polar license key
+// Unlock an existing scan automatically when a subscribed user signs in!
+app.post('/api/scan/:id/unlock-with-account', rateLimit(30), async (req, res) => {
+  const entry = getScanEntry(req.params.id);
+  if (!entry) return res.status(404).json({ error: 'Scan expired or not found.' });
+  const user = await resolveRequestUser(req);
+  if (!user) return res.status(401).json({ unlocked: false, error: 'Sign in required.' });
+
+  const sub = await getUserSubscriptionState({ userId: user.userId, email: user.email, skipCache: Boolean(req.body?.fresh) });
+  if (!sub.active || !sub.planId) {
+    return res.status(402).json({ unlocked: false, error: 'No active subscription found on this account.' });
+  }
+  const totalLoc = entry.report?.meta?.totalLoc || 0;
+  if (!tierCoversLoc(sub.planId, totalLoc)) {
+    return res.status(403).json({
+      unlocked: false,
+      upgradeRequired: true,
+      requiredTier: 'studio',
+      error: `This repository (${totalLoc.toLocaleString()} LOC) exceeds ${sub.tier.name}'s ${sub.tier.maxLoc.toLocaleString()} LOC cap. Upgrade to Studio to unlock.`,
+    });
+  }
+  const unlockedEntry = unlockScanEntry(entry.id, `acct_${user.userId}`);
+  unlockedEntry.licenseKeyId = `usr_${user.userId}`;
+  unlockedEntry.licenseTierId = sub.planId;
+  return res.json({
+    unlocked: true,
+    scanId: unlockedEntry.id,
+    tier: sub.tier,
+    aiUsage: getLicenseAiUsage(`usr_${user.userId}`, sub.tier.monthlyAiQuota),
+    report: unlockedEntry.report,
+  });
+});
+
+// Unlock an existing scan with an optional license key
 app.post('/api/scan/:id/unlock-with-license', rateLimit(30), async (req, res) => {
   const entry = getScanEntry(req.params.id);
   if (!entry) return res.status(404).json({ error: 'Scan expired or not found.' });
@@ -444,7 +582,7 @@ app.post('/api/scan/:id/unlock-with-license', rateLimit(30), async (req, res) =>
       unlocked: false,
       upgradeRequired: true,
       requiredTier: 'studio',
-      error: `This repository (${totalLoc.toLocaleString()} LOC) exceeds ${lic.tier.name}'s ${lic.tier.maxLoc.toLocaleString()} LOC cap. Upgrade to Studio / Agency to unlock.`,
+      error: `This repository (${totalLoc.toLocaleString()} LOC) exceeds ${lic.tier.name}'s ${lic.tier.maxLoc.toLocaleString()} LOC cap. Upgrade to Studio to unlock.`,
     });
   }
   const unlockedEntry = unlockScanEntry(entry.id, `lic_${lic.keyId}`);
@@ -465,6 +603,7 @@ app.post('/api/scan/:id/checkout', async (req, res) => {
   if (!entry) return res.status(404).json({ error: 'Scan expired or not found. Please re-run the scan first.' });
   if (entry.unlocked) return res.json({ alreadyUnlocked: true });
   try {
+    const user = await resolveRequestUser(req);
     const origin = `${req.protocol}://${req.get('host')}`;
     const plan = req.body?.plan ? normalizePlanId(req.body.plan) : entry.tier.id;
     const interval = normalizeInterval(req.body?.interval || 'annual');
@@ -474,6 +613,8 @@ app.post('/api/scan/:id/checkout', async (req, res) => {
       totalLoc: entry.report.meta.totalLoc,
       plan,
       interval,
+      customerId: user?.userId || '',
+      customerEmail: user?.email || '',
       origin,
     });
     if (session.sessionId) attachCheckoutId(req.params.id, session.sessionId);
@@ -487,6 +628,9 @@ app.post('/api/scan/:id/verify', async (req, res) => {
   const scanId = req.params.id;
   const sessionId = typeof req.body?.sessionId === 'string' ? req.body.sessionId.trim() : '';
   const entry = getScanEntry(scanId);
+  const user = await resolveRequestUser(req);
+
+  if (user?.userId) clearUserSubscriptionCache(user.userId);
 
   // Fast path: already unlocked via webhook
   if (entry && entry.unlocked) {
@@ -517,9 +661,15 @@ app.post('/api/scan/:id/verify', async (req, res) => {
     });
   }
 
+  if (check.userId) clearUserSubscriptionCache(check.userId);
+
   // Payment IS confirmed!
   if (entry) {
     const unlockedEntry = unlockScanEntry(scanId, check.checkoutId || sessionId);
+    if (user?.userId) {
+      unlockedEntry.licenseKeyId = `usr_${user.userId}`;
+      unlockedEntry.licenseTierId = check.tierId || unlockedEntry.tier?.id || 'pro';
+    }
     const receiptToken = signReceiptToken({
       scanId: unlockedEntry.id,
       checkoutId: check.checkoutId || sessionId,
@@ -536,7 +686,7 @@ app.post('/api/scan/:id/verify', async (req, res) => {
     });
   }
 
-  // Recovery path: payment succeeded, but server restarted / scan expired during checkout
+  // Recovery path: payment succeeded, but scan expired during checkout
   const creditToken = signReceiptToken({
     scanId,
     checkoutId: check.checkoutId || sessionId,
@@ -548,7 +698,7 @@ app.post('/api/scan/:id/verify', async (req, res) => {
     creditToken,
     tierId: check.tierId || 'pro',
     portalUrl: getPolarPortalUrl(),
-    message: 'Subscription verified! Activate your license key (sent by Polar) or re-upload your repository to unlock immediately.',
+    message: 'Subscription verified! Re-upload your repository to unlock immediately.',
   });
 });
 
@@ -605,7 +755,20 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
       return res.status(400).json({ error: 'Server AI stage not configured yet. Provide your own API key or copy the prompt pack free.' });
     }
 
-    // Allow active license key header to unlock AI Stage on the fly for non-sample scans
+    // 1. Check signed-in user subscription on the fly for non-sample scans
+    const user = await resolveRequestUser(req);
+    if (isBillingEnabled() && !entry.isSample && user?.userId) {
+      const sub = await getUserSubscriptionState({ userId: user.userId, email: user.email });
+      if (sub.active && tierCoversLoc(sub.planId, entry.report?.meta?.totalLoc || 0)) {
+        if (!entry.unlocked) unlockScanEntry(entry.id, `acct_${user.userId}`);
+        entry.licenseKeyId = `usr_${user.userId}`;
+        entry.licenseTierId = sub.planId;
+        quotaOwnerId = `usr_${user.userId}`;
+        quotaTier = sub.tier;
+      }
+    }
+
+    // 2. Optional license key header fallback
     const licenseKey = String(req.headers['x-shipsweep-license'] || req.body?.licenseKey || '').trim();
     if (isBillingEnabled() && !entry.unlocked && !entry.isSample && licenseKey) {
       const lic = await validateLicenseKey(licenseKey);
@@ -622,7 +785,7 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
       return res.status(402).json({
         error: entry.isSample
           ? 'Included AI audit runs on your uploaded ZIP or GitHub scan with an active Pro or Studio plan. You can also test below with your own API key.'
-          : `Subscribe to ${entry.tier.name} or activate your license key to run the included AI audit, or bring your own key below.`,
+          : `Sign in with an active ${entry.tier.name} plan to run the included AI audit, or bring your own key below.`,
         tier: entry.tier,
       });
     }
@@ -674,5 +837,6 @@ app.listen(PORT, () => {
     provider === 'none'
       ? 'Free Demo Mode (set POLAR_ACCESS_TOKEN or DODO_API_KEY to enable checkout)'
       : `Subscription Billing Active (${provider})`;
-  console.log(`\n  ShipSweep running at http://localhost:${PORT} [${mode}]\n`);
+  const authMode = isClerkEnabled() ? 'Clerk Auth ON' : 'Auth Optional';
+  console.log(`\n  ShipSweep running at http://localhost:${PORT} [${mode} · ${authMode}]\n`);
 });

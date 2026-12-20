@@ -24,6 +24,7 @@
     "test:sample": "node src/test-sample.js"
   },
   "dependencies": {
+    "@clerk/express": "^2.1.112",
     "adm-zip": "^0.5.16",
     "diff": "^8.0.2",
     "esbuild": "^0.25.2",

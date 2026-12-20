@@ -1,3 +1,4 @@
+import http from 'node:http';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
@@ -354,6 +355,126 @@ await test('Polar subscription product ID resolver maps all 4 plan/interval SKUs
   assert.equal(resolvePolarProductId('studio', 'monthly'), 'sm_1');
   assert.equal(resolvePolarProductId('studio', 'annual'), 'sy_1');
   assert.equal(resolvePolarProductId('pro'), 'py_1'); // annual default
+});
+
+await test('E2E authenticated Clerk + Polar in-app billing: auto-unlock, billing/me, cancel, resume & portal session', async () => {
+  let cancelAtPeriodEnd = false;
+  const mockPolar = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      res.setHeader('Content-Type', 'application/json');
+      if (req.method === 'GET' && req.url === '/customers/external/user_clerk_e2e/state') {
+        return res.end(
+          JSON.stringify({
+            id: 'cus_polar_e2e',
+            external_id: 'user_clerk_e2e',
+            active_subscriptions: [
+              {
+                id: 'sub_polar_e2e',
+                product_id: 'prod_pro_y',
+                status: 'active',
+                recurring_interval: 'year',
+                amount: 13900,
+                currency: 'usd',
+                current_period_end: '2027-12-19T00:00:00Z',
+                cancel_at_period_end: cancelAtPeriodEnd,
+              },
+            ],
+          })
+        );
+      }
+      if (req.method === 'PATCH' && req.url === '/subscriptions/sub_polar_e2e') {
+        const parsed = JSON.parse(body || '{}');
+        cancelAtPeriodEnd = Boolean(parsed.cancel_at_period_end);
+        return res.end(JSON.stringify({ id: 'sub_polar_e2e', cancel_at_period_end: cancelAtPeriodEnd }));
+      }
+      if (req.method === 'POST' && req.url === '/customer-sessions/') {
+        return res.end(JSON.stringify({ customer_portal_url: 'https://polar.sh/reveo-labs/portal?token=mock_session_123' }));
+      }
+      res.statusCode = 404;
+      res.end(JSON.stringify({ detail: 'Not found' }));
+    });
+  });
+
+  await new Promise((r) => mockPolar.listen(0, '127.0.0.1', r));
+  const polarPort = mockPolar.address().port;
+  const appPort = 4301;
+  const serverProc = spawn(process.execPath, [path.join(ROOT, 'src/server.js')], {
+    env: {
+      ...process.env,
+      PORT: String(appPort),
+      POLAR_ACCESS_TOKEN: 'polar_mock_token',
+      POLAR_API_BASE_URL: `http://127.0.0.1:${polarPort}`,
+      POLAR_PRODUCT_ID_PRO_MONTHLY: 'prod_pro_m',
+      POLAR_PRODUCT_ID_PRO_ANNUAL: 'prod_pro_y',
+      POLAR_PRODUCT_ID_STUDIO_MONTHLY: 'prod_std_m',
+      POLAR_PRODUCT_ID_STUDIO_ANNUAL: 'prod_std_y',
+      TEST_AUTH_TOKEN: 'clerk_e2e_jwt',
+      TEST_AUTH_USER_ID: 'user_clerk_e2e',
+      TEST_AUTH_USER_EMAIL: 'builder@reveolabs.com',
+      OPENAI_API_KEY: '',
+    },
+    stdio: 'pipe',
+  });
+
+  const base = `http://127.0.0.1:${appPort}`;
+  const authHeader = { Authorization: 'Bearer clerk_e2e_jwt' };
+  try {
+    for (let i = 0; i < 30; i++) {
+      try {
+        const h = await fetch(`${base}/api/health`);
+        if (h.ok) break;
+      } catch { /* wait */ }
+      await new Promise((r) => setTimeout(r, 150));
+    }
+
+    // 1. Unauthenticated billing calls must return 401
+    const unauth = await fetch(`${base}/api/billing/me`);
+    assert.equal(unauth.status, 401);
+
+    // 2. Authenticated billing/me returns active Pro Annual subscription
+    const meRes = await fetch(`${base}/api/billing/me`, { headers: authHeader });
+    assert.equal(meRes.status, 200);
+    const me = await meRes.json();
+    assert.equal(me.billing.active, true);
+    assert.equal(me.billing.planId, 'pro');
+    assert.equal(me.billing.interval, 'annual');
+    assert.equal(me.billing.subscription.cancelAtPeriodEnd, false);
+    assert.equal(me.aiUsage.limit, 60);
+
+    // 3. Authenticated ZIP upload auto-unlocks via Clerk + Polar without license keys!
+    const zip = new AdmZip();
+    zip.addFile('src/main.js', Buffer.from('const x = 1;\n'));
+    const fd = new FormData();
+    fd.append('repo', new Blob([zip.toBuffer()], { type: 'application/zip' }), 'acct-app.zip');
+    const scanRes = await fetch(`${base}/api/scan/zip`, { method: 'POST', headers: authHeader, body: fd });
+    const scan = await scanRes.json();
+    assert.equal(scan.unlocked, true, 'Subscribed Clerk user automatically unlocks scans');
+    assert.equal(scan.unlockedByAccount, true);
+
+    // 4. In-app Cancel sets cancelAtPeriodEnd=true while preserving active access
+    const cancelRes = await fetch(`${base}/api/billing/cancel`, { method: 'POST', headers: authHeader });
+    assert.equal(cancelRes.status, 200);
+    const canceled = await cancelRes.json();
+    assert.equal(canceled.billing.active, true);
+    assert.equal(canceled.billing.subscription.cancelAtPeriodEnd, true);
+
+    // 5. In-app Resume flips cancelAtPeriodEnd back to false
+    const resumeRes = await fetch(`${base}/api/billing/resume`, { method: 'POST', headers: authHeader });
+    assert.equal(resumeRes.status, 200);
+    const resumed = await resumeRes.json();
+    assert.equal(resumed.billing.subscription.cancelAtPeriodEnd, false);
+
+    // 6. Portal session returns pre-authenticated Polar portal URL
+    const portalRes = await fetch(`${base}/api/billing/portal`, { method: 'POST', headers: authHeader });
+    assert.equal(portalRes.status, 200);
+    const portal = await portalRes.json();
+    assert.ok(portal.url.includes('mock_session_123'));
+  } finally {
+    serverProc.kill();
+    mockPolar.close();
+  }
 });
 
 console.log(`\nAll ${passed} tests passed.\n`);
