@@ -3,12 +3,33 @@ const state = {
   scanId: null,
   report: null,
   unlocked: true,
+  isSample: true,
   tier: null,
+  billingInterval: 'annual',
+  licenseKey: '',
+  licenseInfo: null,
   sevFilter: 'all',
   activeFindingIdx: 0,
   activeDiffIdx: 0,
   tourPlaying: true,
   tourTimer: null,
+};
+
+const PLAN_PRICING = {
+  pro: {
+    name: 'Pro',
+    monthly: '$15',
+    annualPerMonth: '$11.58',
+    annualTotal: '$139',
+    savingsPct: '22% OFF',
+  },
+  studio: {
+    name: 'Studio',
+    monthly: '$35',
+    annualPerMonth: '$27.42',
+    annualTotal: '$329',
+    savingsPct: '22% OFF',
+  },
 };
 
 const $ = (id) => document.getElementById(id);
@@ -152,7 +173,7 @@ async function runSampleScan({ scrollToStudio = true, silent = false } = {}) {
       return json;
     }, silent);
     if (!silent) setStatus(`Sweep complete in ${data.report.meta.durationMs} ms · $0.00 AI tokens spent.`);
-    renderResults(data.scanId, data.report, { scroll: scrollToStudio, unlocked: data.unlocked !== false, tier: data.tier });
+    renderResults(data.scanId, data.report, { scroll: scrollToStudio, unlocked: data.unlocked !== false, tier: data.tier, isSample: true });
   } catch (err) {
     setStatus(err.message, true);
   }
@@ -167,9 +188,221 @@ $('scanSampleBtn').addEventListener('click', () => {
 $('heroDemoBtn').addEventListener('click', () => runSampleScan({ scrollToStudio: true }));
 $('navDemoBtn').addEventListener('click', () => runSampleScan({ scrollToStudio: true }));
 
-// Helpers for persistent anonymous session & paid-credit recovery
+// Helpers for persistent anonymous session, paid-credit recovery & Polar license keys
 const LS_LAST_SCAN = 'shipsweep_last_scan_v1';
 const LS_CREDIT = 'shipsweep_paid_credit_v1';
+const LS_LICENSE = 'shipsweep_license_key_v1';
+
+function getSavedLicenseKey() {
+  try { return (localStorage.getItem(LS_LICENSE) || '').trim(); } catch { return ''; }
+}
+
+function setSavedLicenseKey(key) {
+  state.licenseKey = String(key || '').trim();
+  try {
+    if (state.licenseKey) localStorage.setItem(LS_LICENSE, state.licenseKey);
+    else localStorage.removeItem(LS_LICENSE);
+  } catch { /* ignore */ }
+}
+
+function renderLicenseBar() {
+  const inputWrap = $('licInputWrap');
+  const activeWrap = $('licActiveWrap');
+  if (!inputWrap || !activeWrap) return;
+
+  if (state.licenseInfo && state.licenseInfo.valid) {
+    inputWrap.hidden = true;
+    activeWrap.hidden = false;
+    const tierName = (state.licenseInfo.tier?.name || 'PRO').toUpperCase();
+    const masked = state.licenseInfo.displayKey || '';
+    $('licStatusText').textContent = masked ? `${tierName} ACTIVE · ${masked}` : `${tierName} ACTIVE`;
+    const u = state.licenseInfo.aiUsage;
+    $('licUsageText').textContent = u
+      ? `${u.remaining}/${u.limit} AI audits left this month`
+      : 'Unlimited sweeps active';
+    if (state.licenseInfo.portalUrl && $('portalManageLink')) {
+      $('portalManageLink').href = state.licenseInfo.portalUrl;
+    }
+  } else {
+    inputWrap.hidden = false;
+    activeWrap.hidden = true;
+  }
+}
+
+async function validateAndApplyLicense(rawKey, { silent = false, unlockCurrentScan = true } = {}) {
+  const key = String(rawKey || '').trim();
+  if (!key) {
+    if (!silent) setStatus('Paste your ShipSweep license key first.', true);
+    return false;
+  }
+  const btn = $('activateLicBtn');
+  if (btn && !silent) {
+    btn.disabled = true;
+    btn.textContent = 'Validating…';
+  }
+  try {
+    const res = await fetch('/api/license/validate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ licenseKey: key }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.valid) {
+      if (!silent) setStatus(data.error || 'License key is invalid or inactive.', true);
+      state.licenseInfo = null;
+      if (silent) setSavedLicenseKey('');
+      renderLicenseBar();
+      return false;
+    }
+    setSavedLicenseKey(key);
+    state.licenseInfo = data;
+    renderLicenseBar();
+
+    // If user already ran a locked non-sample scan, unlock it immediately in place!
+    if (unlockCurrentScan && state.scanId && !state.unlocked && !state.isSample) {
+      const uRes = await fetch(`/api/scan/${encodeURIComponent(state.scanId)}/unlock-with-license`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-shipsweep-license': key },
+        body: JSON.stringify({ licenseKey: key }),
+      });
+      const uData = await uRes.json();
+      if (uRes.ok && uData.unlocked) {
+        updateExportGate(true, uData.tier || state.tier);
+        saveLastScanSession(state.scanId, { unlocked: true, isSample: false });
+        if (!silent) setStatus(`${data.tier.name} license active! Full artifacts and AI Stage unlocked.`);
+        return true;
+      }
+      if (!silent && uData.error) {
+        setStatus(uData.error, true);
+        return true;
+      }
+    }
+
+    if (!silent) {
+      setStatus(`${data.tier.name} license active (${data.aiUsage?.remaining ?? data.tier.monthlyAiQuota} AI audits left this month). Upload a ZIP or paste a GitHub repo to sweep.`);
+    }
+    return true;
+  } catch {
+    if (!silent) setStatus('Could not reach license server right now. Please try again.', true);
+    return false;
+  } finally {
+    if (btn && !silent) {
+      btn.disabled = false;
+      btn.textContent = 'Activate Key';
+    }
+  }
+}
+
+$('activateLicBtn')?.addEventListener('click', () => {
+  validateAndApplyLicense($('licenseKeyInput')?.value || '', { silent: false, unlockCurrentScan: true });
+});
+$('licenseKeyInput')?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    validateAndApplyLicense($('licenseKeyInput')?.value || '', { silent: false, unlockCurrentScan: true });
+  }
+});
+$('clearLicBtn')?.addEventListener('click', () => {
+  setSavedLicenseKey('');
+  state.licenseInfo = null;
+  if ($('licenseKeyInput')) $('licenseKeyInput').value = '';
+  renderLicenseBar();
+  setStatus('License key cleared from this browser.');
+});
+
+// ── Annual / Monthly Billing Toggle (Annual ON by default!) ──────────────────
+function setBillingInterval(interval) {
+  const isAnnual = interval !== 'monthly';
+  state.billingInterval = isAnnual ? 'annual' : 'monthly';
+
+  const sw = $('billingSwitch');
+  const btM = $('btMonthly');
+  const btA = $('btAnnual');
+  const table = $('pricingTable');
+  if (sw) {
+    sw.classList.toggle('annual', isAnnual);
+    sw.setAttribute('aria-checked', String(isAnnual));
+  }
+  if (btM) btM.classList.toggle('active', !isAnnual);
+  if (btA) btA.classList.toggle('active', isAnnual);
+  if (table) table.dataset.interval = state.billingInterval;
+
+  for (const planId of ['pro', 'studio']) {
+    const p = PLAN_PRICING[planId];
+    const strikeEl = document.querySelector(`[data-plan-strike="${planId}"]`);
+    const amountEl = document.querySelector(`[data-plan-amount="${planId}"]`);
+    const subEl = document.querySelector(`[data-plan-sub="${planId}"]`);
+    const badgeEl = document.querySelector(`[data-plan-badge="${planId}"]`);
+    if (strikeEl) {
+      strikeEl.textContent = p.monthly;
+      strikeEl.hidden = !isAnnual;
+    }
+    if (amountEl) {
+      amountEl.textContent = isAnnual ? p.annualPerMonth : p.monthly;
+    }
+    if (subEl) {
+      subEl.textContent = isAnnual
+        ? `Billed ${p.annualTotal} annually`
+        : 'Billed monthly · Cancel anytime';
+    }
+    if (badgeEl) {
+      badgeEl.hidden = !isAnnual;
+    }
+  }
+
+  if (!state.unlocked) {
+    updateExportGate(false, state.tier);
+  }
+}
+
+$('billingSwitch')?.addEventListener('click', () => {
+  setBillingInterval(state.billingInterval === 'annual' ? 'monthly' : 'annual');
+});
+$('btMonthly')?.addEventListener('click', () => setBillingInterval('monthly'));
+$('btAnnual')?.addEventListener('click', () => setBillingInterval('annual'));
+
+async function startSubscriptionCheckout({ plan, interval, scanId = '', buttonEl = null } = {}) {
+  const origText = buttonEl ? buttonEl.textContent : '';
+  if (buttonEl) {
+    buttonEl.disabled = true;
+    buttonEl.textContent = 'Opening Checkout…';
+  }
+  try {
+    const endpoint = scanId ? `/api/scan/${encodeURIComponent(scanId)}/checkout` : '/api/checkout';
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan, interval: interval || state.billingInterval, scanId }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Checkout error');
+    if (data.alreadyUnlocked) {
+      updateExportGate(true, state.tier);
+      return;
+    }
+    window.location.href = data.url;
+  } catch (err) {
+    setStatus(err.message, true);
+    const studio = $('studio');
+    if (studio && !scanId) studio.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (buttonEl) {
+      buttonEl.disabled = false;
+      buttonEl.textContent = origText;
+    }
+  }
+}
+
+document.querySelectorAll('.subscribe-plan-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const plan = btn.dataset.plan || 'pro';
+    const attachScanId = state.scanId && !state.isSample && !state.unlocked ? state.scanId : '';
+    startSubscriptionCheckout({
+      plan,
+      interval: state.billingInterval,
+      scanId: attachScanId,
+      buttonEl: btn,
+    });
+  });
+});
 
 function saveLastScanSession(scanId, { unlocked, isSample, receiptToken } = {}) {
   try {
@@ -194,28 +427,36 @@ $('scanZipBtn').addEventListener('click', async () => {
   setStatus(`Sweeping ${state.file.name}…`);
   try {
     const creditToken = getPendingCredit();
+    const licenseKey = state.licenseKey || getSavedLicenseKey();
     const data = await runWithProgress(async () => {
       const fd = new FormData();
       fd.append('repo', state.file);
       Object.entries(getOptions()).forEach(([k, v]) => fd.append(k, String(v)));
       if (creditToken) fd.append('creditToken', creditToken);
+      const headers = {};
+      if (creditToken) headers['x-shipsweep-credit'] = creditToken;
+      if (licenseKey) headers['x-shipsweep-license'] = licenseKey;
       const res = await fetch('/api/scan/zip', {
         method: 'POST',
-        headers: creditToken ? { 'x-shipsweep-credit': creditToken } : {},
+        headers,
         body: fd,
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Scan failed');
       return json;
     });
-    if (data.redeemedCredit) {
+    if (data.unlockedByLicense) {
+      setStatus(`Swept & unlocked via license key in ${data.report.meta.durationMs} ms · $0.00 AI tokens spent.`);
+    } else if (data.licenseUpgradeNeeded) {
+      setStatus(`Swept ${data.report.meta.projectName} (${data.report.meta.totalLoc.toLocaleString()} LOC). Exceeds Pro's 35,000 LOC cap; upgrade to Studio to export.`, true);
+    } else if (data.redeemedCredit) {
       setPendingCredit('');
       setStatus(`Paid credit redeemed! ${data.report.meta.projectName} unlocked in ${data.report.meta.durationMs} ms.`);
     } else {
       setStatus(`Sweep complete in ${data.report.meta.durationMs} ms · $0.00 AI tokens spent.`);
     }
     saveLastScanSession(data.scanId, { unlocked: data.unlocked, isSample: false, receiptToken: data.receiptToken });
-    renderResults(data.scanId, data.report, { scroll: true, unlocked: data.unlocked !== false, tier: data.tier });
+    renderResults(data.scanId, data.report, { scroll: true, unlocked: data.unlocked !== false, tier: data.tier, isSample: false });
   } catch (err) {
     setStatus(err.message, true);
   }
@@ -231,12 +472,14 @@ async function triggerGithubScan() {
   setStatus(`Fetching & sweeping ${repoUrl}…`);
   try {
     const creditToken = getPendingCredit();
+    const licenseKey = state.licenseKey || getSavedLicenseKey();
     const data = await runWithProgress(async () => {
       const res = await fetch('/api/scan/github', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           ...(creditToken ? { 'x-shipsweep-credit': creditToken } : {}),
+          ...(licenseKey ? { 'x-shipsweep-license': licenseKey } : {}),
         },
         body: JSON.stringify({ ...getOptions(), repoUrl, creditToken }),
       });
@@ -244,14 +487,18 @@ async function triggerGithubScan() {
       if (!res.ok) throw new Error(json.error || 'GitHub sweep failed');
       return json;
     });
-    if (data.redeemedCredit) {
+    if (data.unlockedByLicense) {
+      setStatus(`Swept & unlocked ${data.report.meta.projectName} via license key in ${data.report.meta.durationMs} ms.`);
+    } else if (data.licenseUpgradeNeeded) {
+      setStatus(`Swept ${data.report.meta.projectName} (${data.report.meta.totalLoc.toLocaleString()} LOC). Exceeds Pro's 35,000 LOC cap; upgrade to Studio to export.`, true);
+    } else if (data.redeemedCredit) {
       setPendingCredit('');
       setStatus(`Paid credit redeemed! ${data.report.meta.projectName} unlocked in ${data.report.meta.durationMs} ms.`);
     } else {
       setStatus(`Swept ${data.report.meta.projectName} in ${data.report.meta.durationMs} ms · $0.00 AI tokens spent.`);
     }
     saveLastScanSession(data.scanId, { unlocked: data.unlocked, isSample: false, receiptToken: data.receiptToken });
-    renderResults(data.scanId, data.report, { scroll: true, unlocked: data.unlocked !== false, tier: data.tier });
+    renderResults(data.scanId, data.report, { scroll: true, unlocked: data.unlocked !== false, tier: data.tier, isSample: false });
   } catch (err) {
     setStatus(err.message, true);
   }
@@ -262,26 +509,16 @@ $('ghUrlInput')?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') triggerGithubScan();
 });
 
-// Stripe checkout unlock
-$('unlockBtn')?.addEventListener('click', async () => {
+// Subscription checkout unlock inside Studio
+$('unlockBtn')?.addEventListener('click', () => {
   if (!state.scanId) return;
-  const btn = $('unlockBtn');
-  btn.disabled = true;
-  btn.textContent = 'Opening Checkout…';
-  try {
-    const res = await fetch(`/api/scan/${state.scanId}/checkout`, { method: 'POST' });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Checkout error');
-    if (data.alreadyUnlocked) {
-      updateExportGate(true, state.tier);
-      return;
-    }
-    window.location.href = data.url;
-  } catch (err) {
-    setStatus(err.message, true);
-    btn.disabled = false;
-    btn.textContent = `Unlock Exports (${state.tier?.label || '$15'})`;
-  }
+  const planId = state.tier?.id === 'studio' || state.tier?.id === 'agency' ? 'studio' : 'pro';
+  startSubscriptionCheckout({
+    plan: planId,
+    interval: state.billingInterval,
+    scanId: state.scanId,
+    buttonEl: $('unlockBtn'),
+  });
 });
 
 // Live re-sweep when options change on sample repo
@@ -426,13 +663,21 @@ async function executeAiReview(apiKey = '') {
   rawOut.hidden = true;
   box.innerHTML = `<div class="finding-empty">Running AI Stage triage on scoped risk slices…</div>`;
   try {
+    const licenseKey = state.licenseKey || getSavedLicenseKey();
     const res = await fetch(`/api/scan/${state.scanId}/ai-review`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(!apiKey && licenseKey ? { 'x-shipsweep-license': licenseKey } : {}),
+      },
       body: JSON.stringify(apiKey ? { apiKey } : {}),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'AI review failed');
+    if (data.aiUsage && state.licenseInfo) {
+      state.licenseInfo.aiUsage = data.aiUsage;
+      renderLicenseBar();
+    }
     renderAiResult(data);
   } catch (err) {
     box.innerHTML = `<div class="status-msg error">${escapeHtml(err.message)}</div>`;
@@ -746,9 +991,14 @@ function updateExportGate(unlocked, tier) {
   const gated = [$('dlClean'), $('dlMin'), $('dlPatch')];
   if (!unlocked) {
     if (unlockBtn) {
+      const planId = tier?.id === 'studio' || tier?.id === 'agency' ? 'studio' : 'pro';
+      const p = PLAN_PRICING[planId];
+      const isAnnual = state.billingInterval !== 'monthly';
       unlockBtn.hidden = false;
       unlockBtn.disabled = false;
-      unlockBtn.textContent = `Unlock Full Exports (${tier?.label || '$15'})`;
+      unlockBtn.textContent = isAnnual
+        ? `Subscribe ${p.name} (${p.annualPerMonth}/mo · 22% off)`
+        : `Subscribe ${p.name} (${p.monthly}/mo)`;
     }
     gated.forEach((a) => {
       if (a) a.classList.add('dl-locked');
@@ -761,9 +1011,10 @@ function updateExportGate(unlocked, tier) {
   }
 }
 
-function renderResults(scanId, report, { scroll = false, unlocked = true, tier = null } = {}) {
+function renderResults(scanId, report, { scroll = false, unlocked = true, tier = null, isSample = false } = {}) {
   state.scanId = scanId;
   state.report = report;
+  state.isSample = Boolean(isSample);
   state.activeFindingIdx = 0;
   $('results').hidden = false;
   updateExportGate(unlocked, tier);
@@ -843,34 +1094,55 @@ async function pollVerifyPayment(scanId, sessionId) {
   return null;
 }
 
-// Handle post-Polar redirect unlock, canceled return, saved session restore, OR default sample repo!
+// Handle post-Polar redirect unlock, subscription welcome, saved license key, OR default sample repo!
 window.addEventListener('DOMContentLoaded', async () => {
+  // Annual billing toggle defaults to ON
+  setBillingInterval('annual');
+
+  // Auto-restore saved subscriber license key in background
+  const savedLic = getSavedLicenseKey();
+  if (savedLic) {
+    await validateAndApplyLicense(savedLic, { silent: true, unlockCurrentScan: false });
+  }
+
   const params = new URLSearchParams(window.location.search);
   const unlockedId = params.get('unlocked');
+  const subscribed = params.get('subscribed');
   const sessionId = params.get('session_id');
   const cancelledScan = params.get('scan');
 
-  // 1. Returning from successful Polar checkout
+  // 1a. Returning from direct pricing-card subscription checkout (no scan attached yet)
+  if (subscribed === '1') {
+    const studio = $('studio');
+    if (studio) studio.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setStatus('Subscription active! Your personal license key has been emailed by Polar (and is available under Manage Billing). Paste it above to unlock unlimited sweeps.');
+    window.history.replaceState({}, '', '/#studio');
+    setTimeout(() => $('licenseKeyInput')?.focus(), 400);
+    runSampleScan({ scrollToStudio: false, silent: true });
+    return;
+  }
+
+  // 1b. Returning from successful Polar checkout with an attached scan
   if (unlockedId && sessionId) {
     const studio = $('studio');
     if (studio) studio.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const data = await pollVerifyPayment(unlockedId, sessionId);
     if (data && data.needsReupload && data.creditToken) {
       setPendingCredit(data.creditToken);
-      setStatus(data.message || 'Payment verified! Re-upload your ZIP or GitHub URL to unlock immediately at $0.');
+      setStatus(data.message || 'Subscription verified! Activate your Polar license key above or re-upload your repo to unlock immediately.');
       window.history.replaceState({}, '', '/#studio');
       runSampleScan({ scrollToStudio: false, silent: true });
       return;
     }
     if (data && data.unlocked && data.report) {
       saveLastScanSession(data.scanId, { unlocked: true, isSample: false, receiptToken: data.receiptToken });
-      setStatus('Payment verified! Full sanitized & minified artifacts unlocked (available for 24h).');
-      renderResults(data.scanId, data.report, { scroll: true, unlocked: true, tier: data.tier });
+      setStatus('Subscription verified! Full artifacts & AI Stage unlocked. Your personal license key was also emailed by Polar for future sweeps.');
+      renderResults(data.scanId, data.report, { scroll: true, unlocked: true, tier: data.tier, isSample: false });
       if (data.aiReview) renderAiResult(data.aiReview);
       window.history.replaceState({}, '', '/#studio');
       return;
     }
-    setStatus('Payment is still processing. Refresh in a few seconds or contact support@reveolabs.com with your Polar receipt.', true);
+    setStatus('Subscription is still confirming. Refresh in a few seconds or paste your Polar license key above.', true);
   }
 
   // 2. Returning from canceled checkout -> restore their scan so they don't lose work
@@ -879,8 +1151,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       const res = await fetch(`/api/scan/${encodeURIComponent(cancelledScan)}`);
       if (res.ok) {
         const data = await res.json();
-        setStatus('Checkout cancelled. Your scan is still ready whenever you want to unlock exports.');
-        renderResults(data.scanId, data.report, { scroll: true, unlocked: data.unlocked, tier: data.tier });
+        setStatus('Checkout cancelled. Your scan is still ready whenever you want to subscribe or enter a license key.');
+        renderResults(data.scanId, data.report, { scroll: true, unlocked: data.unlocked, tier: data.tier, isSample: false });
         window.history.replaceState({}, '', '/#studio');
         return;
       }
@@ -889,7 +1161,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   // 3. Pending paid credit banner (if user had to reload before re-uploading)
   if (getPendingCredit()) {
-    setStatus('You have an active paid sweep credit ready. Upload a ZIP or paste a GitHub URL to unlock immediately.');
+    setStatus('You have an active sweep credit ready. Upload a ZIP or paste a GitHub URL to unlock immediately.');
   }
 
   // 4. Restore recent non-sample scan on page refresh (keeps paid exports alive across reloads for 24h!)
@@ -902,7 +1174,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         if (res.ok) {
           const data = await res.json();
           setStatus(`Restored your unlocked sweep for ${data.report.meta.projectName} (valid 24h).`);
-          renderResults(data.scanId, data.report, { scroll: false, unlocked: data.unlocked, tier: data.tier });
+          renderResults(data.scanId, data.report, { scroll: false, unlocked: data.unlocked, tier: data.tier, isSample: false });
           if (data.aiReview) renderAiResult(data.aiReview);
           return;
         }

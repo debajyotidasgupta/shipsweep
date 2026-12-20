@@ -7,7 +7,7 @@ import AdmZip from 'adm-zip';
 import { cleanCStyleComments, cleanPythonComments } from '../src/commentCleaner.js';
 import { runPipeline } from '../src/pipeline.js';
 import { SAMPLE_REPO_FILES } from '../src/sampleRepo.js';
-import { verifyStandardWebhookSignature, verifyStripeWebhookSignature } from '../src/billing.js';
+import { resolvePolarProductId, verifyStandardWebhookSignature, verifyStripeWebhookSignature } from '../src/billing.js';
 import { signReceiptToken } from '../src/store.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -154,7 +154,7 @@ await test('Local CLI binary runs cleanly on bin/ directory with exit code 0', (
   assert.equal(parsed.countsBySeverity.critical, 0, 'CLI binary itself has 0 critical issues');
 });
 
-await test('E2E anonymous payment handover: ZIP upload -> 402 gate -> Polar webhook unlock -> reload restore -> downloads -> credit redemption', async () => {
+await test('E2E subscription handover & license keys: ZIP -> 402 -> webhook -> downloads -> license auto-unlock -> in-place unlock', async () => {
   const testPort = 4299;
   const rawSecret = Buffer.from('shipsweep-e2e-polar-webhook-key').toString('base64');
   const whsec = `whsec_${rawSecret}`;
@@ -164,10 +164,17 @@ await test('E2E anonymous payment handover: ZIP upload -> 402 gate -> Polar webh
       PORT: String(testPort),
       POLAR_ACCESS_TOKEN: 'polar_test_dummy_token',
       POLAR_ENVIRONMENT: 'sandbox',
-      POLAR_PRODUCT_ID_INDIE: 'prod_indie_test',
-      POLAR_PRODUCT_ID_AGENCY: 'prod_agency_test',
+      POLAR_ORGANIZATION_ID: 'org_test_123',
+      POLAR_PRODUCT_ID_PRO_MONTHLY: 'prod_pro_m',
+      POLAR_PRODUCT_ID_PRO_ANNUAL: 'prod_pro_y',
+      POLAR_PRODUCT_ID_STUDIO_MONTHLY: 'prod_std_m',
+      POLAR_PRODUCT_ID_STUDIO_ANNUAL: 'prod_std_y',
+      POLAR_BENEFIT_ID_PRO: 'ben_pro',
+      POLAR_BENEFIT_ID_STUDIO: 'ben_std',
       POLAR_WEBHOOK_SECRET: whsec,
       RECEIPT_SIGNING_SECRET: whsec,
+      TEST_LICENSE_PRO: 'SWEEPPRO-TEST-KEY-0001',
+      TEST_LICENSE_STUDIO: 'SWEEPSTD-TEST-KEY-0002',
       OPENAI_API_KEY: '',
     },
     stdio: 'pipe',
@@ -184,7 +191,18 @@ await test('E2E anonymous payment handover: ZIP upload -> 402 gate -> Polar webh
       await new Promise((r) => setTimeout(r, 150));
     }
 
-    // 1. Build a real ZIP in memory and upload it
+    // 0. Check /api/config reflects subscription tiers and annual default
+    const cfgRes = await fetch(`${base}/api/config`);
+    assert.equal(cfgRes.status, 200);
+    const cfg = await cfgRes.json();
+    assert.equal(cfg.billingModel, 'subscription');
+    assert.equal(cfg.defaultInterval, 'annual');
+    assert.equal(cfg.tiers.pro.monthlyPriceCents, 1500);
+    assert.equal(cfg.tiers.pro.annualPriceCents, 13900);
+    assert.equal(cfg.tiers.studio.monthlyPriceCents, 3500);
+    assert.equal(cfg.tiers.studio.annualPriceCents, 32900);
+
+    // 1. Build a real ZIP in memory and upload it (unauthenticated)
     const zip = new AdmZip();
     zip.addFile('app/index.js', Buffer.from('// noisy comment\nconst q = `SELECT * FROM u WHERE id = ${id}`;\nconsole.log(q);\ndebugger;\n'));
     const fd = new FormData();
@@ -195,7 +213,7 @@ await test('E2E anonymous payment handover: ZIP upload -> 402 gate -> Polar webh
     assert.equal(scanRes.status, 200);
     const scanData = await scanRes.json();
     assert.equal(scanData.unlocked, false, 'Uploaded scan must start locked when Polar billing is active');
-    assert.equal(scanData.tier.id, 'indie');
+    assert.equal(scanData.tier.id, 'pro');
 
     // 2. Downloads are gated (402), while report.json is free (200)
     const lockedDl = await fetch(`${base}/api/scan/${scanData.scanId}/download/clean-zip`);
@@ -203,10 +221,10 @@ await test('E2E anonymous payment handover: ZIP upload -> 402 gate -> Polar webh
     const freeReport = await fetch(`${base}/api/scan/${scanData.scanId}/download/report`);
     assert.equal(freeReport.status, 200);
 
-    // 3. Fire a real Standard-Webhooks signed Polar order.paid event
+    // 3. Fire a real Standard-Webhooks signed Polar subscription.active event
     const payload = JSON.stringify({
-      type: 'order.paid',
-      data: { id: 'ord_e2e_1', checkout_id: 'chk_e2e_1', paid: true, metadata: { scanId: scanData.scanId } },
+      type: 'subscription.active',
+      data: { id: 'sub_e2e_1', checkout_id: 'chk_e2e_1', metadata: { scanId: scanData.scanId } },
     });
     const msgId = 'msg_e2e_01';
     const msgTs = String(Math.floor(Date.now() / 1000));
@@ -250,9 +268,55 @@ await test('E2E anonymous payment handover: ZIP upload -> 402 gate -> Polar webh
       assert.ok(buf.length > 20, `${art} should be non-empty`);
     }
 
-    // 6. Restart-recovery credit redemption works once (and cannot be replayed twice!)
+    // 6. License Key validation + automatic unlock on upload + in-place unlock
+    const licOkRes = await fetch(`${base}/api/license/validate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ licenseKey: 'SWEEPPRO-TEST-KEY-0001' }),
+    });
+    assert.equal(licOkRes.status, 200);
+    const licOk = await licOkRes.json();
+    assert.equal(licOk.valid, true);
+    assert.equal(licOk.tier.id, 'pro');
+    assert.equal(licOk.aiUsage.limit, 60);
+
+    const licBadRes = await fetch(`${base}/api/license/validate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ licenseKey: 'bad' }),
+    });
+    assert.equal(licBadRes.status, 403);
+
+    const fdLic = new FormData();
+    fdLic.append('repo', new Blob([zip.toBuffer()], { type: 'application/zip' }), 'lic-app.zip');
+    const licScanRes = await fetch(`${base}/api/scan/zip`, {
+      method: 'POST',
+      headers: { 'x-shipsweep-license': 'SWEEPPRO-TEST-KEY-0001' },
+      body: fdLic,
+    });
+    const licScan = await licScanRes.json();
+    assert.equal(licScan.unlocked, true, 'Active license key auto-unlocks new ZIP upload');
+    assert.equal(licScan.unlockedByLicense, true);
+
+    // Upload without key, then unlock in place using Studio license key
+    const fdLate = new FormData();
+    fdLate.append('repo', new Blob([zip.toBuffer()], { type: 'application/zip' }), 'late-unlock.zip');
+    const lateScan = await (await fetch(`${base}/api/scan/zip`, { method: 'POST', body: fdLate })).json();
+    assert.equal(lateScan.unlocked, false);
+
+    const unlockInPlaceRes = await fetch(`${base}/api/scan/${lateScan.scanId}/unlock-with-license`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ licenseKey: 'SWEEPSTD-TEST-KEY-0002' }),
+    });
+    assert.equal(unlockInPlaceRes.status, 200);
+    const unlockInPlace = await unlockInPlaceRes.json();
+    assert.equal(unlockInPlace.unlocked, true);
+    assert.equal(unlockInPlace.tier.id, 'studio');
+
+    // 7. Restart-recovery credit redemption works once (and cannot be replayed twice!)
     process.env.RECEIPT_SIGNING_SECRET = whsec;
-    const creditToken = signReceiptToken({ scanId: 'expired123456789', checkoutId: 'chk_credit_once', tierId: 'indie' });
+    const creditToken = signReceiptToken({ scanId: 'expired123456789', checkoutId: 'chk_credit_once', tierId: 'pro' });
     const fd2 = new FormData();
     fd2.append('repo', new Blob([zip.toBuffer()], { type: 'application/zip' }), 'reupload.zip');
     const redeem1 = await fetch(`${base}/api/scan/zip`, {
@@ -278,6 +342,18 @@ await test('E2E anonymous payment handover: ZIP upload -> 402 gate -> Polar webh
   } finally {
     serverProc.kill();
   }
+});
+
+await test('Polar subscription product ID resolver maps all 4 plan/interval SKUs cleanly', () => {
+  process.env.POLAR_PRODUCT_ID_PRO_MONTHLY = 'pm_1';
+  process.env.POLAR_PRODUCT_ID_PRO_ANNUAL = 'py_1';
+  process.env.POLAR_PRODUCT_ID_STUDIO_MONTHLY = 'sm_1';
+  process.env.POLAR_PRODUCT_ID_STUDIO_ANNUAL = 'sy_1';
+  assert.equal(resolvePolarProductId('pro', 'monthly'), 'pm_1');
+  assert.equal(resolvePolarProductId('pro', 'annual'), 'py_1');
+  assert.equal(resolvePolarProductId('studio', 'monthly'), 'sm_1');
+  assert.equal(resolvePolarProductId('studio', 'annual'), 'sy_1');
+  assert.equal(resolvePolarProductId('pro'), 'py_1'); // annual default
 });
 
 console.log(`\nAll ${passed} tests passed.\n`);

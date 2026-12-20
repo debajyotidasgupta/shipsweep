@@ -13,6 +13,7 @@ import path from 'node:path';
  */
 
 const STORE_DIR = path.join(os.tmpdir(), 'shipsweep-store');
+const AI_USAGE_FILE = path.join(STORE_DIR, 'ai-usage.json');
 const UNPAID_TTL_MS = 60 * 60 * 1000; // 60 min
 const PAID_TTL_MS = 24 * 60 * 60 * 1000; // 24 hrs
 const MAX_RAM_SCANS = 50;
@@ -20,6 +21,77 @@ const MAX_RAM_SCANS = 50;
 const ramScans = new Map();
 const checkoutIndex = new Map(); // checkoutId -> scanId
 const redeemedCheckouts = new Set(); // checkoutIds already converted into an unlocked scan
+let aiUsageState = null;
+
+function currentYearMonth() {
+  const d = new Date();
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+function loadAiUsage() {
+  if (aiUsageState) return aiUsageState;
+  try {
+    if (fs.existsSync(AI_USAGE_FILE)) {
+      aiUsageState = JSON.parse(fs.readFileSync(AI_USAGE_FILE, 'utf8')) || {};
+      return aiUsageState;
+    }
+  } catch {
+    // ignore corrupt/unreadable tmp
+  }
+  aiUsageState = {};
+  return aiUsageState;
+}
+
+function saveAiUsage(state) {
+  try {
+    ensureDir();
+    fs.writeFileSync(AI_USAGE_FILE, JSON.stringify(state));
+  } catch {
+    // non-fatal
+  }
+}
+
+export function getLicenseAiUsage(keyId, monthlyLimit = 60) {
+  const ym = currentYearMonth();
+  const state = loadAiUsage();
+  const bucketKey = `${ym}:${keyId}`;
+  const used = Number(state[bucketKey] || 0);
+  return {
+    period: ym,
+    used,
+    limit: monthlyLimit,
+    remaining: Math.max(0, monthlyLimit - used),
+  };
+}
+
+export function consumeLicenseAiUsage(keyId, monthlyLimit = 60) {
+  const ym = currentYearMonth();
+  const state = loadAiUsage();
+  const bucketKey = `${ym}:${keyId}`;
+  const used = Number(state[bucketKey] || 0);
+  if (used >= monthlyLimit) {
+    return {
+      allowed: false,
+      period: ym,
+      used,
+      limit: monthlyLimit,
+      remaining: 0,
+    };
+  }
+  state[bucketKey] = used + 1;
+  // Prune keys from previous months so the file stays tiny
+  for (const k of Object.keys(state)) {
+    if (!k.startsWith(`${ym}:`)) delete state[k];
+  }
+  saveAiUsage(state);
+  return {
+    allowed: true,
+    period: ym,
+    used: used + 1,
+    limit: monthlyLimit,
+    remaining: Math.max(0, monthlyLimit - (used + 1)),
+  };
+}
 
 function ensureDir() {
   fs.mkdirSync(STORE_DIR, { recursive: true });

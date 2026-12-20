@@ -1,5 +1,5 @@
 import { runPipeline } from './pipeline.js';
-import { getBillingProvider, isBillingEnabled } from './billing.js';
+import { arePolarSubscriptionProductsConfigured, getBillingProvider, isBillingEnabled } from './billing.js';
 import { DEFAULT_OPENAI_MODEL, isServerAiEnabled } from './aiReview.js';
 import { getStoreStats } from './store.js';
 
@@ -52,7 +52,12 @@ async function checkPolar() {
   }
   const env = process.env.POLAR_ENVIRONMENT || process.env.POLAR_SERVER || 'production';
   const baseUrl = env === 'sandbox' ? 'https://sandbox-api.polar.sh/v1' : 'https://api.polar.sh/v1';
-  const hasProducts = Boolean(process.env.POLAR_PRODUCT_ID_INDIE && process.env.POLAR_PRODUCT_ID_AGENCY);
+  const hasProducts = arePolarSubscriptionProductsConfigured();
+  const hasLicenseConfig = Boolean(
+    process.env.POLAR_ORGANIZATION_ID &&
+      process.env.POLAR_BENEFIT_ID_PRO &&
+      process.env.POLAR_BENEFIT_ID_STUDIO
+  );
   const hasWebhook = Boolean(process.env.POLAR_WEBHOOK_SECRET);
 
   // Uses checkouts:read scope (matches our least-privilege token!)
@@ -64,12 +69,13 @@ async function checkPolar() {
     const body = await res.text().catch(() => '');
     throw new Error(`Polar API HTTP ${res.status}${body ? `: ${body.slice(0, 120)}` : ''}`);
   }
-  if (!hasProducts) throw new Error('Missing POLAR_PRODUCT_ID_INDIE or POLAR_PRODUCT_ID_AGENCY');
+  if (!hasProducts) throw new Error('Missing one or more Polar subscription product IDs');
   return {
     status: 'operational',
     provider: 'polar',
     environment: env,
     productsConfigured: hasProducts,
+    licenseKeysConfigured: hasLicenseConfig,
     webhookConfigured: hasWebhook,
   };
 }

@@ -113,7 +113,7 @@
         const rows = [
           ['Core Engine', c.engine, (x) => `SAST + esbuild self-test passed (${x.latencyMs}ms · ${x.minifiedBytes}B)`],
           ['Temp Storage', c.storage, (x) => `disk=${x.diskWritable ? 'writable' : 'ram-only'} · active=${x.ramScans} · paid=${x.paidScans}`],
-          ['Polar Billing', c.polar, (x) => x.ok ? `${x.provider} (${x.environment || 'mode'}) · products=${x.productsConfigured} · webhook=${x.webhookConfigured} (${x.latencyMs}ms)` : x.error],
+          ['Polar Billing', c.polar, (x) => x.ok ? `${x.provider} (${x.environment || 'mode'}) · plans=${x.productsConfigured} · licenses=${x.licenseKeysConfigured} · webhook=${x.webhookConfigured} (${x.latencyMs}ms)` : x.error],
           ['AI Stage', c.ai, (x) => x.ok ? `AI engine reachable (${x.latencyMs}ms)` : x.error],
           ['GitHub Intake', c.github, (x) => x.ok ? `quota=${x.remaining}/${x.limit} (${x.latencyMs}ms)` : x.error],
         ];

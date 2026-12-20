@@ -324,6 +324,20 @@
             <button id="scanGhBtn" class="btn-line btn-sm" type="button">Sweep GitHub Repo →</button>
           </div>
 
+          <div class="studio-lic-bar" id="licenseBar">
+            <span class="sgh-label">LICENSE</span>
+            <div class="slic-input-wrap" id="licInputWrap">
+              <input id="licenseKeyInput" type="text" class="sgh-input" placeholder="Already subscribed? Paste your license key (SWEEPPRO-... or SWEEPSTD-...)" />
+              <button id="activateLicBtn" class="btn-line btn-sm" type="button">Activate Key</button>
+            </div>
+            <div class="slic-active-wrap" id="licActiveWrap" hidden>
+              <span class="slic-pill"><i class="slic-dot"></i><span id="licStatusText">PRO ACTIVE</span></span>
+              <span class="slic-meta" id="licUsageText">60/60 AI audits left this month</span>
+              <button id="clearLicBtn" class="slic-link-btn" type="button">Switch Key</button>
+            </div>
+            <a id="portalManageLink" class="slic-portal" href="https://polar.sh/reveo-labs/portal" target="_blank" rel="noopener">Manage Billing ↗</a>
+          </div>
+
           <!-- Compact inline switch strip (zero clunky stacked rows) -->
           <div class="studio-opts">
             <label class="opt-chip"><input type="checkbox" id="optStripComments" checked /><span>Strip noisy comments</span></label>
@@ -389,7 +403,7 @@
                 <span class="token-pill" id="tokenSavingsPill">AI budget: ready</span>
               </div>
               <div class="re-actions">
-                <button id="unlockBtn" class="btn-vermilion btn-sm" type="button" hidden>Unlock Exports ($15)</button>
+                <button id="unlockBtn" class="btn-vermilion btn-sm" type="button" hidden>Subscribe Pro ($11.58/mo · 22% off)</button>
                 <a id="dlClean" class="btn-solid btn-sm" href="#">↓ clean-source.zip</a>
                 <a id="dlMin" class="btn-line btn-sm" href="#">↓ minified.zip</a>
                 <a id="dlPatch" class="btn-line btn-sm" href="#">↓ shipsweep.patch</a>
@@ -507,29 +521,45 @@
       </div>
     </section>
 
-    <!-- 04 / MONOCHROME PRICING (Hairline Table Grid — Zero Generic SaaS Cards) -->
+    <!-- 04 / MONOCHROME PRICING (Subscription with Annual Default + 22% Off) -->
     <section id="pricing" class="section" data-theme="light">
       <div class="frame">
         <div class="split-sec-head">
           <div>
             <span class="kicker"><i class="v-sq">■</i> 04 / PRICING</span>
-            <h2>Pay per sweep. <span class="serif-it">Never a subscription.</span></h2>
+            <h2>Simple plans. <span class="serif-it">Ship clean every release.</span></h2>
           </div>
-          <p class="muted-lead">Triage any codebase for free. Unlock full sanitized archives and minified exports right before launch.</p>
+          <div class="pricing-head-right">
+            <p class="muted-lead">Triage any codebase for free. Subscribe for unlimited clean exports, AI Stage audits, and a license key for web and CLI. Cancel anytime in one click.</p>
+            <div class="billing-toggle-bar" role="group" aria-label="Billing frequency">
+              <button type="button" class="bt-opt" id="btMonthly" data-interval="monthly">Monthly</button>
+              <button type="button" class="bt-switch annual" id="billingSwitch" role="switch" aria-checked="true" aria-label="Toggle annual billing">
+                <span class="bt-knob"></span>
+              </button>
+              <button type="button" class="bt-opt active" id="btAnnual" data-interval="annual">
+                Annual <span class="bt-save-badge">SAVE 22%</span>
+              </button>
+            </div>
+          </div>
         </div>
 
-        <div class="price-table">
+        <div class="price-table" id="pricingTable" data-interval="annual">
           <div class="pt-col">
             <div class="pt-head">
               <span class="pt-tier">01 / STARTER</span>
-              <div class="pt-price">$0</div>
-              <p>Instant readiness triage.</p>
+              <div class="pt-price-wrap">
+                <span class="pt-amount">$0</span>
+                <span class="pt-per">/mo</span>
+              </div>
+              <div class="pt-billing-note">Free forever · No card required</div>
+              <p>Instant deterministic triage in your browser.</p>
             </div>
             <ul class="pt-list">
               <li>Launch readiness score (0–100)</li>
-              <li>Issue count by severity</li>
+              <li>Issue count &amp; severity preview</li>
               <li>Stack &amp; LOC breakdown</li>
               <li>Estimated AI token savings</li>
+              <li>JSON triage report export</li>
             </ul>
             <a href="#studio" class="btn-line btn-full">Run Free Triage</a>
           </div>
@@ -537,35 +567,52 @@
           <div class="pt-col pt-featured">
             <div class="pt-head">
               <div class="pt-tier-row">
-                <span class="pt-tier">02 / INDIE SWEEP</span>
+                <span class="pt-tier">02 / PRO</span>
                 <span class="pt-tag">RECOMMENDED</span>
               </div>
-              <div class="pt-price">$15<span>/sweep</span></div>
-              <p>Complete pre-launch sanitization.</p>
+              <div class="pt-price-wrap">
+                <s class="pt-strike" data-plan-strike="pro">$15</s>
+                <span class="pt-amount" data-plan-amount="pro">$11.58</span>
+                <span class="pt-per">/mo</span>
+              </div>
+              <div class="pt-billing-note">
+                <span data-plan-sub="pro">Billed $139 annually</span>
+                <span class="pt-save-pill" data-plan-badge="pro">22% OFF</span>
+              </div>
+              <p>For solo builders shipping clean production code.</p>
             </div>
             <ul class="pt-list">
-              <li>Up to 25,000 source LOC</li>
-              <li>Full secrets, SAST &amp; hygiene report</li>
+              <li>Unlimited sweeps up to 35,000 source LOC</li>
               <li>clean-source.zip + unified .patch</li>
               <li>Separate esbuild minified.zip</li>
-              <li>Scoped AI remediation prompt pack</li>
+              <li>60 included AI Stage audits / month</li>
+              <li>License key for Web Studio &amp; local CLI</li>
             </ul>
-            <a href="#studio" class="btn-vermilion btn-full">Sweep a Repo →</a>
+            <button type="button" class="btn-vermilion btn-full subscribe-plan-btn" data-plan="pro">Subscribe to Pro →</button>
           </div>
 
           <div class="pt-col">
             <div class="pt-head">
-              <span class="pt-tier">03 / AGENCY</span>
-              <div class="pt-price">$39<span>/sweep</span></div>
-              <p>Large repos &amp; client handoffs.</p>
+              <span class="pt-tier">03 / STUDIO</span>
+              <div class="pt-price-wrap">
+                <s class="pt-strike" data-plan-strike="studio">$35</s>
+                <span class="pt-amount" data-plan-amount="studio">$27.42</span>
+                <span class="pt-per">/mo</span>
+              </div>
+              <div class="pt-billing-note">
+                <span data-plan-sub="studio">Billed $329 annually</span>
+                <span class="pt-save-pill pt-save-pill-light" data-plan-badge="studio">22% OFF</span>
+              </div>
+              <p>Large repos, dev shops &amp; client handoffs.</p>
             </div>
             <ul class="pt-list">
-              <li>Up to 150,000 source LOC</li>
+              <li>Unlimited sweeps up to 250,000 source LOC</li>
+              <li>250 included AI Stage audits / month</li>
               <li>Client-ready JSON &amp; diff reports</li>
-              <li>Unlimited BYO-key snippet reviews</li>
               <li>Isolated production minify export</li>
+              <li>License key for Web Studio &amp; local CLI</li>
             </ul>
-            <a href="#studio" class="btn-line btn-full">Preview Sample</a>
+            <button type="button" class="btn-line btn-full subscribe-plan-btn" data-plan="studio">Subscribe to Studio →</button>
           </div>
         </div>
       </div>
@@ -588,7 +635,7 @@
               <span class="px-icon" aria-hidden="true"><i></i><i></i></span>
             </button>
             <div class="acc-body">
-              <p>Never. Archives are processed strictly in memory, auto-expire after 30 minutes, and are never written to disk or sent to any LLM unless you explicitly trigger a BYO-key audit.</p>
+              <p>Never permanently. Ephemeral scan artifacts expire automatically (60 minutes for free previews, 24 hours for unlocked sessions) and are never sent to any AI model unless you explicitly run the AI Stage.</p>
             </div>
           </div>
           <div class="acc-item">
@@ -616,6 +663,15 @@
             </button>
             <div class="acc-body">
               <p>Deterministic checks run at zero token cost. When you opt into the AI Stage, ShipSweep extracts and deduplicates only the flagged risk slices instead of sending your whole repository, cutting token spend by 80 to 97%.</p>
+            </div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-trigger" type="button" aria-expanded="false">
+              <span>How do subscriptions and license keys work? Can I cancel anytime?</span>
+              <span class="px-icon" aria-hidden="true"><i></i><i></i></span>
+            </button>
+            <div class="acc-body">
+              <p>Yes. Every Pro and Studio plan includes a personal license key emailed automatically after checkout. Paste it once in Studio to unlock unlimited sweeps across sessions, and cancel or manage billing anytime in one click via the <a href="https://polar.sh/reveo-labs/portal" target="_blank" rel="noopener">Customer Portal</a>.</p>
             </div>
           </div>
         </div>

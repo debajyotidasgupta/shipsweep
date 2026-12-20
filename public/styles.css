@@ -1613,3 +1613,212 @@ button:disabled { opacity: 0.38; cursor: not-allowed; }
 }
 .ai-copy-fix:hover { background: rgba(255,255,255,0.18); }
 .ai-fix-code { padding: 11px 13px; font-family: var(--mono); font-size: 11.5px; color: #e0e7ff; overflow-x: auto; white-space: pre; }
+
+
+/* ── Subscription Billing Toggle & Strike-Through Pricing ─────────────────── */
+.pricing-head-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+.billing-toggle-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 14px;
+  border: 1px solid var(--line-dark);
+  background: var(--paper);
+}
+.bt-opt {
+  background: transparent;
+  border: none;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 0;
+  transition: color 0.18s ease;
+}
+.bt-opt.active {
+  color: var(--ink);
+  font-weight: 600;
+}
+.bt-switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  border: 1px solid var(--indigo-950);
+  background: var(--w);
+  padding: 2px;
+  cursor: pointer;
+  transition: background 0.22s ease, border-color 0.22s ease;
+}
+.bt-switch.annual {
+  background: var(--indigo-950);
+  border-color: var(--indigo-950);
+}
+.bt-knob {
+  display: block;
+  width: 18px;
+  height: 18px;
+  background: var(--indigo-950);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.22s ease;
+}
+.bt-switch.annual .bt-knob {
+  transform: translateX(20px);
+  background: var(--v);
+}
+.bt-save-badge {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  background: var(--v);
+  color: var(--w);
+}
+
+.pt-price-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 14px 0 6px;
+  flex-wrap: wrap;
+}
+.pt-strike {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--ink-3);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: var(--v);
+  margin-right: 2px;
+}
+.pt-featured .pt-strike {
+  color: rgba(255, 255, 255, 0.42);
+  text-decoration-color: #ff6b57;
+}
+.pt-amount {
+  font-family: var(--mono);
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.pt-per {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.pt-featured .pt-per { color: rgba(255, 255, 255, 0.55); }
+
+.pt-billing-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  margin-bottom: 12px;
+  min-height: 20px;
+}
+.pt-featured .pt-billing-note { color: rgba(255, 255, 255, 0.65); }
+
+.pt-save-pill {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  background: var(--v);
+  color: var(--w);
+}
+.pt-save-pill-light {
+  background: rgba(230, 62, 38, 0.12);
+  color: var(--v);
+  border: 1px solid rgba(230, 62, 38, 0.35);
+}
+
+/* ── Studio License Key Bar ───────────────────────────────────────────────── */
+.studio-lic-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  flex-wrap: wrap;
+}
+.slic-input-wrap,
+.slic-active-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 240px;
+  flex-wrap: wrap;
+}
+.slic-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 4px 10px;
+  background: var(--indigo-950);
+  color: var(--w);
+}
+.slic-dot {
+  width: 6px;
+  height: 6px;
+  background: #10b981;
+  display: inline-block;
+}
+.slic-meta {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.slic-link-btn {
+  background: transparent;
+  border: none;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--indigo-600);
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.slic-portal {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line-dark);
+}
+.slic-portal:hover {
+  color: var(--v);
+  border-bottom-color: var(--v);
+}
+
+.acc-body a {
+  color: var(--indigo-600);
+  text-decoration: none;
+  border-bottom: 1px solid var(--indigo-200);
+}
+.acc-body a:hover {
+  color: var(--v);
+  border-bottom-color: var(--v);
+}
