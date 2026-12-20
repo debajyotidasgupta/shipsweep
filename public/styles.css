@@ -1748,6 +1748,8 @@ button:disabled { opacity: 0.38; cursor: not-allowed; }
   border: 1px solid rgba(230, 62, 38, 0.35);
 }
 
+[hidden] { display: none !important; }
+
 /* ── Studio License Key Bar ───────────────────────────────────────────────── */
 .studio-lic-bar {
   display: flex;
@@ -1756,7 +1758,7 @@ button:disabled { opacity: 0.38; cursor: not-allowed; }
   padding: 10px 18px;
   border-bottom: 1px solid var(--line);
   background: var(--paper);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 .slic-input-wrap,
 .slic-active-wrap {
@@ -1764,8 +1766,18 @@ button:disabled { opacity: 0.38; cursor: not-allowed; }
   align-items: center;
   gap: 10px;
   flex: 1;
-  min-width: 240px;
-  flex-wrap: wrap;
+  min-width: 0;
+}
+.slic-input-wrap .sgh-input {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 720px) {
+  .studio-lic-bar,
+  .slic-input-wrap,
+  .slic-active-wrap {
+    flex-wrap: wrap;
+  }
 }
 .slic-pill {
   display: inline-flex;
