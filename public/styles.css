@@ -2094,6 +2094,11 @@ button:disabled { opacity: 0.38; cursor: not-allowed; }
   flex-direction: column;
   gap: 8px;
 }
+.bm-billing-toggle {
+  align-self: flex-start;
+  margin-bottom: 4px;
+  background: var(--w);
+}
 
 .bm-lic-details {
   border: 1px solid var(--line);

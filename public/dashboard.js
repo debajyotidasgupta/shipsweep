@@ -488,6 +488,46 @@ $('bmResumeBtn')?.addEventListener('click', async () => {
   }
 });
 
+function setBillingInterval(interval) {
+  const isAnnual = interval !== 'monthly';
+  state.billingInterval = isAnnual ? 'annual' : 'monthly';
+
+  const bmSw = $('bmBillingSwitch');
+  const bmM = $('bmBtMonthly');
+  const bmA = $('bmBtAnnual');
+  if (bmSw) {
+    bmSw.classList.toggle('annual', isAnnual);
+    bmSw.setAttribute('aria-checked', String(isAnnual));
+  }
+  if (bmM) bmM.classList.toggle('active', !isAnnual);
+  if (bmA) bmA.classList.toggle('active', isAnnual);
+
+  if ($('bmUpgradeProBtn')) {
+    $('bmUpgradeProBtn').textContent = isAnnual
+      ? 'Upgrade to Pro ($11.58/mo · Billed $139/yr · 22% off)'
+      : 'Upgrade to Pro ($15/mo · Cancel anytime)';
+  }
+  if ($('bmUpgradeStudioBtn')) {
+    $('bmUpgradeStudioBtn').textContent = isAnnual
+      ? 'Upgrade to Studio ($27.42/mo · Billed $329/yr · 22% off)'
+      : 'Upgrade to Studio ($35/mo · Cancel anytime)';
+  }
+
+  const unlockBtn = $('unlockBtn');
+  if (unlockBtn && !state.unlocked) {
+    const isStudio = state.tier?.id === 'studio';
+    unlockBtn.textContent = isStudio
+      ? (isAnnual ? 'Subscribe Studio ($27.42/mo · 22% off)' : 'Subscribe Studio ($35/mo)')
+      : (isAnnual ? 'Subscribe Pro ($11.58/mo · 22% off)' : 'Subscribe Pro ($15/mo)');
+  }
+}
+
+$('bmBillingSwitch')?.addEventListener('click', () => {
+  setBillingInterval(state.billingInterval === 'annual' ? 'monthly' : 'annual');
+});
+$('bmBtMonthly')?.addEventListener('click', () => setBillingInterval('monthly'));
+$('bmBtAnnual')?.addEventListener('click', () => setBillingInterval('annual'));
+
 document.querySelectorAll('.bm-sub-btn').forEach((btn) => {
   btn.addEventListener('click', () => startCheckout(btn.dataset.plan || 'pro', btn));
 });
@@ -893,9 +933,12 @@ function renderResults(scanId, report, { scroll = false, unlocked = true, tier =
   const gated = [$('dlClean'), $('dlMin'), $('dlPatch')];
   if (!unlocked) {
     const isStudio = tier?.id === 'studio';
+    const isAnnual = state.billingInterval !== 'monthly';
     unlockBtn.hidden = false;
     unlockBtn.disabled = false;
-    unlockBtn.textContent = isStudio ? 'Subscribe Studio ($27.42/mo · 22% off)' : 'Subscribe Pro ($11.58/mo · 22% off)';
+    unlockBtn.textContent = isStudio
+      ? (isAnnual ? 'Subscribe Studio ($27.42/mo · 22% off)' : 'Subscribe Studio ($35/mo)')
+      : (isAnnual ? 'Subscribe Pro ($11.58/mo · 22% off)' : 'Subscribe Pro ($15/mo)');
     gated.forEach((a) => a.classList.add('dl-locked'));
   } else {
     unlockBtn.hidden = true;
@@ -1005,5 +1048,6 @@ async function initClerk() {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+  setBillingInterval('annual');
   initClerk();
 });

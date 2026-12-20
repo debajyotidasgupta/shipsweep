@@ -762,8 +762,17 @@
 
           <!-- Upgrade Buttons when on Free Plan -->
           <div class="bm-upgrade-grid" id="bmUpgradeGrid">
-            <button type="button" class="btn-vermilion btn-sm bm-sub-btn" data-plan="pro">Upgrade to Pro ($11.58/mo · 22% off)</button>
-            <button type="button" class="btn-line btn-sm bm-sub-btn" data-plan="studio">Upgrade to Studio ($27.42/mo · 22% off)</button>
+            <div class="billing-toggle-bar bm-billing-toggle" role="group" aria-label="Billing frequency">
+              <button type="button" class="bt-opt" id="bmBtMonthly" data-interval="monthly">Monthly</button>
+              <button type="button" class="bt-switch annual" id="bmBillingSwitch" role="switch" aria-checked="true" aria-label="Toggle annual billing">
+                <span class="bt-knob"></span>
+              </button>
+              <button type="button" class="bt-opt active" id="bmBtAnnual" data-interval="annual">
+                Annual <span class="bt-save-badge">SAVE 22%</span>
+              </button>
+            </div>
+            <button type="button" class="btn-vermilion btn-sm bm-sub-btn" data-plan="pro" id="bmUpgradeProBtn">Upgrade to Pro ($11.58/mo · Billed $139/yr · 22% off)</button>
+            <button type="button" class="btn-line btn-sm bm-sub-btn" data-plan="studio" id="bmUpgradeStudioBtn">Upgrade to Studio ($27.42/mo · Billed $329/yr · 22% off)</button>
           </div>
         </div>
 

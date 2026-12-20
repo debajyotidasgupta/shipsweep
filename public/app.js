@@ -817,6 +817,27 @@ function setBillingInterval(interval) {
   if (!state.unlocked) {
     updateExportGate(false, state.tier);
   }
+
+  // Keep Billing Modal toggle & upgrade buttons in sync with the main Pricing toggle
+  const bmSw = $('bmBillingSwitch');
+  const bmM = $('bmBtMonthly');
+  const bmA = $('bmBtAnnual');
+  if (bmSw) {
+    bmSw.classList.toggle('annual', isAnnual);
+    bmSw.setAttribute('aria-checked', String(isAnnual));
+  }
+  if (bmM) bmM.classList.toggle('active', !isAnnual);
+  if (bmA) bmA.classList.toggle('active', isAnnual);
+  if ($('bmUpgradeProBtn')) {
+    $('bmUpgradeProBtn').textContent = isAnnual
+      ? 'Upgrade to Pro ($11.58/mo · Billed $139/yr · 22% off)'
+      : 'Upgrade to Pro ($15/mo · Cancel anytime)';
+  }
+  if ($('bmUpgradeStudioBtn')) {
+    $('bmUpgradeStudioBtn').textContent = isAnnual
+      ? 'Upgrade to Studio ($27.42/mo · Billed $329/yr · 22% off)'
+      : 'Upgrade to Studio ($35/mo · Cancel anytime)';
+  }
 }
 
 $('billingSwitch')?.addEventListener('click', () => {
@@ -824,6 +845,11 @@ $('billingSwitch')?.addEventListener('click', () => {
 });
 $('btMonthly')?.addEventListener('click', () => setBillingInterval('monthly'));
 $('btAnnual')?.addEventListener('click', () => setBillingInterval('annual'));
+$('bmBillingSwitch')?.addEventListener('click', () => {
+  setBillingInterval(state.billingInterval === 'annual' ? 'monthly' : 'annual');
+});
+$('bmBtMonthly')?.addEventListener('click', () => setBillingInterval('monthly'));
+$('bmBtAnnual')?.addEventListener('click', () => setBillingInterval('annual'));
 
 async function startSubscriptionCheckout({ plan, interval, scanId = '', buttonEl = null } = {}) {
   // If Clerk is ready and user is signed out, prompt clean sign-in first so subscription auto-links to their account!
