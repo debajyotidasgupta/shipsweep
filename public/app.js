@@ -1615,8 +1615,11 @@ function renderResults(scanId, report, { scroll = false, unlocked = true, tier =
   renderDiffsViewer();
   renderSizes();
 
+  const savingsClause = ab.tokenSavingsPct >= 15
+    ? ` (${ab.tokenSavingsPct}% fewer tokens than full-repo scanning)`
+    : '';
   $('aiBudgetSummary').textContent =
-    `${ab.targetsCount} high-priority risk target${ab.targetsCount === 1 ? '' : 's'} queued for Detailed AI Review (${ab.tokenSavingsPct}% fewer tokens than full-repo scanning).`;
+    `${ab.targetsCount} high-priority risk target${ab.targetsCount === 1 ? '' : 's'} queued for Detailed AI Review${savingsClause}.`;
   const upsellCard = $('aiUpsellCard');
   if (upsellCard) upsellCard.hidden = unlocked && !state.isSample;
   const aiStruct = $('aiStructuredOutput');

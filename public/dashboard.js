@@ -1022,7 +1022,11 @@ function renderResults(scanId, report, { scroll = false, unlocked = true, tier =
   $('tokenSavingsPill').textContent = `Detailed AI Review: ${ab.targetsCount} risk target${ab.targetsCount === 1 ? '' : 's'} ready`;
   $('tabCountFindings').textContent = report.findings.length;
   $('tabCountDiffs').textContent = report.diffsLocked ? 'Locked' : report.diffs.length;
-  $('aiBudgetSummary').textContent = `${ab.targetsCount} high-priority risk target${ab.targetsCount === 1 ? '' : 's'} queued for Detailed AI Review (${ab.tokenSavingsPct}% fewer tokens than full-repo scanning).`;
+  const savingsClause = ab.tokenSavingsPct >= 15
+    ? ` (${ab.tokenSavingsPct}% fewer tokens than full-repo scanning)`
+    : '';
+  $('aiBudgetSummary').textContent =
+    `${ab.targetsCount} high-priority risk target${ab.targetsCount === 1 ? '' : 's'} queued for Detailed AI Review${savingsClause}.`;
   const upsellCard = $('aiUpsellCard');
   if (upsellCard) upsellCard.hidden = unlocked && !state.isSample;
   $('aiStructuredOutput').hidden = true;
