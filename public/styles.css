@@ -2139,3 +2139,97 @@ button:disabled { opacity: 0.38; cursor: not-allowed; }
   align-items: center;
   gap: 14px;
 }
+
+
+/* ── Free-Tier Redacted Blur Paywall & Detailed AI Review Upsell ─────────── */
+.sv-blur-wrap {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line-dark);
+}
+.sv-blur-content {
+  filter: blur(5.5px);
+  user-select: none;
+  pointer-events: none;
+  opacity: 0.72;
+}
+.sv-blur-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(11, 13, 33, 0.42);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  text-align: center;
+  z-index: 2;
+}
+.sv-blur-overlay strong {
+  color: var(--w);
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.sv-blur-overlay p {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 12.5px;
+  max-width: 340px;
+}
+
+.ai-upsell-card {
+  border: 1px solid var(--indigo-950);
+  background: var(--indigo-950);
+  color: var(--w);
+  padding: 22px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.ai-upsell-copy {
+  max-width: 560px;
+}
+.ai-upsell-kicker {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: #ff8f7e;
+  font-weight: 700;
+}
+.ai-upsell-card h4 {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  margin: 4px 0 6px;
+}
+.ai-upsell-card p {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.74);
+  line-height: 1.55;
+}
+.ai-upsell-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sv-diff-locked {
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  background: var(--indigo-950);
+  color: var(--w);
+  min-height: 300px;
+}
+.sv-diff-locked p {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
+  max-width: 380px;
+}

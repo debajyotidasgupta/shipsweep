@@ -115,7 +115,7 @@
           ['Temp Storage', c.storage, (x) => `disk=${x.diskWritable ? 'writable' : 'ram-only'} · active=${x.ramScans} · paid=${x.paidScans}`],
           ['Account Auth', c.auth, (x) => x.enabled ? 'Clerk authentication active' : 'Optional sign-in mode'],
           ['Polar Billing', c.polar, (x) => x.ok ? `${x.provider} (${x.environment || 'mode'}) · plans=${x.productsConfigured} · inAppCancel=${x.subscriptionsScopeReady} · webhook=${x.webhookConfigured} (${x.latencyMs}ms)` : x.error],
-          ['AI Stage', c.ai, (x) => x.ok ? `AI engine reachable (${x.latencyMs}ms)` : x.error],
+          ['Detailed AI Review', c.ai, (x) => x.ok ? `AI engine reachable (${x.latencyMs}ms)` : x.error],
           ['GitHub Intake', c.github, (x) => x.ok ? `quota=${x.remaining}/${x.limit} (${x.latencyMs}ms)` : x.error],
         ];
         document.getElementById('compGrid').innerHTML = rows.map(([name, obj, fmt]) => {

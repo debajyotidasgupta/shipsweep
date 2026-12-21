@@ -46,7 +46,7 @@
         <div class="db-auth-card">
           <span class="kicker"><i class="v-sq">■</i> WORKSPACE ACCESS</span>
           <h1>Sign in to your <span class="serif-it">Dashboard.</span></h1>
-          <p class="muted-lead">Upload repository ZIP archives, sweep public GitHub repos, track your monthly AI Stage quota, and manage your subscription in one place.</p>
+          <p class="muted-lead">Upload repository ZIP archives, sweep public GitHub repos, track your monthly Detailed AI Review quota, and manage your subscription in one place.</p>
           <div class="db-auth-actions">
             <button id="dbGateSignInBtn" class="btn-solid" type="button">Sign In to Continue →</button>
             <a href="/#studio" class="btn-line">Try Free Sample First</a>
@@ -70,7 +70,7 @@
               <button type="button" id="dbKpiPlanAction" class="db-kpi-link">Upgrade Plan →</button>
             </div>
             <div class="db-kpi">
-              <span class="db-kpi-label">AI STAGE AUDITS</span>
+              <span class="db-kpi-label">DETAILED AI REVIEWS</span>
               <strong id="dbKpiQuota">0 / 0 left</strong>
               <span class="db-kpi-sub" id="dbKpiQuotaSub">Included on Pro &amp; Studio</span>
             </div>
@@ -201,7 +201,7 @@
             <button class="tab active" data-tab="findings" type="button">Findings (<span id="tabCountFindings">0</span>)</button>
             <button class="tab" data-tab="diffs" type="button">Unified Diff (<span id="tabCountDiffs">0</span>)</button>
             <button class="tab" data-tab="sizes" type="button">Bundle Savings</button>
-            <button class="tab" data-tab="ai" type="button">AI Stage</button>
+            <button class="tab" data-tab="ai" type="button">Detailed AI Review</button>
           </div>
 
           <div class="tab-panel active" id="panel-findings">
@@ -264,22 +264,27 @@
             <div class="ai-wrap">
               <div class="ai-header">
                 <div>
-                  <div class="sizes-head">AI Stage Triage (Structured Review)</div>
+                  <div class="sizes-head">Detailed AI Review</div>
                   <p class="muted" id="aiBudgetSummary">...</p>
                 </div>
                 <div class="ai-header-actions">
-                  <button id="runIncludedAiBtn" class="btn-solid btn-sm" type="button">Run Included AI Audit</button>
-                  <button id="copyPromptBtn" class="btn-line btn-sm" type="button">Copy Prompt</button>
+                  <button id="runIncludedAiBtn" class="btn-solid btn-sm" type="button">Run Detailed AI Review</button>
+                </div>
+              </div>
+              <div id="aiUpsellCard" class="ai-upsell-card" hidden>
+                <div class="ai-upsell-copy">
+                  <span class="ai-upsell-kicker">UNLOCK DETAILED AI REVIEW</span>
+                  <h4>Turn flagged risks into verified fixes.</h4>
+                  <p>Upgrade to Pro or Studio to unblur every Critical and High vulnerability, download clean and minified ZIP exports, and get verdict cards with drop-in remediation code.</p>
+                </div>
+                <div class="ai-upsell-actions">
+                  <button type="button" class="btn-vermilion btn-sm" id="aiUpsellBtn">Unlock Detailed AI Review →</button>
                 </div>
               </div>
               <div id="aiStructuredOutput" class="ai-structured" hidden></div>
-              <details class="ai-prompt-details">
-                <summary>Inspect scoped prompt pack</summary>
-                <pre id="aiPromptPreview" class="code-box"></pre>
-              </details>
               <div class="byok-box">
                 <div class="sizes-head">Optional: Bring Your Own API Key</div>
-                <p class="muted">Forwarded directly for this single request and never logged or stored.</p>
+                <p class="muted">Runs securely on our engine for this single request and is never logged or stored.</p>
                 <div class="byok-row">
                   <input id="byokInput" type="password" placeholder="sk-... (optional)" class="text-input" />
                   <button id="runAiBtn" class="btn-line btn-sm" type="button">Run with BYO Key</button>
@@ -316,11 +321,11 @@
             </div>
             <span class="bm-status-pill" id="bmStatusPill">FREE</span>
           </div>
-          <p class="bm-plan-meta" id="bmPlanMeta">Upgrade to unlock unlimited clean &amp; minified ZIP exports and monthly AI Stage audits.</p>
+          <p class="bm-plan-meta" id="bmPlanMeta">Upgrade to unlock unlimited clean &amp; minified ZIP exports and monthly Detailed AI Reviews.</p>
 
           <div class="bm-quota-wrap" id="bmQuotaWrap" hidden>
             <div class="bm-quota-head">
-              <span>MONTHLY AI STAGE AUDITS</span>
+              <span>MONTHLY DETAILED AI REVIEWS</span>
               <strong id="bmQuotaNums">0 / 60 used</strong>
             </div>
             <div class="bm-quota-track"><div class="bm-quota-fill" id="bmQuotaFill" style="width:0%"></div></div>

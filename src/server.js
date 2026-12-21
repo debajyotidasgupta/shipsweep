@@ -79,6 +79,67 @@ function rateLimit(maxHits = 30, windowMs = 10 * 60 * 1000) {
   };
 }
 
+function maskFileHint(filePath) {
+  const s = String(filePath || '');
+  const dot = s.lastIndexOf('.');
+  const ext = dot > -1 ? s.slice(dot) : '';
+  return `••••/••••${ext}`;
+}
+
+/**
+ * Strip proprietary AI prompt packs from ALL public responses, and redact
+ * Critical/High vulnerability details & diffs on locked (free-tier) user scans.
+ */
+function sanitizeReportForClient(report, { unlocked = false, isSample = false } = {}) {
+  if (!report) return report;
+  const { aiBudget = {}, findings = [], diffs = [], ...rest } = report;
+  // NEVER send promptPack to the browser on any tier
+  const safeAiBudget = {
+    targetsCount: aiBudget.targetsCount ?? 0,
+    wholeRepoTokens: aiBudget.wholeRepoTokens ?? 0,
+    snippetTokens: aiBudget.snippetTokens ?? 0,
+    tokenSavingsPct: aiBudget.tokenSavingsPct ?? 0,
+    estimatedCostUsd: aiBudget.estimatedCostUsd ?? 0,
+  };
+
+  if (unlocked || isSample) {
+    return { ...rest, findings, diffs, aiBudget: safeAiBudget };
+  }
+
+  const safeFindings = findings.map((f) => {
+    if (f.severity !== 'critical' && f.severity !== 'high') return f;
+    return {
+      ruleId: 'redacted',
+      severity: f.severity,
+      category: f.category || 'security',
+      title: f.severity === 'critical'
+        ? 'Critical vulnerability detected (upgrade to reveal)'
+        : 'High-severity issue detected (upgrade to reveal)',
+      file: maskFileHint(f.file),
+      line: 0,
+      match: '',
+      snippet: '',
+      contextLines: [
+        { num: 1, text: 'const handler = async (req, res) => {', hot: false },
+        { num: 2, text: '  // redacted sensitive code path', hot: true },
+        { num: 3, text: '  return executeProtectedOperation(input);', hot: false },
+        { num: 4, text: '};', hot: false },
+      ],
+      remediation: 'Subscribe to Pro or Studio to reveal this vulnerability, affected file and line, and run Detailed AI Review for a drop-in fix.',
+      advice: 'Subscribe to Pro or Studio to reveal this vulnerability, affected file and line, and run Detailed AI Review for a drop-in fix.',
+      redacted: true,
+    };
+  });
+
+  return {
+    ...rest,
+    findings: safeFindings,
+    diffs: [],
+    diffsLocked: true,
+    aiBudget: safeAiBudget,
+  };
+}
+
 async function saveScanWithAccess(result, { isSample = false, user = null, creditToken = '', licenseKey = '' } = {}) {
   const tier = determineTier(result.report.meta.totalLoc);
   let unlocked = isSample || !isBillingEnabled();
@@ -451,7 +512,7 @@ app.post('/api/scan/sample', async (req, res) => {
     const opts = { ...parseOptions(req.body), projectName: 'vibe-saas-demo' };
     const result = await runPipeline(SAMPLE_REPO_FILES, opts);
     const { id, tier, unlocked } = await saveScanWithAccess(result, { isSample: true });
-    res.json({ scanId: id, tier, unlocked, isSample: true, billingEnabled: isBillingEnabled(), report: result.report });
+    res.json({ scanId: id, tier, unlocked, isSample: true, billingEnabled: isBillingEnabled(), report: sanitizeReportForClient(result.report, { unlocked: true, isSample: true }) });
   } catch (err) {
     res.status(500).json({ error: err.message || 'Sample scan failed.' });
   }
@@ -483,7 +544,7 @@ app.post('/api/scan/zip', rateLimit(30), upload.single('repo'), async (req, res)
       receiptToken: saved.receiptToken,
       isSample: false,
       billingEnabled: isBillingEnabled(),
-      report: result.report,
+      report: sanitizeReportForClient(result.report, { unlocked: saved.unlocked, isSample: false }),
     });
   } catch (err) {
     res.status(500).json({ error: err.message || 'Failed to process ZIP archive.' });
@@ -516,7 +577,7 @@ app.post('/api/scan/github', rateLimit(20), async (req, res) => {
       receiptToken: saved.receiptToken,
       isSample: false,
       billingEnabled: isBillingEnabled(),
-      report: result.report,
+      report: sanitizeReportForClient(result.report, { unlocked: saved.unlocked, isSample: false }),
     });
   } catch (err) {
     res.status(400).json({ error: err.message || 'Failed to fetch GitHub repository.' });
@@ -533,7 +594,7 @@ app.get('/api/scan/:id', (req, res) => {
     unlocked: entry.unlocked,
     isSample: entry.isSample,
     billingEnabled: isBillingEnabled(),
-    report: entry.report,
+    report: sanitizeReportForClient(entry.report, { unlocked: entry.unlocked, isSample: entry.isSample }),
     aiReview: entry.aiReview || null,
   });
 });
@@ -566,7 +627,7 @@ app.post('/api/scan/:id/unlock-with-account', rateLimit(30), async (req, res) =>
     scanId: unlockedEntry.id,
     tier: sub.tier,
     aiUsage: getLicenseAiUsage(`usr_${user.userId}`, sub.tier.monthlyAiQuota),
-    report: unlockedEntry.report,
+    report: sanitizeReportForClient(unlockedEntry.report, { unlocked: true, isSample: false }),
   });
 });
 
@@ -596,7 +657,7 @@ app.post('/api/scan/:id/unlock-with-license', rateLimit(30), async (req, res) =>
     scanId: unlockedEntry.id,
     tier: lic.tier,
     aiUsage: getLicenseAiUsage(lic.keyId, lic.tier.monthlyAiQuota),
-    report: unlockedEntry.report,
+    report: sanitizeReportForClient(unlockedEntry.report, { unlocked: true, isSample: false }),
   });
 });
 
@@ -645,7 +706,7 @@ app.post('/api/scan/:id/verify', async (req, res) => {
     return res.json({
       unlocked: true,
       scanId: entry.id,
-      report: entry.report,
+      report: sanitizeReportForClient(entry.report, { unlocked: true, isSample: entry.isSample }),
       tier: entry.tier,
       aiReview: entry.aiReview || null,
       receiptToken,
@@ -681,7 +742,7 @@ app.post('/api/scan/:id/verify', async (req, res) => {
     return res.json({
       unlocked: true,
       scanId: unlockedEntry.id,
-      report: unlockedEntry.report,
+      report: sanitizeReportForClient(unlockedEntry.report, { unlocked: true, isSample: false }),
       tier: unlockedEntry.tier,
       aiReview: unlockedEntry.aiReview || null,
       receiptToken,
@@ -736,7 +797,7 @@ app.get('/api/scan/:id/download/:artifact', (req, res) => {
   if (artifact === 'report') {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${safeName}-report.json"`);
-    return res.send(JSON.stringify(entry.report, null, 2));
+    return res.send(JSON.stringify(sanitizeReportForClient(entry.report, { unlocked: entry.unlocked, isSample: entry.isSample }), null, 2));
   }
   return res.status(400).json({ error: 'Unknown artifact type.' });
 });
@@ -755,7 +816,7 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
 
   if (!userKey) {
     if (!isServerAiEnabled()) {
-      return res.status(400).json({ error: 'Server AI stage not configured yet. Provide your own API key or copy the prompt pack free.' });
+      return res.status(400).json({ error: 'Detailed AI Review is not configured on this server yet. Provide your own API key below.' });
     }
 
     // 1. Check signed-in user subscription on the fly for non-sample scans
@@ -787,8 +848,8 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
     if (isBillingEnabled() && (entry.isSample || !entry.unlocked)) {
       return res.status(402).json({
         error: entry.isSample
-          ? 'Included AI audit runs on your uploaded ZIP or GitHub scan with an active Pro or Studio plan. You can also test below with your own API key.'
-          : `Sign in with an active ${entry.tier.name} plan to run the included AI audit, or bring your own key below.`,
+          ? 'Detailed AI Review runs on your uploaded ZIP or GitHub scan with an active Pro or Studio plan.'
+          : `Subscribe to ${entry.tier.name} to unlock Detailed AI Review (with verified verdicts and drop-in fixes), or bring your own key below.`,
         tier: entry.tier,
       });
     }
@@ -808,7 +869,7 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
     const quota = consumeLicenseAiUsage(quotaOwnerId, quotaTier.monthlyAiQuota);
     if (!quota.allowed) {
       return res.status(429).json({
-        error: `Monthly AI Stage quota reached (${quota.used}/${quota.limit} audits this month). Resets on the 1st of next month, or use your own API key below.`,
+        error: `Monthly Detailed AI Review quota reached (${quota.used}/${quota.limit} audits this month). Resets on the 1st of next month, or use your own API key below.`,
         aiUsage: quota,
       });
     }

@@ -411,7 +411,7 @@ function renderBillingModalContent() {
       if (cancelBtn) cancelBtn.hidden = true;
       if (resumeBtn) resumeBtn.hidden = true;
     } else {
-      planMeta.textContent = 'Subscribe to automatically unlock unlimited clean & minified exports and monthly AI Stage audits across devices.';
+      planMeta.textContent = 'Subscribe to automatically unlock unlimited clean & minified exports and monthly Detailed AI Reviews across devices.';
       if (activeActions) activeActions.hidden = true;
     }
     if (quotaWrap) quotaWrap.hidden = true;
@@ -734,7 +734,7 @@ async function validateAndApplyLicense(rawKey, { silent = false, unlockCurrentSc
       if (uRes.ok && uData.unlocked) {
         updateExportGate(true, uData.tier || state.tier);
         saveLastScanSession(state.scanId, { unlocked: true, isSample: false });
-        if (!silent) setStatus(`${data.tier.name} license active! Full artifacts and AI Stage unlocked.`);
+        if (!silent) setStatus(`${data.tier.name} license active! Full artifacts and Detailed AI Review unlocked.`);
         return true;
       }
       if (!silent && uData.error) {
@@ -1064,17 +1064,17 @@ if (cliCopyBtn) {
   });
 }
 
-$('copyPromptBtn').addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText($('aiPromptPreview').textContent);
-    $('copyPromptBtn').textContent = 'Copied ✓';
-    setTimeout(() => ($('copyPromptBtn').textContent = 'Copy Prompt'), 1600);
-  } catch {
-    $('copyPromptBtn').textContent = 'Select & Copy';
-  }
+$('aiUpsellBtn')?.addEventListener('click', () => {
+  const planId = state.tier?.id === 'studio' || state.tier?.id === 'agency' ? 'studio' : 'pro';
+  startSubscriptionCheckout({
+    plan: planId,
+    interval: state.billingInterval,
+    scanId: state.scanId && !state.isSample ? state.scanId : '',
+    buttonEl: $('aiUpsellBtn'),
+  });
 });
 
-// Structured AI Stage Review Renderer (server-included OR BYO key)
+// Structured Detailed AI Review Renderer (server-included OR BYO key)
 function renderAiResult(data) {
   const box = $('aiStructuredOutput');
   const rawOut = $('aiReviewOutput');
@@ -1125,7 +1125,7 @@ function renderAiResult(data) {
     box.innerHTML = `
       <div class="ai-summary-banner">
         <div>
-          <strong>AI Stage Verdict</strong>
+          <strong>Detailed AI Review</strong>
           <p>${escapeHtml(summary || '')}</p>
         </div>
         ${usageText ? `<span class="token-pill">${escapeHtml(usageText)}${data.cached ? ' · cached' : ''}</span>` : ''}
@@ -1161,7 +1161,7 @@ async function executeAiReview(apiKey = '') {
   const rawOut = $('aiReviewOutput');
   box.hidden = false;
   rawOut.hidden = true;
-  box.innerHTML = `<div class="finding-empty">Running AI Stage triage on scoped risk slices…</div>`;
+  box.innerHTML = `<div class="finding-empty">Running Detailed AI Review…</div>`;
   try {
     const headers = apiKey
       ? { 'Content-Type': 'application/json' }
@@ -1274,28 +1274,71 @@ function renderActiveInspector(items) {
   // Trigger crisp enter animation on inspector pane
   stage.classList.remove('sv-animate');
   void stage.offsetWidth;
-  stage.innerHTML = `
-    <div class="sv-insp-head">
-      <div class="sv-insp-badges">
-        <span class="sev sev-${f.severity}">${f.severity}</span>
-        <span class="sv-cat">${escapeHtml(f.category)}</span>
-        ${f.autoFixable ? '<span class="badge-subtle">Auto-fixed in clean ZIP</span>' : ''}
+  if (f.redacted) {
+    const planLabel = state.tier?.id === 'studio' ? 'Studio' : 'Pro';
+    stage.innerHTML = `
+      <div class="sv-insp-head">
+        <div class="sv-insp-badges">
+          <span class="sev sev-${f.severity}">${f.severity}</span>
+          <span class="sv-cat">${escapeHtml(f.category)}</span>
+        </div>
+        <span class="sv-insp-loc">Locked on Free Tier</span>
       </div>
-      <span class="sv-insp-loc">${escapeHtml(f.file)}:${f.line}</span>
-    </div>
-    <h4 class="sv-insp-title">${escapeHtml(f.title.replace(/`/g, ''))}</h4>
-    <div class="sv-code-frame">
-      <div class="sv-code-head">
-        <span>${escapeHtml(f.file)}</span>
-        <span>LINE ${f.line} FLAGGED</span>
+      <div class="sv-blur-wrap">
+        <div class="sv-blur-content">
+          <h4 class="sv-insp-title">${escapeHtml(f.title)}</h4>
+          <div class="sv-code-frame">
+            <div class="sv-code-head">
+              <span>${escapeHtml(f.file)}</span>
+              <span>LINE •• FLAGGED</span>
+            </div>
+            <div class="sv-code-body">
+              <div class="sv-code-line"><span class="sv-ln">1</span><span class="sv-lc">const handler = async (req, res) =&gt; {</span></div>
+              <div class="sv-code-line sv-line-hot"><span class="sv-ln">2</span><span class="sv-lc">  // sensitive vulnerability details hidden</span></div>
+              <div class="sv-code-line"><span class="sv-ln">3</span><span class="sv-lc">  return executeProtectedOperation(input);</span></div>
+              <div class="sv-code-line"><span class="sv-ln">4</span><span class="sv-lc">};</span></div>
+            </div>
+          </div>
+          <div class="sv-advice">
+            <span class="sv-advice-tag">REMEDIATION</span>
+            <p>Upgrade to reveal the exact line, vulnerability details, and remediation guidance.</p>
+          </div>
+        </div>
+        <div class="sv-blur-overlay">
+          <strong>${f.severity.toUpperCase()} vulnerability hidden on Free Tier</strong>
+          <p>Subscribe to ${planLabel} to reveal exact file paths, vulnerable code lines, clean ZIP downloads, and Detailed AI Review.</p>
+          <button type="button" class="btn-vermilion btn-sm sv-unlock-inline">Unlock Critical &amp; High Findings →</button>
+        </div>
       </div>
-      <div class="sv-code-body">${buildCodeLinesHtml(f)}</div>
-    </div>
-    <div class="sv-advice">
-      <span class="sv-advice-tag">REMEDIATION</span>
-      <p>${escapeHtml(f.advice)}</p>
-    </div>
-  `;
+    `;
+    stage.querySelector('.sv-unlock-inline')?.addEventListener('click', (e) => {
+      const planId = state.tier?.id === 'studio' || state.tier?.id === 'agency' ? 'studio' : 'pro';
+      startSubscriptionCheckout({ plan: planId, interval: state.billingInterval, scanId: state.scanId, buttonEl: e.currentTarget });
+    });
+  } else {
+    stage.innerHTML = `
+      <div class="sv-insp-head">
+        <div class="sv-insp-badges">
+          <span class="sev sev-${f.severity}">${f.severity}</span>
+          <span class="sv-cat">${escapeHtml(f.category)}</span>
+          ${f.autoFixable ? '<span class="badge-subtle">Auto-fixed in clean ZIP</span>' : ''}
+        </div>
+        <span class="sv-insp-loc">${escapeHtml(f.file)}:${f.line}</span>
+      </div>
+      <h4 class="sv-insp-title">${escapeHtml(f.title.replace(/`/g, ''))}</h4>
+      <div class="sv-code-frame">
+        <div class="sv-code-head">
+          <span>${escapeHtml(f.file)}</span>
+          <span>LINE ${f.line} FLAGGED</span>
+        </div>
+        <div class="sv-code-body">${buildCodeLinesHtml(f)}</div>
+      </div>
+      <div class="sv-advice">
+        <span class="sv-advice-tag">REMEDIATION</span>
+        <p>${escapeHtml(f.advice || f.remediation || '')}</p>
+      </div>
+    `;
+  }
   stage.classList.add('sv-animate');
 
   // Reset animated tour bar
@@ -1405,6 +1448,20 @@ $('findingsViewer')?.addEventListener('mouseleave', () => {
 function renderActiveDiff() {
   const container = $('diffsList');
   const crumb = $('diffCrumb');
+  if (state.report.diffsLocked) {
+    if (crumb) crumb.textContent = 'shipsweep.patch (Locked)';
+    container.innerHTML = `
+      <div class="sv-diff-locked">
+        <strong>Unified Diff &amp; Clean Exports Locked</strong>
+        <p>Subscribe to Pro or Studio to view line-by-line diffs and download clean-source.zip, minified.zip, and shipsweep.patch.</p>
+        <button type="button" class="btn-vermilion btn-sm sv-diff-unlock-btn">Unlock Clean Exports →</button>
+      </div>`;
+    container.querySelector('.sv-diff-unlock-btn')?.addEventListener('click', (e) => {
+      const planId = state.tier?.id === 'studio' || state.tier?.id === 'agency' ? 'studio' : 'pro';
+      startSubscriptionCheckout({ plan: planId, interval: state.billingInterval, scanId: state.scanId, buttonEl: e.currentTarget });
+    });
+    return;
+  }
   const diffs = state.report.diffs;
   if (!diffs.length) {
     container.innerHTML = `<div class="finding-empty">No modifications needed.</div>`;
@@ -1550,17 +1607,18 @@ function renderResults(scanId, report, { scroll = false, unlocked = true, tier =
   $('dlReport').href = `/api/scan/${scanId}/download/report`;
 
   const ab = report.aiBudget;
-  $('tokenSavingsPill').textContent = `AI prompt: ${ab.snippetTokens.toLocaleString()} vs ${ab.wholeRepoTokens.toLocaleString()} tokens (${ab.tokenSavingsPct}% saved)`;
+  $('tokenSavingsPill').textContent = `Detailed AI Review: ${ab.targetsCount} risk target${ab.targetsCount === 1 ? '' : 's'} ready`;
   $('tabCountFindings').textContent = report.findings.length;
-  $('tabCountDiffs').textContent = report.diffs.length;
+  $('tabCountDiffs').textContent = report.diffsLocked ? 'Locked' : report.diffs.length;
 
   renderFindingsViewer();
   renderDiffsViewer();
   renderSizes();
 
   $('aiBudgetSummary').textContent =
-    `${ab.targetsCount} scoped risk slices · ~${ab.snippetTokens.toLocaleString()} tokens vs ~${ab.wholeRepoTokens.toLocaleString()} whole-repo (~$${ab.estimatedCostUsd} est.).`;
-  $('aiPromptPreview').innerHTML = highlightCode(ab.promptPack);
+    `${ab.targetsCount} high-priority risk target${ab.targetsCount === 1 ? '' : 's'} queued for Detailed AI Review (${ab.tokenSavingsPct}% fewer tokens than full-repo scanning).`;
+  const upsellCard = $('aiUpsellCard');
+  if (upsellCard) upsellCard.hidden = unlocked && !state.isSample;
   const aiStruct = $('aiStructuredOutput');
   if (aiStruct) { aiStruct.hidden = true; aiStruct.innerHTML = ''; }
   $('aiReviewOutput').hidden = true;
@@ -1640,7 +1698,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
     if (data && data.unlocked && data.report) {
       saveLastScanSession(data.scanId, { unlocked: true, isSample: false, receiptToken: data.receiptToken });
-      setStatus('Subscription verified! Full artifacts & AI Stage unlocked. Manage or cancel anytime under Billing.');
+      setStatus('Subscription verified! Full artifacts & Detailed AI Review unlocked. Manage or cancel anytime under Billing.');
       renderResults(data.scanId, data.report, { scroll: true, unlocked: true, tier: data.tier, isSample: false });
       if (data.aiReview) renderAiResult(data.aiReview);
       window.history.replaceState({}, '', '/#studio');

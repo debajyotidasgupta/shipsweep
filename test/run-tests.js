@@ -215,12 +215,21 @@ await test('E2E subscription handover & license keys: ZIP -> 402 -> webhook -> d
     const scanData = await scanRes.json();
     assert.equal(scanData.unlocked, false, 'Uploaded scan must start locked when Polar billing is active');
     assert.equal(scanData.tier.id, 'pro');
+    assert.equal(scanData.report.aiBudget.promptPack, undefined, 'AI promptPack must never be exposed publicly');
+    assert.equal(scanData.report.diffsLocked, true, 'Unified diffs must be locked on free tier');
+    assert.equal(scanData.report.diffs.length, 0, 'Diff contents must be empty on free tier');
+    const lockedCrit = scanData.report.findings.find((f) => f.severity === 'critical');
+    assert.ok(lockedCrit && lockedCrit.redacted === true, 'Critical findings must be redacted on free tier');
+    assert.equal(lockedCrit.snippet, '', 'Redacted critical finding must not leak source snippet');
 
-    // 2. Downloads are gated (402), while report.json is free (200)
+    // 2. Downloads are gated (402), while report.json is free (200) and redacted
     const lockedDl = await fetch(`${base}/api/scan/${scanData.scanId}/download/clean-zip`);
     assert.equal(lockedDl.status, 402);
     const freeReport = await fetch(`${base}/api/scan/${scanData.scanId}/download/report`);
     assert.equal(freeReport.status, 200);
+    const freeReportJson = await freeReport.json();
+    assert.equal(freeReportJson.aiBudget.promptPack, undefined, 'report.json must never expose promptPack');
+    assert.equal(freeReportJson.findings.find((f) => f.severity === 'critical').redacted, true, 'report.json redacts critical findings when locked');
 
     // 3. Fire a real Standard-Webhooks signed Polar subscription.active event
     const payload = JSON.stringify({
