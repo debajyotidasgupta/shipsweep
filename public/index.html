@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261222d" />
+  <link rel="stylesheet" href="/styles.css?v=20261222e" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -535,6 +535,15 @@
               </div>
             </div>
 
+            <div id="verifyStrip" class="verify-strip" hidden>
+              <div class="vs-badges" id="verifyBadges"></div>
+              <div class="vs-local-cmd" id="verifyLocalCmdWrap" hidden>
+                <span>LOCAL VERIFY</span>
+                <code id="verifyLocalCmd">git apply --check shipsweep.patch</code>
+                <button type="button" class="cli-btn" id="verifyCopyBtn">Copy</button>
+              </div>
+            </div>
+
             <div class="tabs">
               <button class="tab active" data-tab="findings" type="button">Findings (<span id="tabCountFindings">0</span>)</button>
               <button class="tab" data-tab="diffs" type="button">Unified Diff (<span id="tabCountDiffs">0</span>)</button>
@@ -725,7 +734,11 @@
         </div>
 
         <div class="vs-foot">
-          <a href="/compare" class="scramble-link" data-scramble>See full comparison vs. GitHub Secret Scanning &amp; code scanners →</a>
+          <div class="vs-foot-links">
+            <a href="/benchmarks" class="scramble-link" data-scramble>Reproducible Benchmarks →</a>
+            <a href="/security" class="scramble-link" data-scramble>Security Threat Model →</a>
+            <a href="/compare" class="scramble-link" data-scramble>Full Tool Comparison →</a>
+          </div>
           <a href="#studio" class="btn-vermilion btn-sm">Run Free Triage on Your Repo →</a>
         </div>
       </div>
@@ -866,7 +879,7 @@
         <div class="faq-left">
           <span class="kicker"><i class="v-sq">■</i> 06 / SECURITY &amp; FAQ</span>
           <h2>Questions,<br /><span class="serif-it">answered.</span></h2>
-          <p class="muted-lead">Built for engineers who refuse black-box tools touching their source code.</p>
+          <p class="muted-lead">Built for engineers who refuse black-box tools touching their source code. Inspect our <a href="/security">Security Threat Model</a> and <a href="/benchmarks">Benchmarks</a>.</p>
           <a href="#studio" class="scramble-link" data-scramble>Open live studio →</a>
         </div>
 
@@ -942,6 +955,8 @@
           <a href="#architecture">Architecture</a>
           <a href="#studio">Studio</a>
           <a href="#pricing">Pricing</a>
+          <a href="/benchmarks">Benchmarks</a>
+          <a href="/security">Threat Model</a>
           <a href="/compare">Compare</a>
           <a href="/checklist">Checklist</a>
           <a href="/affiliates">Affiliates</a>
@@ -1049,8 +1064,8 @@
     </div>
   </div>
 
-  <script src="/canvas.js?v=20261222c" defer></script>
-  <script src="/app.js?v=20261222c" defer></script>
-  <script src="/motion.js?v=20261222c" defer></script>
+  <script src="/canvas.js?v=20261222e" defer></script>
+  <script src="/app.js?v=20261222e" defer></script>
+  <script src="/motion.js?v=20261222e" defer></script>
 </body>
 </html>

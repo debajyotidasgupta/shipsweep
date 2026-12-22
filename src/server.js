@@ -77,7 +77,7 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://api.polar.sh https://sandbox-api.polar.sh; frame-src 'self' https://clerk.shipsweep.reveolabs.com https://challenges.cloudflare.com; worker-src 'self' blob:;"
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://api.polar.sh https://sandbox-api.polar.sh; frame-src 'self' https://clerk.shipsweep.reveolabs.com https://challenges.cloudflare.com; worker-src 'self' blob:;"
   );
   if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -464,7 +464,16 @@ app.get('/dashboard', sendCompressedPublicFile('dashboard.html'));
 app.get('/affiliates', sendCompressedPublicFile('affiliates.html'));
 app.get('/compare', sendCompressedPublicFile('compare.html'));
 app.get('/checklist', sendCompressedPublicFile('checklist.html'));
+app.get('/benchmarks', sendCompressedPublicFile('benchmarks.html'));
+app.get('/security', sendCompressedPublicFile('security.html'));
 app.get('/status', sendCompressedPublicFile('status.html'));
+app.get('/api/benchmarks', (_req, res) => {
+  const benchPath = path.join(__dirname, '..', 'benchmarks', 'results.json');
+  if (!fs.existsSync(benchPath)) return res.status(404).json({ error: 'Benchmark artifact not found.' });
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  return res.send(fs.readFileSync(benchPath, 'utf8'));
+});
 app.get('/terms', sendCompressedPublicFile('terms.html'));
 app.get('/privacy', sendCompressedPublicFile('privacy.html'));
 app.get('/refunds', sendCompressedPublicFile('refunds.html'));

@@ -614,4 +614,51 @@ await test('Adversarial engine hardening: regex/JSX/CSS preservation, vibe-code 
   assert.equal(verifyStandardWebhookSignature(whBody, { 'webhook-id': 'msg_nan', 'webhook-timestamp': 'not-a-number', 'webhook-signature': `v1,${validSig}` }, polarSecret), false);
 });
 
+await test('Multi-layer build & patch verification gate: syntax, symbols, patch dry-run, secret leak & local verify script', async () => {
+  const {
+    verifyFileSyntax,
+    verifyExportsPreserved,
+    verifyPatchApplies,
+    verifyNoRawSecretLeak,
+  } = await import('../src/buildVerifier.js');
+
+  // Syntax check catches invalid JS and invalid JSON
+  const badJs = await verifyFileSyntax('export function broken( { return 1; }', '.js', 'src/broken.js');
+  assert.equal(badJs.ok, false, 'Broken JS syntax must be rejected');
+  const badJson = await verifyFileSyntax('{ "bad": }', '.json', 'config.json');
+  assert.equal(badJson.ok, false, 'Broken JSON must be rejected');
+
+  // Symbol preservation catches dropped public exports
+  const symFail = verifyExportsPreserved(
+    'export function keepMe() { return 1; }\nexport const VERSION = "1";',
+    'export const VERSION = "1";',
+    '.js'
+  );
+  assert.equal(symFail.ok, false, 'Missing export must fail symbol preservation check');
+  assert.deepEqual(symFail.missing, ['keepMe']);
+
+  // Patch dry-run apply check verifies exact roundtrip
+  const orig = 'export const x = 1;\n// strip me\nexport const y = 2;\n';
+  const clean = 'export const x = 1;\nexport const y = 2;\n';
+  const { createTwoFilesPatch } = await import('diff');
+  const patch = createTwoFilesPatch('a/src/a.js', 'b/src/a.js', orig, clean);
+  assert.equal(verifyPatchApplies(orig, clean, patch).ok, true, 'Valid unified patch must dry-run apply cleanly');
+
+  // Pipeline returns verification summary and packages shipsweep-verify.sh in clean-source.zip
+  const { extractFilesFromZip, runPipeline } = await import('../src/pipeline.js');
+  const z = new AdmZip();
+  z.addFile('package.json', Buffer.from(JSON.stringify({ name: 'v-app', scripts: { build: 'echo build', test: 'echo test' } })));
+  z.addFile('src/app.js', Buffer.from('// strip comment\nexport function greet() { return "hi"; }\n'));
+  const { report, artifacts } = await runPipeline(extractFilesFromZip(z.toBuffer()), { skipOsv: true });
+  assert.equal(report.verification.passed, true);
+  assert.ok(report.verification.syntaxPassed >= 1);
+  assert.ok(report.verification.symbolsPreserved >= 1);
+  assert.equal(report.verification.patchDryRunPassed, report.verification.patchDryRunTotal);
+  assert.equal(report.verification.rawSecretsLeaked, 0);
+  assert.ok(report.verification.localVerifyCommand.includes('npm run build && npm test'));
+  const outZip = new AdmZip(artifacts.cleanZipBuffer);
+  assert.ok(outZip.getEntries().some((e) => e.entryName === 'shipsweep-verify.sh'), 'clean-source.zip must bundle shipsweep-verify.sh');
+  assert.equal(verifyNoRawSecretLeak(report.findings, report.aiBudget.promptPack).ok, true);
+});
+
 console.log(`\nAll ${passed} tests passed.\n`);

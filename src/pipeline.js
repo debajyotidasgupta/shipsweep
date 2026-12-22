@@ -6,6 +6,13 @@ import { createTwoFilesPatch } from 'diff';
 import { cleanCStyleComments, cleanPythonComments } from './commentCleaner.js';
 import { ALL_RULES, SECRET_RULES, SECURITY_RULES, HYGIENE_RULES, SEVERITY_WEIGHTS, maskSecret, redactSecretsInText } from './rules.js';
 import { queryOsvDependencies } from './osvScanner.js';
+import {
+  verifyFileSyntax,
+  verifyExportsPreserved,
+  verifyPatchApplies,
+  verifyNoRawSecretLeak,
+  buildLocalVerifyPlan,
+} from './buildVerifier.js';
 
 const EXCLUDED_DIRS = new Set([
   'node_modules',
@@ -242,8 +249,9 @@ function runVibeLaunchGateChecks(file) {
       });
     }
 
-    // 5. Payment Webhook without cryptographic signature verification
-    const webhookMatch = content.match(/(?:\/webhook|webhook\/(?:stripe|polar|clerk|lemon))/i);
+    // 5. Payment / Auth Webhook without cryptographic signature verification
+    const webhookPathMatch = /(?:^|\/)webhooks?(?:\/|\.|$)/i.test(fp) && /(?:req\.body|req\.json|checkout\.session|subscription\.|event\.type)/i.test(content);
+    const webhookMatch = content.match(/(?:\/webhook|webhook\/(?:stripe|polar|clerk|lemon))/i) || (webhookPathMatch ? content.match(/(?:req\.body|req\.json|event\.type)/i) : null);
     const hasSigCheck = /\b(?:constructEvent|verifyWebhook|verifyStandardWebhookSignature|verifyStripeWebhookSignature|validateEvent|createHmac|timingSafeEqual|svix)\b/i.test(content);
     if (webhookMatch && !hasSigCheck) {
       const { line } = getLineCol(content, webhookMatch.index);
@@ -558,6 +566,12 @@ export async function runPipeline(rawFiles, options = {}) {
   let totalMinifiedBytes = 0;
   let minifiedFilesCount = 0;
   let syntaxVerifiedCount = 0;
+  let syntaxCheckedCount = 0;
+  let symbolsCheckedCount = 0;
+  let symbolsPreservedCount = 0;
+  let patchDryRunPassed = 0;
+  let patchDryRunTotal = 0;
+  const revertedFiles = [];
   let quarantinedEnvCount = 0;
   let autoSecurityFixes = 0;
   const hasEnvExample = sourceFiles.some((sf) => path.basename(sf.path).toLowerCase() === '.env.example');
@@ -634,18 +648,39 @@ export async function runPipeline(rawFiles, options = {}) {
       cleaned = `${cleaned.trimEnd()}\n\n# Added by ShipSweep\n${missingGitignore.join('\n')}\n`;
     }
 
-    // AST Syntax-Verification Gate via esbuild: guarantee 0 syntax regressions in clean-source.zip
+    // Multi-Layer Build & Patch Safety Gate:
+    // 1) Per-file syntax parsing (JS/TS/JSX/TSX/CSS/JSON/Python)
+    // 2) Public export & symbol preservation check
+    // Automatically rolls back any file that fails either check.
     const loader = ESBUILD_LOADERS[f.ext];
-    if (loader && cleaned !== f.content) {
-      try {
-        await esbuild.transform(cleaned, { loader, jsx: 'automatic', target: 'es2020' });
+    const isVerifiableExt = Boolean(loader || f.ext === '.json' || f.ext === '.py');
+    if (isVerifiableExt) {
+      syntaxCheckedCount++;
+      if (cleaned !== f.content) {
+        const synCheck = await verifyFileSyntax(cleaned, f.ext, f.path);
+        const symCheck = verifyExportsPreserved(f.content, cleaned, f.ext);
+        if (symCheck.total > 0) symbolsCheckedCount += symCheck.total;
+
+        if (!synCheck.ok) {
+          cleaned = f.content;
+          revertedFiles.push({ file: f.path, reason: 'syntax-error', detail: synCheck.error });
+          if (symCheck.total > 0) symbolsPreservedCount += symCheck.total;
+        } else if (!symCheck.ok) {
+          cleaned = f.content;
+          revertedFiles.push({ file: f.path, reason: 'symbol-mismatch', detail: `Missing: ${symCheck.missing.join(', ')}` });
+          if (symCheck.total > 0) symbolsPreservedCount += symCheck.total;
+        } else {
+          syntaxVerifiedCount++;
+          if (symCheck.total > 0) symbolsPreservedCount += symCheck.total;
+        }
+      } else {
         syntaxVerifiedCount++;
-      } catch {
-        // Revert transform on this file if esbuild detects any syntax issue
-        cleaned = f.content;
+        const symCheck = verifyExportsPreserved(f.content, cleaned, f.ext);
+        if (symCheck.total > 0) {
+          symbolsCheckedCount += symCheck.total;
+          symbolsPreservedCount += symCheck.total;
+        }
       }
-    } else if (loader) {
-      syntaxVerifiedCount++;
     }
 
     const cleanBytes = Buffer.byteLength(cleaned, 'utf8');
@@ -653,7 +688,16 @@ export async function runPipeline(rawFiles, options = {}) {
 
     if (cleaned !== f.content) {
       const patch = createTwoFilesPatch(`a/${f.path}`, `b/${f.path}`, f.content, cleaned);
-      diffs.push({ file: f.path, patch, beforeBytes: f.bytes, afterBytes: cleanBytes });
+      patchDryRunTotal++;
+      const dryRun = verifyPatchApplies(f.content, cleaned, patch);
+      if (dryRun.ok) {
+        patchDryRunPassed++;
+        diffs.push({ file: f.path, patch, beforeBytes: f.bytes, afterBytes: cleanBytes });
+      } else {
+        // Never ship a diff that does not apply cleanly back to source
+        cleaned = f.content;
+        revertedFiles.push({ file: f.path, reason: 'patch-apply-failed', detail: dryRun.error });
+      }
     }
 
     cleanZip.addFile(f.path, Buffer.from(cleaned, 'utf8'));
@@ -783,6 +827,27 @@ export async function runPipeline(rawFiles, options = {}) {
 
   const scannedAtIso = new Date().toISOString();
   const estimatedAiCostUsd = Number(((snippetTokens / 1_000_000) * 0.1 + (1500 / 1_000_000) * 0.5).toFixed(4));
+  const secretLeakAudit = verifyNoRawSecretLeak(findings, aiPrompt);
+  const localVerify = buildLocalVerifyPlan(sourceFiles, stacks);
+
+  // Include safe local build & test verification helper inside clean-source.zip
+  cleanZip.addFile('shipsweep-verify.sh', Buffer.from(localVerify.script, 'utf8'));
+
+  const verification = {
+    passed: revertedFiles.length === 0 && patchDryRunPassed === patchDryRunTotal && secretLeakAudit.ok,
+    syntaxChecked: syntaxCheckedCount,
+    syntaxPassed: syntaxVerifiedCount,
+    symbolsChecked: symbolsCheckedCount,
+    symbolsPreserved: symbolsPreservedCount,
+    patchDryRunTotal,
+    patchDryRunPassed,
+    revertedCount: revertedFiles.length,
+    revertedFiles: revertedFiles.slice(0, 10),
+    rawSecretsLeaked: secretLeakAudit.leakedCount,
+    minifiedFilesVerified: minifiedFilesCount,
+    localVerifyCommand: localVerify.command,
+    detectedTestSuite: localVerify.detectedSuite,
+  };
 
   const report = {
     meta: {
@@ -798,6 +863,7 @@ export async function runPipeline(rawFiles, options = {}) {
       excludedStats,
       options: opts,
     },
+    verification,
     score,
     grade:
       score >= 90 ? 'Ship Ready' : score >= 75 ? 'Almost Ready' : score >= 50 ? 'Needs Cleanup' : 'Do Not Ship Yet',
@@ -826,7 +892,10 @@ export async function runPipeline(rawFiles, options = {}) {
     findings: findings.slice(0, 150),
     totalFindingsDetected: findings.length,
     truncatedFindings: findings.length > 150,
-    diffs: diffs.slice(0, 25),
+    diffs: diffs.slice(0, 25).map((d) => ({
+      ...d,
+      patch: redactSecretsInText(d.patch),
+    })),
     truncatedDiffs: diffs.length > 25,
     totalFilesChanged: diffs.length,
   };

@@ -1181,6 +1181,44 @@ function renderResults(scanId, report, { scroll = false, unlocked = true, tier =
 
   const ab = report.aiBudget;
   $('tokenSavingsPill').textContent = `Detailed AI Review: ${ab.targetsCount} risk target${ab.targetsCount === 1 ? '' : 's'} ready`;
+
+  // Surface multi-layer build & patch safety verification gate
+  const vStrip = $('verifyStrip');
+  const vBadges = $('verifyBadges');
+  const vCmdWrap = $('verifyLocalCmdWrap');
+  const vCmd = $('verifyLocalCmd');
+  if (vStrip && vBadges && report.verification) {
+    const v = report.verification;
+    const items = [];
+    if (v.syntaxChecked > 0) {
+      items.push(`<span class="vs-badge-ok">✓ Syntax: ${v.syntaxPassed}/${v.syntaxChecked} files</span>`);
+    }
+    if (v.symbolsChecked > 0) {
+      items.push(`<span class="vs-badge-ok">✓ Exports: ${v.symbolsPreserved}/${v.symbolsChecked} intact</span>`);
+    }
+    if (v.patchDryRunTotal > 0) {
+      items.push(`<span class="vs-badge-ok">✓ Patch apply: ${v.patchDryRunPassed}/${v.patchDryRunTotal} verified</span>`);
+    }
+    items.push(
+      v.rawSecretsLeaked === 0
+        ? '<span class="vs-badge-ok">✓ 0 raw secrets in report</span>'
+        : `<span class="vs-badge-warn">! ${v.rawSecretsLeaked} secret warning</span>`
+    );
+    if (v.revertedCount > 0) {
+      items.push(`<span class="vs-badge-warn">${v.revertedCount} auto-reverted for safety</span>`);
+    }
+    vBadges.innerHTML = items.join('');
+    if (vCmdWrap && vCmd && v.localVerifyCommand) {
+      vCmd.textContent = v.localVerifyCommand;
+      vCmdWrap.hidden = false;
+    } else if (vCmdWrap) {
+      vCmdWrap.hidden = true;
+    }
+    vStrip.hidden = false;
+  } else if (vStrip) {
+    vStrip.hidden = true;
+  }
+
   $('tabCountFindings').textContent = report.findings.length;
   $('tabCountDiffs').textContent = report.diffsLocked ? 'Locked' : report.diffs.length;
   const savingsClause = ab.tokenSavingsPct >= 15
@@ -1391,4 +1429,14 @@ async function initClerk() {
 window.addEventListener('DOMContentLoaded', () => {
   setBillingInterval('annual');
   initClerk();
+});
+
+$('verifyCopyBtn')?.addEventListener('click', async () => {
+  const txt = $('verifyLocalCmd')?.textContent || '';
+  if (!txt) return;
+  try {
+    await navigator.clipboard.writeText(txt);
+    $('verifyCopyBtn').textContent = 'Copied';
+    setTimeout(() => { if ($('verifyCopyBtn')) $('verifyCopyBtn').textContent = 'Copy'; }, 1400);
+  } catch { /* ignore */ }
 });

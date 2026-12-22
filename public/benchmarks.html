@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reproducible Benchmarks &amp; Patch Safety Metrics | ShipSweep by Reveo Labs</title>
+  <link rel="canonical" href="https://shipsweep.reveolabs.com/benchmarks" />
+  <meta name="description" content="Reproducible real-world benchmarks for ShipSweep: vulnerability recall, zero false positives on hardened code, 0/N secret leakage, 100% syntax and export preservation, and 99.8% AI payload reduction on 10k+ LOC repos." />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <meta name="theme-color" content="#0b0d21" />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://shipsweep.reveolabs.com/benchmarks" />
+  <meta property="og:site_name" content="ShipSweep by Reveo Labs" />
+  <meta property="og:title" content="ShipSweep Reproducible Benchmarks | Recall, Precision &amp; Patch Safety" />
+  <meta property="og:description" content="Measured real-world engineering benchmarks: recall, false-positive rate, post-patch runtime tests, zero secret leakage, and AI token payload reduction." />
+  <meta property="og:image" content="https://shipsweep.reveolabs.com/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ShipSweep Reproducible Benchmarks" />
+  <meta name="twitter:description" content="Real measured benchmarks for pre-launch security recall, build-safe patching, zero secret leaks, and AI token reduction." />
+  <meta name="twitter:image" content="https://shipsweep.reveolabs.com/og-image.png" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=20261222e" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "ShipSweep", "item": "https://shipsweep.reveolabs.com/" },
+          { "@type": "ListItem", "position": 2, "name": "Benchmarks", "item": "https://shipsweep.reveolabs.com/benchmarks" }
+        ]
+      },
+      {
+        "@type": "TechArticle",
+        "headline": "ShipSweep Real-World Benchmark Suite & Patch Safety Verification",
+        "description": "Reproducible benchmark methodology and measured metrics for security recall, false-positive rate, build/test safety, secret redaction, and AI token reduction.",
+        "datePublished": "2026-12-22",
+        "dateModified": "2026-12-22",
+        "author": { "@type": "Organization", "name": "Reveo Labs", "url": "https://reveolabs.com" },
+        "publisher": { "@type": "Organization", "name": "Reveo Labs", "url": "https://reveolabs.com" }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <header class="hdr">
+    <div class="hdr-inner">
+      <a href="/" class="brand">
+        <span class="brand-sq" aria-hidden="true"></span>
+        <span class="brand-word">ShipSweep</span>
+        <span class="brand-ver">BENCHMARKS</span>
+      </a>
+      <nav class="hdr-nav" aria-label="Primary">
+        <a href="/#studio">Studio</a>
+        <a href="/benchmarks" aria-current="page">Benchmarks</a>
+        <a href="/security">Threat Model</a>
+        <a href="/compare">Compare</a>
+        <a href="/#pricing">Pricing</a>
+      </nav>
+      <a href="/#studio" class="btn-solid btn-sm">Run Free Triage →</a>
+    </div>
+  </header>
+
+  <main id="main-content" class="legal-page">
+    <div class="frame legal-frame geo-frame">
+      <span class="kicker"><i class="v-sq">■</i> TECHNICAL PROOF · REPRODUCIBLE SUITE</span>
+      <h1>Measured benchmarks.<br /><span class="serif-it">Zero marketing guesswork.</span></h1>
+      <p class="legal-updated">Reproducible via <code>npm run benchmark</code> · Raw JSON artifact: <a href="/api/benchmarks" target="_blank" rel="noopener">/api/benchmarks</a> · Last verified December 22, 2026</p>
+
+      <div class="geo-tldr">
+        <strong>Why we publish benchmarks:</strong> Claims about security recall, "zero build breaks," and token savings are worthless without reproducible measurements. Every number below is generated directly by running ShipSweep's production engine across four realistic repository corpora (full-stack web/SQL/cloud, Python backend, clean hardened false-positive test, and a 10,000+ line multi-file codebase) including real post-patch runtime unit test execution.
+      </div>
+
+      <div class="bench-kpi-grid" id="benchKpiGrid">
+        <div class="bench-kpi">
+          <span class="bench-k">SEEDED RECALL</span>
+          <strong class="bench-v" id="bkRecall">100%</strong>
+          <small id="bkRecallSub">22 / 22 seeded defects caught</small>
+        </div>
+        <div class="bench-kpi">
+          <span class="bench-k">CLEAN REPO FALSE POSITIVES</span>
+          <strong class="bench-v" id="bkFp">0</strong>
+          <small>Critical/High alerts on hardened code</small>
+        </div>
+        <div class="bench-kpi">
+          <span class="bench-k">RAW SECRET LEAKAGE</span>
+          <strong class="bench-v" id="bkLeak">0 / 4</strong>
+          <small>Reports, diff previews &amp; AI slices</small>
+        </div>
+        <div class="bench-kpi">
+          <span class="bench-k">BUILD &amp; PATCH SAFETY</span>
+          <strong class="bench-v" id="bkSafety">100%</strong>
+          <small id="bkSafetySub">76/76 syntax · 922/922 exports · 2/2 tests</small>
+        </div>
+        <div class="bench-kpi">
+          <span class="bench-k">10K+ LOC AI REDUCTION</span>
+          <strong class="bench-v v-text" id="bkToken">99.8%</strong>
+          <small id="bkTokenSub">101,808 → 192 tokens isolated</small>
+        </div>
+        <div class="bench-kpi">
+          <span class="bench-k">10K+ LOC THROUGHPUT</span>
+          <strong class="bench-v" id="bkSpeed">48k+ LOC/s</strong>
+          <small id="bkSpeedSub">10,213 source lines in ~211 ms</small>
+        </div>
+      </div>
+
+      <h2>Corpus-by-Corpus Results</h2>
+      <div class="geo-table-wrap">
+        <table class="geo-table">
+          <thead>
+            <tr>
+              <th>Repository Corpus</th>
+              <th>Source LOC</th>
+              <th>Latency</th>
+              <th>Recall / FP</th>
+              <th>Syntax &amp; Exports</th>
+              <th>Patch Dry-Run &amp; Tests</th>
+              <th>AI Payload Reduction</th>
+            </tr>
+          </thead>
+          <tbody id="benchTableBody">
+            <tr>
+              <td><strong>Full-Stack Web &amp; SaaS Corpus</strong></td>
+              <td>103</td>
+              <td>~35 ms</td>
+              <td class="geo-yes">100% (12/12)</td>
+              <td class="geo-yes">100% syntax · 100% exports</td>
+              <td class="geo-yes">Apply OK · Unit tests PASS</td>
+              <td>Surgical slice only</td>
+            </tr>
+            <tr>
+              <td><strong>Python API &amp; Worker Corpus</strong></td>
+              <td>27</td>
+              <td>~25 ms</td>
+              <td class="geo-yes">100% (7/7)</td>
+              <td class="geo-yes">100% syntax · 100% exports</td>
+              <td class="geo-yes">Apply OK</td>
+              <td>Surgical slice only</td>
+            </tr>
+            <tr>
+              <td><strong>Clean Hardened Production Corpus</strong></td>
+              <td>31</td>
+              <td>~12 ms</td>
+              <td class="geo-yes">0 Crit/High FP</td>
+              <td class="geo-yes">100% syntax · 100% exports</td>
+              <td class="geo-yes">0 diffs · Unit tests PASS</td>
+              <td>0 tokens needed</td>
+            </tr>
+            <tr>
+              <td><strong>10,000+ LOC Multi-File Scale Corpus</strong></td>
+              <td>10,213</td>
+              <td>~211 ms</td>
+              <td class="geo-yes">100% (3/3)</td>
+              <td class="geo-yes">100% syntax · 100% exports</td>
+              <td class="geo-yes">Apply OK · 0 reverted</td>
+              <td class="geo-yes">99.8% (101,808 → 192)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Multi-Layer Build &amp; Patch Safety Verification</h2>
+      <p>Every sweep runs four automated integrity gates before exporting cleaned archives or patches, without ever executing untrusted repository code on our servers:</p>
+      <ul>
+        <li><strong>Per-file syntax verification:</strong> Every modified source file is parsed before export. If any cleanup or hardening edit causes a syntax error, that file is automatically rolled back to your original untouched source.</li>
+        <li><strong>Public export &amp; symbol preservation:</strong> Top-level exports, functions, classes, and module signatures are extracted before and after editing to guarantee cleanup never deletes a public symbol.</li>
+        <li><strong>Unified diff dry-run apply check:</strong> Every generated diff hunk is programmatically dry-run applied against the original file to confirm byte-for-byte fidelity before emitting <code>shipsweep.patch</code>.</li>
+        <li><strong>Local build &amp; test verifier (<code>shipsweep-verify.sh</code>):</strong> Every clean export packages a stack-aware shell script (detecting your real <code>build</code>, <code>typecheck</code>, or <code>test</code> commands) so you or your CI pipeline run your full runtime test suite safely on your own infrastructure after applying the patch.</li>
+      </ul>
+
+      <h2>Methodology &amp; Honest Limitations</h2>
+      <ul>
+        <li><strong>Offline determinism:</strong> The benchmark harness disables live network CVE lookups during local timing runs so wall-clock latency reflects pure static engine throughput; live CVE lookups are tested separately against real manifests.</li>
+        <li><strong>What static benchmarks do not prove:</strong> 100% recall on seeded benchmark vulnerabilities proves deterministic coverage of known high-impact patterns, not immunity from complex multi-service runtime business-logic bugs or obfuscated exploit chains.</li>
+        <li><strong>Zero secret leakage test:</strong> Every seeded credential is programmatically searched across the complete serialized report JSON, diff previews, and Detailed AI Review payload; the suite fails immediately if a single raw credential appears anywhere.</li>
+      </ul>
+
+      <div class="geo-cta-box">
+        <div>
+          <strong>Verify ShipSweep on your own codebase.</strong>
+          <p>Review our <a href="/security">Security Threat Model</a> or run a free deterministic triage in Studio with zero credit card required.</p>
+        </div>
+        <a href="/#studio" class="btn-vermilion">Open Live Studio →</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="ftr" data-theme="dark">
+    <div class="frame ftr-inner">
+      <div class="ftr-bottom">
+        <span>© 2026 ShipSweep by <a href="https://reveolabs.com" target="_blank" rel="noopener" class="ftr-parent-link">Reveo Labs</a></span>
+        <div class="ftr-links">
+          <a href="/">Home</a>
+          <a href="/benchmarks">Benchmarks</a>
+          <a href="/security">Threat Model</a>
+          <a href="/compare">Compare</a>
+          <a href="/checklist">Checklist</a>
+          <a href="/status.html">Status</a>
+          <a href="/privacy.html">Privacy</a>
+          <a href="/terms.html">Terms</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    fetch('/api/benchmarks')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d || !Array.isArray(d.fixtures)) return;
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        set('bkRecall', `${d.seededVulnerabilityRecallPct}%`);
+        set('bkRecallSub', `${d.seededVulnerabilitiesDetected} seeded defects caught`);
+        set('bkFp', String(d.cleanRepoFalsePositivesCritHigh ?? 0));
+        set('bkLeak', `${d.rawSecretLeakageCount} / ${d.rawSecretsTested}`);
+        set('bkSafety', `${d.syntaxVerificationRatePct}%`);
+        set('bkSafetySub', `Syntax ${d.syntaxVerificationRatePct}% · Exports ${d.symbolPreservationRatePct}% · Tests ${d.postPatchRuntimeTestsPassed}`);
+        set('bkToken', `${d.scaleRepoAiTokenReductionPct}%`);
+        set('bkTokenSub', `${Number(d.scaleRepoWholeTokens).toLocaleString()} → ${Number(d.scaleRepoIsolatedTokens).toLocaleString()} tokens isolated`);
+        set('bkSpeed', `${Math.round(d.scaleRepoThroughputLocPerSec / 1000)}k+ LOC/s`);
+        set('bkSpeedSub', `${Number(d.scaleRepoLoc).toLocaleString()} source lines in ${d.scaleRepoScanMs} ms`);
+
+        const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const tbody = document.getElementById('benchTableBody');
+        if (tbody) {
+          tbody.innerHTML = d.fixtures.map((f) => {
+            const v = f.verification || {};
+            const recallTxt = f.recallPct !== null
+              ? `${f.recallPct}% (${f.matchedExpected}/${f.totalExpected})`
+              : `${f.falsePositivesOnClean} Crit/High FP`;
+            const testTxt = v.postPatchRuntimeTest && v.postPatchRuntimeTest !== 'N/A'
+              ? ` · Tests ${v.postPatchRuntimeTest}`
+              : '';
+            const dryRunTxt = v.patchDryRunTotal > 0
+              ? `${v.patchDryRunPassed}/${v.patchDryRunTotal} apply OK${testTxt}`
+              : `0 diffs${testTxt}`;
+            const tokenTxt = f.isolatedAiTokens === 0
+              ? '0 tokens needed'
+              : `${f.aiPayloadReductionPct}% (${Number(f.wholeRepoTokens).toLocaleString()} → ${Number(f.isolatedAiTokens).toLocaleString()})`;
+            return `<tr>
+              <td><strong>${esc(f.name)}</strong></td>
+              <td>${Number(f.sourceLoc).toLocaleString()}</td>
+              <td>${f.elapsedMs} ms</td>
+              <td class="geo-yes">${esc(recallTxt)}</td>
+              <td class="geo-yes">${v.syntaxPassed}/${v.syntaxChecked} syntax · ${v.symbolsPreserved}/${v.symbolsChecked} exports</td>
+              <td class="geo-yes">${esc(dryRunTxt)}</td>
+              <td class="${f.aiPayloadReductionPct >= 90 ? 'geo-yes' : ''}">${esc(tokenTxt)}</td>
+            </tr>`;
+          }).join('');
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>

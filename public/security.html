@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Security Threat Model &amp; Privacy Architecture | ShipSweep by Reveo Labs</title>
+  <link rel="canonical" href="https://shipsweep.reveolabs.com/security" />
+  <meta name="description" content="ShipSweep's public Security Threat Model: trust boundaries, zero-full-repo AI architecture, server-side secret redaction, zero untrusted code execution, SSRF protections, ephemeral auto-purge, and explicit non-goals." />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <meta name="theme-color" content="#0b0d21" />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://shipsweep.reveolabs.com/security" />
+  <meta property="og:site_name" content="ShipSweep by Reveo Labs" />
+  <meta property="og:title" content="ShipSweep Security Threat Model &amp; Privacy Architecture" />
+  <meta property="og:description" content="How ShipSweep protects proprietary source code and live credentials: trust boundaries, zero untrusted execution, server-side secret redaction, and ephemeral TTL purge." />
+  <meta property="og:image" content="https://shipsweep.reveolabs.com/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ShipSweep Security Threat Model" />
+  <meta name="twitter:description" content="Trust boundaries, zero-leak AI review architecture, SSRF defenses, ephemeral auto-purge, and explicit security non-goals." />
+  <meta name="twitter:image" content="https://shipsweep.reveolabs.com/og-image.png" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=20261222e" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "ShipSweep", "item": "https://shipsweep.reveolabs.com/" },
+          { "@type": "ListItem", "position": 2, "name": "Security Threat Model", "item": "https://shipsweep.reveolabs.com/security" }
+        ]
+      },
+      {
+        "@type": "TechArticle",
+        "headline": "ShipSweep Security Threat Model & Privacy Architecture",
+        "description": "Engineering threat model detailing trust boundaries, zero-full-repo AI slicing, server-side credential redaction, zero untrusted execution, and ephemeral storage.",
+        "datePublished": "2026-12-22",
+        "dateModified": "2026-12-22",
+        "author": { "@type": "Organization", "name": "Reveo Labs", "url": "https://reveolabs.com" },
+        "publisher": { "@type": "Organization", "name": "Reveo Labs", "url": "https://reveolabs.com" }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <header class="hdr">
+    <div class="hdr-inner">
+      <a href="/" class="brand">
+        <span class="brand-sq" aria-hidden="true"></span>
+        <span class="brand-word">ShipSweep</span>
+        <span class="brand-ver">SECURITY</span>
+      </a>
+      <nav class="hdr-nav" aria-label="Primary">
+        <a href="/#studio">Studio</a>
+        <a href="/benchmarks">Benchmarks</a>
+        <a href="/security" aria-current="page">Threat Model</a>
+        <a href="/compare">Compare</a>
+        <a href="/#pricing">Pricing</a>
+      </nav>
+      <a href="/#studio" class="btn-solid btn-sm">Run Free Triage →</a>
+    </div>
+  </header>
+
+  <main id="main-content" class="legal-page">
+    <div class="frame legal-frame geo-frame">
+      <span class="kicker"><i class="v-sq">■</i> ARCHITECTURE &amp; TRUST BOUNDARIES</span>
+      <h1>Security Threat Model.<br /><span class="serif-it">Built to be audited.</span></h1>
+      <p class="legal-updated">Published by Reveo Labs · Updated December 22, 2026 · Security contact: <a href="mailto:support@reveolabs.com">support@reveolabs.com</a></p>
+
+      <div class="geo-tldr">
+        <strong>Core security posture:</strong> ShipSweep never permanently stores source code, never executes uploaded repository code on our servers, masks every detected credential server-side before report storage or AI review, and isolates only narrow secret-redacted segments when a paid user explicitly runs Detailed AI Review.
+      </div>
+
+      <h2>1. Data Flow &amp; Trust Boundaries</h2>
+      <div class="tm-flow">
+        <div class="tm-step">
+          <span class="tm-badge">BOUNDARY 01</span>
+          <strong>Ingestion &amp; Archive Gate</strong>
+          <p>TLS-encrypted upload (max 25 MB), per-route rate limits, uncompressed byte &amp; file-count caps, canonical path-traversal blocking, and zero execution of uploaded files or hooks.</p>
+        </div>
+        <div class="tm-step">
+          <span class="tm-badge">BOUNDARY 02</span>
+          <strong>Deterministic Engine &amp; Redactor</strong>
+          <p>Runs static security rules, queries live vulnerability feeds using package names/versions only (zero source code transmitted), masks all detected secrets, quarantines secret files, and verifies syntax + exports + patch apply.</p>
+        </div>
+        <div class="tm-step tm-step-dark">
+          <span class="tm-badge">BOUNDARY 03 · OPT-IN</span>
+          <strong>Zero-Leak Detailed AI Review</strong>
+          <p>Triggered only on explicit paid click. Transmits only narrow, server-side redacted vulnerable segments (90%+ of codebase omitted) under zero-training API inference terms.</p>
+        </div>
+        <div class="tm-step">
+          <span class="tm-badge">BOUNDARY 04</span>
+          <strong>Ephemeral Auto-Purged Store</strong>
+          <p>128-bit cryptographic scan IDs, signed <code>HttpOnly</code> session cookies, strict owner checks, and automatic TTL purging (60 minutes free preview; 24 hours unlocked).</p>
+        </div>
+      </div>
+
+      <h2>2. Threat Matrix &amp; Mitigations</h2>
+      <div class="geo-table-wrap">
+        <table class="geo-table">
+          <thead>
+            <tr>
+              <th>Threat</th>
+              <th>Attack Vector</th>
+              <th>Concrete Mitigation</th>
+              <th>Verification</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>T1 · Full-Repo IP Exposure</strong></td>
+              <td>Uploading entire repositories to consumer AI chats that retain or train on code</td>
+              <td>Deterministic rules run first; Detailed AI Review is opt-in, sends only redacted high-risk slices, and uses zero-training API terms</td>
+              <td class="geo-yes">99.8% payload reduction measured on 10k+ LOC benchmark</td>
+            </tr>
+            <tr>
+              <td><strong>T2 · Raw Credential Leakage</strong></td>
+              <td>API keys, private keys, or live secret files leaking into reports, UI diffs, or AI prompts</td>
+              <td>Server-side secret masking executes before report persistence, diff preview serialization, and AI payload assembly; secret files are quarantined from clean archives</td>
+              <td class="geo-yes">0/N raw secret leakage verified programmatically</td>
+            </tr>
+            <tr>
+              <td><strong>T3 · Malicious Archive / Host RCE</strong></td>
+              <td>ZIP bombs, zip-slip path traversal, symlink escapes, or malicious build/test hooks</td>
+              <td>Strict compressed/uncompressed byte &amp; file-count ceilings, canonical path checks rejecting <code>..</code>, non-root container, and zero server-side execution of uploaded code</td>
+              <td class="geo-yes">Adversarial upload &amp; archive-bomb unit tests</td>
+            </tr>
+            <tr>
+              <td><strong>T4 · SSRF via URL / Repo Intake</strong></td>
+              <td>Forcing backend fetch to hit internal IPs, loopback, or cloud metadata endpoints</td>
+              <td>Strict HTTPS/HTTP allowlist, DNS resolution validation blocking RFC1918, loopback, link-local, and metadata IPs, redirect checks, and byte/timeout caps</td>
+              <td class="geo-yes">Automated SSRF blocklist tests return HTTP 400</td>
+            </tr>
+            <tr>
+              <td><strong>T5 · Cross-Tenant Access (IDOR)</strong></td>
+              <td>Guessing scan URLs or hijacking another user's exports and reports</td>
+              <td>128-bit cryptographic scan IDs, HMAC-signed <code>HttpOnly; Secure; SameSite=Lax</code> cookies, owner authorization on scan/export/AI endpoints, CSP + HSTS</td>
+              <td class="geo-yes">Authenticated E2E authorization test suite</td>
+            </tr>
+            <tr>
+              <td><strong>T6 · Persistent Source Breach</strong></td>
+              <td>Historical customer repositories exposed in a long-term database compromise</td>
+              <td>No permanent source-code database; temporary artifacts auto-purge via background TTL sweeper (60 min free / 24 hr unlocked)</td>
+              <td class="geo-yes">Automated TTL sweeper &amp; live health probes</td>
+            </tr>
+            <tr>
+              <td><strong>T7 · Silent Patch Breakage</strong></td>
+              <td>Automated cleanup breaks syntax, strips public exports, or produces invalid diffs</td>
+              <td>Per-file syntax parsing, public export preservation check, and unified patch dry-run apply check with automatic per-file rollback on any error</td>
+              <td class="geo-yes">100% pass across 76 files, 922 exports &amp; runtime tests</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>3. Explicit Non-Goals &amp; Shared Responsibility</h2>
+      <p>Honest security boundaries matter more than marketing claims. ShipSweep explicitly does <strong>not</strong>:</p>
+      <ul>
+        <li><strong>Execute your repository's build or test suite on our servers:</strong> Executing untrusted code in a multi-tenant cloud creates unacceptable sandbox-escape risk. Instead, ShipSweep performs zero-execution syntax, symbol, and patch-apply verification server-side and packages a local <code>shipsweep-verify.sh</code> script inside your export so your own machine or CI runs your full build and test suite safely.</li>
+        <li><strong>Provide a legal security warranty or replace manual pentesting:</strong> Deterministic rules and AI triage catch high-impact launch blockers rapidly, but no automated tool can guarantee the absence of all runtime or business-logic flaws.</li>
+        <li><strong>Automatically revoke compromised keys:</strong> When ShipSweep flags a leaked credential, rotate and revoke it immediately at the issuing provider.</li>
+      </ul>
+
+      <h2>4. Subprocessor Boundaries &amp; Disclosure</h2>
+      <ul>
+        <li><strong>Authentication provider:</strong> Handles sign-in and session tokens only; never receives source code.</li>
+        <li><strong>Merchant of Record billing:</strong> Handles checkout, taxes/VAT, subscriptions, and invoices only; never receives source code.</li>
+        <li><strong>AI inference provider:</strong> Invoked strictly when a paid user clicks <em>Run Detailed AI Review</em>, receiving only narrow server-side secret-redacted code slices under zero-training API terms.</li>
+        <li><strong>Responsible disclosure:</strong> Report any suspected security issue in ShipSweep to <a href="mailto:support@reveolabs.com">support@reveolabs.com</a>. We acknowledge reports within 48 hours.</li>
+      </ul>
+
+      <div class="geo-cta-box">
+        <div>
+          <strong>Inspect the measured proof behind these claims.</strong>
+          <p>Read our reproducible <a href="/benchmarks">Benchmark Suite</a> or review the full <a href="/privacy.html">Privacy Policy</a>.</p>
+        </div>
+        <a href="/benchmarks" class="btn-vermilion">View Benchmarks →</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="ftr" data-theme="dark">
+    <div class="frame ftr-inner">
+      <div class="ftr-bottom">
+        <span>© 2026 ShipSweep by <a href="https://reveolabs.com" target="_blank" rel="noopener" class="ftr-parent-link">Reveo Labs</a></span>
+        <div class="ftr-links">
+          <a href="/">Home</a>
+          <a href="/benchmarks">Benchmarks</a>
+          <a href="/security">Threat Model</a>
+          <a href="/compare">Compare</a>
+          <a href="/checklist">Checklist</a>
+          <a href="/status.html">Status</a>
+          <a href="/privacy.html">Privacy</a>
+          <a href="/terms.html">Terms</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

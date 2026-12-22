@@ -23,7 +23,9 @@ Built by Reveo Labs (https://reveolabs.com). Live at https://shipsweep.reveolabs
 ## Key Pages
 
 - [Homepage & Live Interactive Studio](https://shipsweep.reveolabs.com/): Interactive pre-launch sanitizer studio, sample repo audit, pricing, and FAQ.
-- [ShipSweep vs. ChatGPT, GitHub & Semgrep](https://shipsweep.reveolabs.com/compare): Objective feature-by-feature comparison explaining when to use ShipSweep alongside LLMs, GitHub Secret Scanning, and linters.
+- [Reproducible Benchmarks](https://shipsweep.reveolabs.com/benchmarks): Real measured recall (100% on 22 seeded defects), 0 critical/high false positives on clean hardened code, 0 raw secret leaks, 100% syntax/export/patch-apply verification, and 99.8% AI payload reduction on 10k+ LOC repos.
+- [Security Threat Model](https://shipsweep.reveolabs.com/security): Full trust boundaries, zero-full-repo AI architecture, zero untrusted code execution, SSRF defenses, ephemeral auto-purge, and explicit non-goals.
+- [ShipSweep vs. AI Chats, GitHub & Code Scanners](https://shipsweep.reveolabs.com/compare): Objective feature-by-feature comparison explaining when to use ShipSweep alongside LLMs, GitHub Secret Scanning, and linters.
 - [2026 Pre-Launch Security Checklist](https://shipsweep.reveolabs.com/checklist): Actionable security checklist for modern web, backend, and AI-assisted apps.
 - [Affiliate Program (20% Recurring)](https://shipsweep.reveolabs.com/affiliates): Earn 20% recurring commission for 12 months ($250 Net-30 payout via Wise or PayPal).
 - [Live System Health](https://shipsweep.reveolabs.com/status.html): Real-time status of core engine, ephemeral store, account auth, billing gateway, Detailed AI Review, and GitHub intake.

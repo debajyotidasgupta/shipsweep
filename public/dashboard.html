@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261222c" />
+  <link rel="stylesheet" href="/styles.css?v=20261222e" />
   <link rel="stylesheet" href="/dashboard.css" />
 </head>
 <body class="db-body">
@@ -25,10 +25,10 @@
 
       <nav class="hdr-nav" aria-label="Dashboard">
         <a href="/dashboard" class="db-nav-active">Workspace</a>
+        <a href="/benchmarks">Benchmarks</a>
+        <a href="/security">Threat Model</a>
         <a href="/#pricing">Pricing</a>
         <a href="/affiliates">Affiliates</a>
-        <a href="/status.html">Status</a>
-        <a href="/">Home</a>
       </nav>
 
       <div class="hdr-right">
@@ -279,6 +279,15 @@
             </div>
           </div>
 
+          <div id="verifyStrip" class="verify-strip" hidden>
+            <div class="vs-badges" id="verifyBadges"></div>
+            <div class="vs-local-cmd" id="verifyLocalCmdWrap" hidden>
+              <span>LOCAL VERIFY</span>
+              <code id="verifyLocalCmd">git apply --check shipsweep.patch</code>
+              <button type="button" class="cli-btn" id="verifyCopyBtn">Copy</button>
+            </div>
+          </div>
+
           <div class="tabs">
             <button class="tab active" data-tab="findings" type="button">Findings (<span id="tabCountFindings">0</span>)</button>
             <button class="tab" data-tab="diffs" type="button">Unified Diff (<span id="tabCountDiffs">0</span>)</button>
@@ -446,6 +455,6 @@
     </div>
   </div>
 
-  <script src="/dashboard.js?v=20261222c" defer></script>
+  <script src="/dashboard.js?v=20261222e" defer></script>
 </body>
 </html>

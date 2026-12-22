@@ -2492,3 +2492,158 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   .vs-pillar { border-right: none; border-bottom: 1px solid var(--line-dark); }
   .vs-pillar:last-child { border-bottom: none; }
 }
+
+/* ── Build & Patch Verification Gate Strip (Studio & Dashboard) ─────────────── */
+.verify-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.vs-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.vs-badge-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #0f6b47;
+  font-weight: 600;
+}
+.vs-badge-warn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--v);
+  font-weight: 600;
+}
+.vs-local-cmd {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--w);
+  border: 1px solid var(--line-dark);
+  padding: 4px 8px;
+  max-width: 100%;
+}
+.vs-local-cmd span {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+.vs-local-cmd code {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 320px;
+}
+
+/* ── Benchmarks & Threat Model Pages (/benchmarks, /security) ───────────────── */
+.bench-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--line-dark);
+  background: var(--w);
+  margin: 24px 0 36px;
+}
+.bench-kpi {
+  padding: 20px 22px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bench-kpi:nth-child(3n) { border-right: none; }
+.bench-kpi:nth-child(n+4) { border-bottom: none; }
+.bench-k {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--ink-3);
+}
+.bench-v {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  line-height: 1.1;
+}
+.bench-kpi small {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.tm-flow {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  border: 1px solid var(--line-dark);
+  margin: 18px 0 32px;
+}
+.tm-step {
+  padding: 22px 24px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--w);
+}
+.tm-step:nth-child(2n) { border-right: none; }
+.tm-step:nth-child(n+3) { border-bottom: none; }
+.tm-step-dark {
+  background: var(--indigo-950);
+  color: var(--w);
+}
+.tm-step-dark p { color: rgba(255, 255, 255, 0.78); }
+.tm-step-dark .tm-badge { color: #ff8e7a; }
+.tm-badge {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--v);
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.tm-step strong {
+  display: block;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+.tm-step p {
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.vs-foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+
+@media (max-width: 820px) {
+  .bench-kpi-grid, .tm-flow { grid-template-columns: 1fr; }
+  .bench-kpi, .tm-step { border-right: none; border-bottom: 1px solid var(--line); }
+  .bench-kpi:last-child, .tm-step:last-child { border-bottom: none; }
+  .vs-local-cmd code { max-width: 190px; }
+}

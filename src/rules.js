@@ -90,7 +90,7 @@ export const SECURITY_RULES = [
     severity: 'critical',
     category: 'injection',
     title: 'SQL Injection via Unparameterized Query',
-    pattern: /(?:SELECT\s+[^\n;]{1,120}\s+FROM\s+|INSERT\s+INTO\s+|UPDATE\s+[A-Za-z_][\w."`]{0,60}\s+SET\s+|DELETE\s+FROM\s+)[^\n;]{0,180}(?:\$\{[^}\n]{1,80}\}|['"]\s*\+\s*[a-zA-Z_$][\w$.]{0,40}|%s[^\n;]{0,30}%\s*\(?[a-zA-Z_]|f['"][^\n]{0,120}\{[^}\n]{1,60}\})/gi,
+    pattern: /(?:f['"](?:SELECT\s+[^\n;]{1,120}\s+FROM\s+|INSERT\s+INTO\s+|UPDATE\s+[A-Za-z_][\w."`]{0,60}\s+SET\s+|DELETE\s+FROM\s+)[^\n'"]{0,180}\{[^}\n]{1,60}\}|(?:SELECT\s+[^\n;]{1,120}\s+FROM\s+|INSERT\s+INTO\s+|UPDATE\s+[A-Za-z_][\w."`]{0,60}\s+SET\s+|DELETE\s+FROM\s+)[^\n;]{0,180}(?:\$\{[^}\n]{1,80}\}|['"]\s*\+\s*[a-zA-Z_$][\w$.]{0,40}|%s[^\n;]{0,30}%\s*\(?[a-zA-Z_]))/gi,
     advice: 'Use parameterized queries / prepared statements ($1, ?) or an ORM query builder instead of interpolating user input into SQL.',
   },
   {
