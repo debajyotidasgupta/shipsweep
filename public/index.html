@@ -12,7 +12,7 @@
   <meta property="og:url" content="https://shipsweep.reveolabs.com/" />
   <meta property="og:site_name" content="ShipSweep by Reveo Labs" />
   <meta property="og:title" content="ShipSweep | Clean code before you ship." />
-  <meta property="og:description" content="Audit codebases before launch without dumping your whole repo to AI. Deterministic security checks, live CVE lookups, syntax-verified patch, .env quarantine, and optional live deployment check." />
+  <meta property="og:description" content="Audit codebases before launch without dumping your whole repo to AI. Deterministic security checks, live CVE lookups, syntax-verified patch, secret quarantine, and optional live deployment check." />
   <meta property="og:image" content="https://shipsweep.reveolabs.com/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -59,13 +59,13 @@
         "operatingSystem": "Web, Cross-Platform",
         "url": "https://shipsweep.reveolabs.com/",
         "image": "https://shipsweep.reveolabs.com/og-image.png",
-        "description": "Deterministic pre-launch security gate, static security scanner, live dependency CVE checker, syntax-verified code patcher, .env quarantine, and surgical secret-redacted Detailed AI Review for modern web, backend, and full-stack codebases.",
+        "description": "Deterministic pre-launch security gate, static security scanner, live dependency CVE checker, syntax-verified code patcher, automatic secret quarantine, and surgical secret-redacted Detailed AI Review for modern web, backend, and full-stack codebases.",
         "creator": { "@id": "https://reveolabs.com/#organization" },
         "featureList": [
           "Hardcoded secret and credential detection with automatic server-side redaction",
           "Modern full-stack launch-gate checks: client-bundle secret leaks, server SDK misuse in frontend files, missing database row-level access controls, open cloud database rules, unprotected paid API routes, and unverified webhooks",
           "Real-time dependency vulnerability (CVE) detection across package manifests and lockfiles",
-          "Automatic live .env quarantine replaced with a safe redacted .env.example",
+          "Automatic secret and environment file quarantine with safe redacted config templates",
           "Automatic syntax verification gate guaranteeing zero build or syntax regressions in clean-source.zip and shipsweep.patch",
           "Surgical secret-redacted Detailed AI Review that isolates only vulnerable code segments so 90%+ of your codebase never touches an LLM",
           "Optional live deployment companion check for exposed production source maps, compiled bundle secrets, and public database exposure"
@@ -88,7 +88,7 @@
             "name": "Why ShipSweep instead of scanning with Claude Code, ChatGPT, or Gemini?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Shipping an entire codebase to Claude, ChatGPT, or Gemini burns massive token budgets and exposes proprietary IP and raw credentials to AI services that retain or train on user data. ShipSweep runs deterministic security patterns and real-time CVE lookups first, redacts every secret server-side, isolates only the narrow vulnerable segments for Detailed AI Review so 90%+ of your codebase never touches an LLM, outputs a syntax-verified shipsweep.patch guaranteed not to break builds, quarantines live .env files into .env.example, and includes an optional live deployment check for exposed source maps and public database exposure."
+              "text": "Shipping an entire codebase to Claude, ChatGPT, or Gemini burns massive token budgets and exposes proprietary IP and raw credentials to AI services that retain or train on user data. ShipSweep runs deterministic security patterns and real-time CVE lookups first, redacts every secret server-side, isolates only the narrow vulnerable segments for Detailed AI Review so 90%+ of your codebase never touches an LLM, outputs a syntax-verified shipsweep.patch guaranteed not to break builds, automatically quarantines committed secret files into safe redacted templates, and includes an optional live deployment check for exposed source maps and public database exposure."
             }
           },
           {
@@ -219,8 +219,8 @@
             <span class="hb-v">LIVE CVE CHECKS</span>
           </div>
           <div class="hb-cell">
-            <span class="hb-k">LIVE .ENV</span>
-            <span class="hb-v">QUARANTINED</span>
+            <span class="hb-k">SECRETS</span>
+            <span class="hb-v">AUTO-QUARANTINED</span>
           </div>
         </div>
       </div>
@@ -342,7 +342,7 @@
                 <span class="as-idx">03</span>
                 <div class="as-body">
                   <strong>Syntax-Verified Patch &amp; Quarantine</strong>
-                  <span>Auto-hardens flags, quarantines .env → .env.example &amp; verifies syntax</span>
+                  <span>Auto-hardens flags, quarantines secret files &amp; verifies syntax</span>
                 </div>
                 <span class="as-tag">VERIFIED</span>
               </button>
@@ -373,7 +373,7 @@
                 <h3>Catch launch-ending security bugs first.</h3>
                 <p>Goes beyond basic linters: catches hardcoded credentials, server secrets leaking into client bundles, missing database access policies, overly permissive cloud rules, unprotected high-cost API routes, and unverified payment webhooks.</p>
                 <div class="ap-trace">
-                  <div><span class="v-text">CRITICAL</span><b>Leaked .env + open DB rules + unverified webhook</b></div>
+                  <div><span class="v-text">CRITICAL</span><b>Leaked credentials + open DB rules + unverified webhook</b></div>
                   <div><span class="v-text">HIGH</span><b>Unprotected paid API + injection / RCE sinks</b></div>
                   <div><span>REDACTED</span><b>All keys masked server-side before reports</b></div>
                 </div>
@@ -382,9 +382,9 @@
               <div class="arch-panel">
                 <div class="ap-meta"><span>03 / SYNTAX-VERIFIED PATCH</span><span>0 BUILD BREAKS</span></div>
                 <h3>Clean source you can actually deploy.</h3>
-                <p>Quarantines live <code>.env</code> files into a redacted <code>.env.example</code>, auto-hardens insecure cookie, TLS, and parser flags, strips noisy comments safely, and automatically verifies syntax on every modified file before export.</p>
+                <p>Quarantines committed secret and environment files into safe redacted templates, auto-hardens insecure cookie, TLS, and parser flags, strips noisy comments safely, and automatically verifies syntax on every modified file before export.</p>
                 <div class="ap-trace">
-                  <div><span>AUTO-FIXED</span><b>.env quarantined · cookie &amp; TLS flags hardened</b></div>
+                  <div><span>AUTO-FIXED</span><b>Secret files quarantined · security flags hardened</b></div>
                   <div><span>VERIFIED</span><b>Automatic syntax check guarantees 0 build breaks</b></div>
                   <div><span>LIVE CVES</span><b>Real-time vulnerability lookup across dependencies</b></div>
                 </div>
@@ -396,7 +396,7 @@
                 <p>Shipping your full repo to ChatGPT, Claude, or Gemini burns massive tokens and risks exposing proprietary IP and raw keys into AI training pipelines. ShipSweep runs deterministic security checks and live CVE lookups first, then isolates only secret-redacted vulnerable slices for Detailed AI Review, plus an optional live deployment exposure check.</p>
                 <div class="ap-trace">
                   <div><span>IP PRIVACY</span><b>90%+ of your codebase never touches an AI model</b></div>
-                  <div><span class="v-text">SECRETS</span><b>Raw keys &amp; .env values masked server-side first</b></div>
+                  <div><span class="v-text">SECRETS</span><b>Raw keys &amp; secret values masked server-side first</b></div>
                   <div><span>LIVE CHECK</span><b>Optional source-map, bundle &amp; public DB probe</b></div>
                 </div>
               </div>
@@ -666,7 +666,7 @@
           <div class="vs-pillar vs-pillar-dark">
             <span class="vs-p-num">03 / BEYOND LOCAL FILES</span>
             <h3>Checks what an editor agent cannot see.</h3>
-            <p>Local coding agents only read static files on your laptop. ShipSweep pairs your repo sweep with automatic live <code>.env</code> quarantine, hardened patches, and an optional live deployment check for exposed source maps, compiled bundle secrets, and public database exposure.</p>
+            <p>Local coding agents only read static files on your laptop. ShipSweep pairs your repo sweep with automatic secret-file quarantine, hardened patches, and an optional live deployment check for exposed source maps, compiled bundle secrets, and public database exposure.</p>
           </div>
         </div>
 
@@ -686,7 +686,7 @@
                 <td><span class="vs-no">✕ No</span> <small>Reads full repo; huge token burn &amp; IP exposure</small></td>
               </tr>
               <tr>
-                <td><strong>Redacts raw API keys &amp; <code>.env</code> values before AI</strong></td>
+                <td><strong>Redacts raw secrets &amp; credentials before AI</strong></td>
                 <td class="vs-col-ss"><span class="vs-yes">✓ Automatic</span> <small>Masked server-side prior to any AI pass</small></td>
                 <td><span class="vs-no">✕ No</span> <small>Raw keys sent in prompt / tool context</small></td>
               </tr>
@@ -701,13 +701,13 @@
                 <td><span class="vs-no">✕ Training cutoff</span> <small>Misses new CVEs &amp; hallucinates versions</small></td>
               </tr>
               <tr>
-                <td><strong>Syntax-verified <code>shipsweep.patch</code></strong></td>
+                <td><strong>Syntax-verified unified patch</strong></td>
                 <td class="vs-col-ss"><span class="vs-yes">✓ Automatic syntax check</span> <small>Auto-reverts any edit that would break syntax</small></td>
                 <td><span class="vs-warn">~ Unverified</span> <small>Can truncate files or introduce syntax breaks</small></td>
               </tr>
               <tr>
-                <td><strong>Automatic live <code>.env</code> quarantine → <code>.env.example</code></strong></td>
-                <td class="vs-col-ss"><span class="vs-yes">✓ Built-in</span> <small>Strips live secrets &amp; generates safe template</small></td>
+                <td><strong>Automatic secret &amp; config file quarantine</strong></td>
+                <td class="vs-col-ss"><span class="vs-yes">✓ Built-in</span> <small>Strips committed secret files &amp; emits safe templates</small></td>
                 <td><span class="vs-warn">~ Manual</span> <small>Requires ad-hoc prompting per repo</small></td>
               </tr>
               <tr>
@@ -794,7 +794,7 @@
             <ul class="pt-list">
               <li>Unlimited sweeps up to 10,000 source LOC</li>
               <li>Syntax-verified clean ZIP + unified .patch</li>
-              <li>Auto .env quarantine + live CVE checks</li>
+              <li>Auto secret quarantine + live CVE checks</li>
               <li>25 surgical Detailed AI Reviews / month</li>
               <li>Optional live deployment exposure check</li>
             </ul>
@@ -877,7 +877,7 @@
               <span class="px-icon" aria-hidden="true"><i></i><i></i></span>
             </button>
             <div class="acc-body">
-              <p>Two hard reasons. First, shipping an entire codebase to Claude, ChatGPT, or Gemini burns massive token budgets and exposes your proprietary IP and raw credentials to AI services that retain and train on user data. ShipSweep runs deterministic security checks and live dependency CVE lookups first, redacts every secret server-side, and isolates only narrow vulnerable segments for Detailed AI Review so 90%+ of your codebase never touches an LLM. Second, ShipSweep pairs your repo scan with a syntax-verified <code>shipsweep.patch</code> (0 build breaks), automatic <code>.env</code> quarantine into <code>.env.example</code>, and an optional live deployment check for exposed source maps, compiled frontend secrets, and public database exposure.</p>
+              <p>Two hard reasons. First, shipping an entire codebase to Claude, ChatGPT, or Gemini burns massive token budgets and exposes your proprietary IP and raw credentials to AI services that retain and train on user data. ShipSweep runs deterministic security checks and live dependency CVE lookups first, redacts every secret server-side, and isolates only narrow vulnerable segments for Detailed AI Review so 90%+ of your codebase never touches an LLM. Second, ShipSweep pairs your repo scan with a syntax-verified unified patch (0 build breaks), automatic secret-file quarantine into safe redacted templates, and an optional live deployment check for exposed source maps, compiled frontend secrets, and public database exposure.</p>
             </div>
           </div>
           <div class="acc-item">
