@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import multer from 'multer';
 import { extractFilesFromZip, runPipeline } from './pipeline.js';
+import { runLiveUrlProbe } from './urlScanner.js';
 import { SAMPLE_REPO_FILES } from './sampleRepo.js';
 import {
   attachClerkMiddleware,
@@ -821,6 +822,37 @@ app.post('/api/scan/zip', rateLimit(30), upload.single('repo'), async (req, res)
     });
   } catch (err) {
     res.status(500).json({ error: err.message || 'Failed to process ZIP archive.' });
+  }
+});
+
+app.post('/api/scan/url', rateLimit(15), async (req, res) => {
+  try {
+    const targetUrl = String(req.body?.url || '').trim();
+    if (!targetUrl) {
+      return res.status(400).json({ error: 'Enter a live staging or production URL (e.g. https://myapp.vercel.app).' });
+    }
+    const result = await runLiveUrlProbe(targetUrl);
+    const user = await resolveRequestUser(req);
+    const sid = ensureScanSession(req, res);
+    const creditToken = req.headers['x-shipsweep-credit'] || req.body?.creditToken || '';
+    const licenseKey = req.headers['x-shipsweep-license'] || req.body?.licenseKey || '';
+    const saved = await saveScanWithAccess(result, { isSample: false, user, sessionId: sid, creditToken, licenseKey });
+    return res.json({
+      scanId: saved.id,
+      tier: saved.tier,
+      unlockedTier: saved.unlockedTier,
+      unlocked: saved.unlocked,
+      unlockedByAccount: saved.unlockedByAccount,
+      unlockedByLicense: saved.unlockedByLicense,
+      licenseUpgradeNeeded: saved.licenseUpgradeNeeded,
+      redeemedCredit: saved.redeemedCredit,
+      receiptToken: saved.receiptToken,
+      isSample: false,
+      billingEnabled: isBillingEnabled(),
+      report: sanitizeReportForClient(result.report, { unlocked: saved.unlocked, isSample: false }),
+    });
+  } catch (err) {
+    return res.status(400).json({ error: err.message || 'Live URL security probe failed.' });
   }
 });
 

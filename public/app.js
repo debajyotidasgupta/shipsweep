@@ -1087,6 +1087,51 @@ $('ghUrlInput')?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') triggerGithubScan();
 });
 
+// Live Outside-In URL Deployment Security Probe (zero source code upload needed!)
+async function triggerLiveUrlProbe() {
+  const url = $('liveUrlInput')?.value.trim();
+  if (!url) {
+    setStatus('Enter a live staging or production URL (e.g. https://myapp.vercel.app).', true);
+    return;
+  }
+  setStatus(`Running outside-in security probe on ${url}...`);
+  try {
+    const creditToken = getPendingCredit();
+    const data = await runWithProgress(async () => {
+      const headers = await getAuthHeaders({
+        'Content-Type': 'application/json',
+        ...(creditToken ? { 'x-shipsweep-credit': creditToken } : {}),
+      });
+      const res = await fetch('/api/scan/url', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ url, creditToken }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Live URL probe failed');
+      return json;
+    });
+    const lc = data.report?.meta?.liveChecks || {};
+    const summaryBits = `${lc.jsBundlesScanned || 0} live JS bundles · ${lc.sourceMapsExposed || 0} exposed maps · ${data.report.meta.durationMs} ms`;
+    if (data.unlockedByAccount) {
+      setStatus(`Live outside-in probe unlocked via ${data.unlockedTier?.name || 'Pro'} (${summaryBits}).`);
+    } else if (data.unlockedByLicense) {
+      setStatus(`Live outside-in probe unlocked via license key (${summaryBits}).`);
+    } else {
+      setStatus(`Live bundle & RLS check complete (${summaryBits}). Subscribe to unblur all findings and run Detailed AI Review.`);
+    }
+    saveLastScanSession(data.scanId, { unlocked: data.unlocked, isSample: false, receiptToken: data.receiptToken });
+    renderResults(data.scanId, data.report, { scroll: true, unlocked: data.unlocked !== false, tier: data.tier, isSample: false });
+  } catch (err) {
+    setStatus(err.message, true);
+  }
+}
+
+$('scanUrlBtn')?.addEventListener('click', triggerLiveUrlProbe);
+$('liveUrlInput')?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') triggerLiveUrlProbe();
+});
+
 // Subscription checkout unlock inside Studio
 $('unlockBtn')?.addEventListener('click', () => {
   if (!state.scanId) return;

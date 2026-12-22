@@ -1,4 +1,4 @@
-# ShipSweep by Reveo Labs — Full Technical & Product Reference
+# ShipSweep by Reveo Labs: Full Technical & Product Reference
 
 URL: https://shipsweep.reveolabs.com
 Company: Reveo Labs (https://reveolabs.com)
@@ -13,7 +13,7 @@ Last Updated: 2026-12-22
 
 ShipSweep is a deterministic pre-launch release gate, static application security scanner (SAST), AST-verified code sanitizer, and secret-redacted AI review tool built by Reveo Labs for indie founders, AI-assisted developers (Cursor, Bolt, Lovable, v0, Replit, Claude Code), and software agencies shipping production JavaScript, TypeScript, Next.js, React, Node.js, Python, Supabase, and Firebase applications.
 
-Unlike general-purpose AI chat tools (which ingest raw secrets, truncate large repositories, and can hallucinate broken syntax) or post-push GitHub secret alerts (which fire only after credentials are already pushed), ShipSweep inspects a local ZIP archive or public GitHub repository before release, quarantines live `.env` files, generates an AST-verified unified git patch (`shipsweep.patch`), bundles a SHA-256 Launch Verification Certificate (`SHIPSWEEP-CERTIFICATE.md`), and optionally runs a secret-redacted Detailed AI Review on only the high-risk code slices.
+Unlike dumping your entire codebase into ChatGPT, Claude, or Gemini (which burns massive tokens, truncates large repos, hallucinates syntax, and risks exposing proprietary IP and raw secrets to AI training pipelines), ShipSweep inspects a ZIP archive or public GitHub repository deterministically first, runs real-time OSV.dev CVE checks, quarantines live `.env` files into `.env.example`, generates an AST-verified unified git patch (`shipsweep.patch`), isolates only secret-redacted vulnerable slices for Detailed AI Review (so 90%+ of your codebase never touches an LLM), and offers an optional live deployment check for exposed source maps, compiled JS secrets, and anonymous Supabase/Firebase RLS reads.
 
 ---
 
@@ -29,7 +29,7 @@ Unlike general-purpose AI chat tools (which ingest raw secrets, truncate large r
 - Google API keys (`AIza...`)
 - Embedded PEM private keys (`BEGIN RSA/EC/DSA/OPENSSH PRIVATE KEY`)
 - Hardcoded password/secret assignments (`password`, `db_pass`, `jwt_secret`, `secret_key`)
-- Committed `.env` files (`.env`, `.env.local`, `.env.production` — excluding `.env.example`, `.env.sample`, `.env.template`)
+- Committed `.env` files (`.env`, `.env.local`, `.env.production`, excluding `.env.example`, `.env.sample`, `.env.template`)
 
 ### Modern SaaS & AI-Built App Launch Blockers
 - **Client-Bundle Secret Leaks:** Detects `NEXT_PUBLIC_*`, `VITE_*`, and `REACT_APP_*` environment variables containing `SECRET`, `PRIVATE`, `SERVICE_ROLE`, `API_KEY`, `DATABASE_URL`, `ACCESS_TOKEN`, or `ADMIN_KEY`.
@@ -62,8 +62,8 @@ Every paid export includes four artifacts:
    - Auto-hardens `httpOnly: false -> true`, `secure: false -> true`, `rejectUnauthorized: false -> true`, and `yaml.load(x) -> yaml.safe_load(x)`.
    - Appends missing `.env`, `.env.local`, `node_modules/`, `.next/`, `dist/`, `__pycache__/` rules to `.gitignore`.
    - Strips noisy AI comments, `debugger`, and standalone `console.log`/`debug`/`info` statements while preserving JS/TS regex literals, JSX comments (`{/* ... */}` removed cleanly without leaving `{}`), CSS unquoted URLs, braceless `if` control flow, directives (`@ts-ignore`, `eslint-disable`, `# noqa`, `# type: ignore`), licenses (`/*!`), docstrings (`/**`, `"""`), and TODOs.
-   - Runs an `esbuild` AST parse gate on every modified JS/TS/JSX/TSX/CSS file — automatically reverting any file that would cause a syntax error.
-   - Includes `SHIPSWEEP-CERTIFICATE.md`: SHA-256 fingerprint, Launch Score, AST-verified file count, quarantined `.env` count, and severity summary.
+   - Runs an `esbuild` AST parse gate on every modified JS/TS/JSX/TSX/CSS file, automatically reverting any file that would cause a syntax error.
+   - Queries real-time `OSV.dev` vulnerability advisories across `package-lock.json`, `package.json`, and `requirements.txt` (zero LLM training-cutoff hallucinations).
 2. **`shipsweep.patch`:** Standard unified diff ready for `git apply shipsweep.patch`.
 3. **`minified.zip`:** Separate copy minified with `esbuild` (transpiled `.ts`/`.tsx`/`.jsx` emitted as runnable `.js` with automatic JSX runtime), leaving readable source untouched.
 4. **`report.json`:** Machine-readable JSON report with secret-redacted snippets and metadata.

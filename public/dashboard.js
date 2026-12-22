@@ -688,6 +688,40 @@ async function triggerGithubScan() {
 $('scanGhBtn')?.addEventListener('click', triggerGithubScan);
 $('ghUrlInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') triggerGithubScan(); });
 
+async function triggerLiveUrlProbe() {
+  const url = $('liveUrlInput')?.value.trim();
+  if (!url) {
+    setStatus('Enter a live staging or production URL (e.g. https://myapp.vercel.app).', true);
+    return;
+  }
+  setStatus(`Running outside-in live probe on ${url}...`);
+  try {
+    const data = await runWithProgress(async () => {
+      const res = await fetch('/api/scan/url', {
+        method: 'POST',
+        headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ url }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Live URL probe failed');
+      return json;
+    });
+    const lc = data.report?.meta?.liveChecks || {};
+    setStatus(
+      data.unlockedByAccount
+        ? `Live probe unlocked automatically (${lc.jsBundlesScanned || 0} JS bundles, ${lc.sourceMapsExposed || 0} source maps, ${data.report.meta.durationMs} ms).`
+        : `Live probe complete (${lc.jsBundlesScanned || 0} JS bundles, ${lc.sourceMapsExposed || 0} source maps, ${data.report.meta.durationMs} ms). Preview ready below.`
+    );
+    saveRecentSweep(data.scanId, data.report, data.unlocked);
+    renderResults(data.scanId, data.report, { scroll: true, unlocked: data.unlocked !== false, tier: data.tier, isSample: false });
+  } catch (err) {
+    setStatus(err.message, true);
+  }
+}
+
+$('scanUrlBtn')?.addEventListener('click', triggerLiveUrlProbe);
+$('liveUrlInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') triggerLiveUrlProbe(); });
+
 $('dbSampleBtn')?.addEventListener('click', async () => {
   setStatus('Running sample repository sweep...');
   try {

@@ -120,6 +120,12 @@
             <button id="scanGhBtn" class="btn-solid btn-sm" type="button">Sweep GitHub Repo →</button>
           </div>
 
+          <div class="studio-gh-bar db-gh-bar">
+            <span class="sgh-label">LIVE CHECK</span>
+            <input id="liveUrlInput" type="url" class="sgh-input" placeholder="Optional: check deployed URL for exposed *.js.map source maps, compiled keys &amp; live Supabase/Firebase RLS" />
+            <button id="scanUrlBtn" class="btn-line btn-sm" type="button">Check Live Bundle →</button>
+          </div>
+
           <div class="studio-opts db-opts">
             <label class="opt-chip"><input type="checkbox" id="optStripComments" checked /><span>Strip noisy comments</span></label>
             <label class="opt-chip"><input type="checkbox" id="optKeepDocstrings" checked /><span>Keep docstrings</span></label>

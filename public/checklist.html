@@ -81,7 +81,7 @@
       <p class="legal-updated">For Next.js, TypeScript, Supabase, Firebase, Python &amp; AI-built apps · Progress saves locally in your browser</p>
 
       <div class="geo-tldr">
-        <strong>Automated alternative:</strong> Every item below is checked deterministically in milliseconds when you upload a ZIP or paste a repo into <a href="/#studio">ShipSweep Studio</a>, complete with an AST-verified <code>shipsweep.patch</code> and SHA-256 <code>SHIPSWEEP-CERTIFICATE.md</code>.
+        <strong>Automated alternative:</strong> Every item below is checked deterministically in milliseconds when you upload a ZIP or paste a repo into <a href="/#studio">ShipSweep Studio</a>, paired with real-time OSV.dev CVE checks, an AST-verified <code>shipsweep.patch</code>, and an optional live bundle &amp; Supabase RLS check.
       </div>
 
       <div class="check-progress-bar">
@@ -181,8 +181,8 @@
         <label class="check-item">
           <input type="checkbox" data-cid="c12" />
           <div>
-            <strong>12. Verify zero syntax regressions &amp; save a release audit trail</strong>
-            <p>Run an AST parse/build gate after cleanup and archive your Launch Verification Certificate before deploying or handing off to a client.</p>
+            <strong>12. Verify zero syntax regressions &amp; inspect live source maps / CVEs</strong>
+            <p>Run an AST parse gate after cleanup, verify live dependencies against OSV.dev CVEs, and check that production deployments do not serve public <code>*.js.map</code> source maps.</p>
           </div>
         </label>
       </div>
@@ -190,7 +190,7 @@
       <div class="geo-cta-box">
         <div>
           <strong>Check all 12 gates automatically in one sweep.</strong>
-          <p>Drop a ZIP or paste a public GitHub URL in ShipSweep Studio — get an instant score, AST-verified <code>shipsweep.patch</code>, and SHA-256 Launch Certificate.</p>
+          <p>Drop a ZIP or paste a public GitHub URL in ShipSweep Studio without dumping your entire codebase into ChatGPT, Claude, or Gemini.</p>
         </div>
         <a href="/#studio" class="btn-vermilion">Run Free Triage →</a>
       </div>

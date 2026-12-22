@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import AdmZip from 'adm-zip';
 import { cleanCStyleComments, cleanPythonComments } from '../src/commentCleaner.js';
 import { runPipeline } from '../src/pipeline.js';
+import { assertSafePublicUrl } from '../src/urlScanner.js';
+import { extractDependenciesFromFiles } from '../src/osvScanner.js';
 import { SAMPLE_REPO_FILES } from '../src/sampleRepo.js';
 import { determineTier, resolvePolarProductId, sanitizeRefCode, verifyStandardWebhookSignature, verifyStripeWebhookSignature } from '../src/billing.js';
 import { signReceiptToken } from '../src/store.js';
@@ -577,16 +579,31 @@ await test('Adversarial engine hardening: regex/JSX/CSS preservation, vibe-code 
   assert.ok(!serialized.includes('UltraSecret99'), 'Raw .env password must never appear in report or AI promptPack');
   assert.ok(!serialized.includes('TESTVALUE99999999999999'), 'Raw Stripe key must never appear in report or AI promptPack');
 
-  // Verify clean-source.zip quarantined .env, created .env.example + SHIPSWEEP-CERTIFICATE.md, and auto-hardened flags
+  // Verify clean-source.zip quarantined .env, created .env.example (without unsolicited cert files), and auto-hardened flags
   const cleanZip = new AdmZip(artifacts.cleanZipBuffer);
   const cleanEntries = cleanZip.getEntries().map((e) => e.entryName);
   assert.ok(!cleanEntries.includes('.env'), 'Live .env must be quarantined out of clean-source.zip');
   assert.ok(cleanEntries.includes('.env.example'), 'Redacted .env.example must be generated');
-  assert.ok(cleanEntries.includes('SHIPSWEEP-CERTIFICATE.md'), 'Pre-Launch Audit Certificate must be bundled');
+  assert.ok(!cleanEntries.includes('SHIPSWEEP-CERTIFICATE.md'), 'Must not bundle liability-bearing security certificates');
   const authClean = cleanZip.readAsText('src/auth.js');
   assert.ok(authClean.includes('httpOnly: true') && authClean.includes('rejectUnauthorized: true'), 'Auto-hardens cookie & TLS flags');
   const pyClean = cleanZip.readAsText('worker/load.py');
   assert.ok(pyClean.includes('yaml.safe_load(raw)'), 'Auto-hardens unsafe yaml.load() to yaml.safe_load()');
+
+  // Verify SSRF protection on live URL prober blocks private, loopback, metadata & non-HTTP URLs
+  for (const bad of ['http://127.0.0.1/', 'http://169.254.169.254/latest/meta-data', 'http://localhost:3000', 'http://[::1]/', 'file:///etc/passwd', 'http://10.0.0.1/']) {
+    let rejected = false;
+    try { await assertSafePublicUrl(bad); } catch { rejected = true; }
+    assert.equal(rejected, true, `SSRF URL must be blocked: ${bad}`);
+  }
+
+  // Verify OSV.dev dependency extractor parses npm & PyPI pinned versions cleanly
+  const deps = extractDependenciesFromFiles([
+    { path: 'package.json', content: JSON.stringify({ dependencies: { lodash: '^4.17.20' } }) },
+    { path: 'requirements.txt', content: 'flask==2.2.0\nrequests==2.31.0\n' },
+  ]);
+  assert.ok(deps.some((d) => d.name === 'lodash' && d.version === '4.17.20' && d.ecosystem === 'npm'));
+  assert.ok(deps.some((d) => d.name === 'flask' && d.version === '2.2.0' && d.ecosystem === 'PyPI'));
 
   // Verify NaN webhook timestamp rejected & polar_whs_ UTF-8 secret accepted
   const whBody = JSON.stringify({ type: 'order.paid' });

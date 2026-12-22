@@ -7,19 +7,19 @@
   <link rel="canonical" href="https://shipsweep.reveolabs.com/" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="theme-color" content="#0b0d21" />
-  <meta name="description" content="Deterministic pre-launch release gate for modern web & AI-built apps. Catch leaked keys, missing Supabase/Firebase RLS, client-bundle leaks, and wallet-drain routes with an AST-verified git patch and Launch Audit Certificate." />
+  <meta name="description" content="Stop dumping your entire codebase into ChatGPT, Claude, or Gemini. ShipSweep runs deterministic pre-launch security checks, live OSV.dev CVEs, AST-verified patching, and surgical secret-redacted AI review on vulnerable segments only." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://shipsweep.reveolabs.com/" />
   <meta property="og:site_name" content="ShipSweep by Reveo Labs" />
   <meta property="og:title" content="ShipSweep | Clean code before you ship." />
-  <meta property="og:description" content="Catch SQLi, client-bundle leaks, missing RLS, and wallet-drain routes before launch. Export an AST-verified git patch, auto-quarantined .env.example, and Launch Audit Certificate." />
+  <meta property="og:description" content="Audit repos before launch without dumping your whole codebase to AI. Deterministic SAST, live OSV.dev CVEs, AST-verified patch, .env quarantine, and optional live bundle/RLS check." />
   <meta property="og:image" content="https://shipsweep.reveolabs.com/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="ShipSweep by Reveo Labs — Pre-Launch Release Gate, AST-Verified Patch, and Launch Audit Certificate" />
+  <meta property="og:image:alt" content="ShipSweep by Reveo Labs | Pre-Launch Security Gate, Zero-Leak AI Slicing, and AST-Verified Patch" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="ShipSweep | Clean code before you ship." />
-  <meta name="twitter:description" content="Deterministic pre-launch release gate, AST-verified security patch, .env quarantine & Launch Audit Certificate." />
+  <meta name="twitter:description" content="Pre-launch security gate without full-repo LLM dumps. Deterministic SAST, live OSV.dev CVEs, surgical redacted AI review & AST-verified patch." />
   <meta name="twitter:image" content="https://shipsweep.reveolabs.com/og-image.png" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="manifest" href="/site.webmanifest" />
@@ -59,21 +59,22 @@
         "operatingSystem": "Web, Cross-Platform",
         "url": "https://shipsweep.reveolabs.com/",
         "image": "https://shipsweep.reveolabs.com/og-image.png",
-        "description": "Deterministic pre-launch release gate, security scanner, AST-verified code patcher, .env quarantine, and secret-redacted Detailed AI Review for Next.js, TypeScript, React, Python, Supabase, and Firebase applications.",
+        "description": "Deterministic pre-launch security gate, SAST scanner, live OSV.dev CVE checker, AST-verified code patcher, .env quarantine, and surgical secret-redacted Detailed AI Review for Next.js, TypeScript, React, Python, Supabase, and Firebase repositories.",
         "creator": { "@id": "https://reveolabs.com/#organization" },
         "featureList": [
           "Hardcoded secret detection (OpenAI, Anthropic, Stripe, AWS, GitHub, Slack, PEM keys) with server-side redaction",
           "Modern SaaS launch-gate checks: NEXT_PUBLIC_/VITE_ bundle leaks, use client SDK imports, Postgres/Supabase missing RLS, open Firestore rules, unprotected AI wallet-drain routes, and unverified payment webhooks",
+          "Real-time dependency CVE detection via OSV.dev across package-lock.json, package.json, and requirements.txt",
           "Automatic live .env quarantine replaced with a safe redacted .env.example",
           "esbuild AST syntax-verification gate guaranteeing zero syntax regressions in clean-source.zip and shipsweep.patch",
-          "SHA-256 Pre-Launch Verification Certificate (SHIPSWEEP-CERTIFICATE.md) for agency handoffs",
-          "Secret-redacted Detailed AI Review with structured verdict cards and drop-in remediation snippets"
+          "Surgical secret-redacted Detailed AI Review that isolates only vulnerable code segments so 90%+ of your codebase never touches an LLM",
+          "Optional live deployment companion check for exposed production source maps, compiled JS keys, and live Supabase/Firebase anonymous RLS exposure"
         ],
         "offers": [
           { "@type": "Offer", "name": "Starter Triage", "price": "0", "priceCurrency": "USD", "description": "Free deterministic triage, Launch Score (0-100), severity counts, and 1 unblurred Critical/High proof finding." },
-          { "@type": "Offer", "name": "Pro (Monthly)", "price": "15", "priceCurrency": "USD", "description": "Unlimited sweeps up to 10,000 source LOC, AST-verified exports, Launch Audit Certificate, and 25 Detailed AI Reviews/month." },
+          { "@type": "Offer", "name": "Pro (Monthly)", "price": "15", "priceCurrency": "USD", "description": "Unlimited sweeps up to 10,000 source LOC, AST-verified exports, live OSV.dev CVEs, and 25 Detailed AI Reviews/month." },
           { "@type": "Offer", "name": "Pro (Annual)", "price": "139", "priceCurrency": "USD", "description": "Annual Pro subscription (22% off, $11.58/mo effective)." },
-          { "@type": "Offer", "name": "Studio (Monthly)", "price": "35", "priceCurrency": "USD", "description": "Unlimited sweeps up to 75,000 source LOC, 150 Detailed AI Reviews/month, and client-ready Launch Audit Certificates." },
+          { "@type": "Offer", "name": "Studio (Monthly)", "price": "35", "priceCurrency": "USD", "description": "Unlimited sweeps up to 75,000 source LOC, 150 Detailed AI Reviews/month, and AST-verified handoff exports." },
           { "@type": "Offer", "name": "Studio (Annual)", "price": "329", "priceCurrency": "USD", "description": "Annual Studio subscription (22% off, $27.42/mo effective)." },
           { "@type": "Offer", "name": "Scale (Monthly)", "price": "99", "priceCurrency": "USD", "description": "Unlimited sweeps up to 250,000 source LOC and 500 Detailed AI Reviews/month." },
           { "@type": "Offer", "name": "Scale (Annual)", "price": "929", "priceCurrency": "USD", "description": "Annual Scale subscription (22% off, $77.42/mo effective)." }
@@ -84,10 +85,10 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Why ShipSweep instead of pasting into ChatGPT or relying on GitHub?",
+            "name": "Why ShipSweep instead of scanning with Claude Code, ChatGPT, or Gemini?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Pasting code into ChatGPT exposes raw secrets, truncates large repos, and regularly hallucinates broken syntax. GitHub Secret Scanning only catches keys after you push and misses modern launch killers like NEXT_PUBLIC_ bundle leaks, Postgres tables missing RLS, open Firestore rules, and unprotected AI wallet-drain routes. ShipSweep runs a deterministic pre-launch gate before you push, redacts secrets server-side before Detailed AI Review, emits an AST-verified shipsweep.patch guaranteed to parse cleanly, quarantines live .env files into .env.example, and bundles a SHA-256 SHIPSWEEP-CERTIFICATE.md."
+              "text": "Shipping an entire codebase to Claude, ChatGPT, or Gemini burns massive token budgets and exposes proprietary IP and raw credentials to AI services that retain or train on user data. ShipSweep runs deterministic security patterns and real-time OSV.dev CVE lookups first, redacts every secret server-side, isolates only the narrow vulnerable segments for Detailed AI Review so 90%+ of your codebase never touches an LLM, outputs an AST-verified shipsweep.patch guaranteed to parse cleanly, quarantines live .env files into .env.example, and includes an optional live deployment check for exposed source maps and anonymous Supabase/Firebase exposure."
             }
           },
           {
@@ -170,8 +171,8 @@
 
       <div class="frame hero-inner">
         <div class="hero-top-meta">
-          <span><i class="v-dot"></i> 00 / PRE-LAUNCH RELEASE GATE · BY <a href="https://reveolabs.com" target="_blank" rel="noopener" class="meta-brand-link">REVEO LABS</a></span>
-          <span>AST-VERIFIED PATCH · ZERO SYNTAX REGRESSIONS</span>
+          <span><i class="v-dot"></i> 00 / PRE-LAUNCH SECURITY GATE · BY <a href="https://reveolabs.com" target="_blank" rel="noopener" class="meta-brand-link">REVEO LABS</a></span>
+          <span>ZERO FULL-REPO AI DUMPS · AST-VERIFIED PATCH + OSV.DEV CVES</span>
         </div>
 
         <div class="hero-main">
@@ -182,17 +183,17 @@
 
           <div class="hero-sub-grid">
             <p class="hero-desc">
-              Catch leaked keys, missing Supabase/Firebase RLS, client-bundle secret leaks, and unprotected AI wallet-drain routes in seconds.
-              Export an AST-verified <code>shipsweep.patch</code>, quarantined <code>.env.example</code>, and signed Launch Audit Certificate.
+              Stop shipping your entire codebase to ChatGPT, Claude, or Gemini, burning massive tokens and exposing proprietary IP to AI training pipelines.
+              Drop a ZIP or GitHub repo: ShipSweep runs deterministic security patterns and live OSV.dev CVE checks first, isolates only secret-redacted vulnerable slices, and outputs an AST-verified <code>shipsweep.patch</code>.
             </p>
 
             <div class="hero-cta-block">
               <div class="hero-btns">
-                <button class="btn-solid btn-lg" id="heroDemoBtn" type="button">
-                  Sweep Sample Repo
+                <a href="#studio" class="btn-solid btn-lg">
+                  Upload .zip or GitHub Repo
                   <span class="arr" aria-hidden="true">→</span>
-                </button>
-                <a href="#studio" class="btn-line btn-lg">Upload .zip</a>
+                </a>
+                <button class="btn-line btn-lg" id="heroDemoBtn" type="button">Sweep Sample</button>
               </div>
               <div class="cli-strip">
                 <span class="cli-sig">$</span>
@@ -205,20 +206,20 @@
 
         <div class="hero-bottom-bar">
           <div class="hb-cell">
+            <span class="hb-k">IP PRIVACY</span>
+            <span class="hb-v v-text">NO FULL-REPO AI</span>
+          </div>
+          <div class="hb-cell">
             <span class="hb-k">SYNTAX GATE</span>
             <span class="hb-v">AST VERIFIED</span>
           </div>
           <div class="hb-cell">
+            <span class="hb-k">LIVE CVES</span>
+            <span class="hb-v">OSV.DEV REAL-TIME</span>
+          </div>
+          <div class="hb-cell">
             <span class="hb-k">LIVE .ENV</span>
-            <span class="hb-v v-text">QUARANTINED</span>
-          </div>
-          <div class="hb-cell">
-            <span class="hb-k">RETENTION</span>
-            <span class="hb-v">AUTO-PURGED</span>
-          </div>
-          <div class="hb-cell">
-            <span class="hb-k">HANDOFF</span>
-            <span class="hb-v">SHA-256 CERT</span>
+            <span class="hb-v">QUARANTINED</span>
           </div>
         </div>
       </div>
@@ -340,17 +341,17 @@
                 <span class="as-idx">03</span>
                 <div class="as-body">
                   <strong>AST-Verified Patch &amp; Quarantine</strong>
-                  <span>Auto-hardens flags, quarantines .env → .env.example &amp; mints Launch Cert</span>
+                  <span>Auto-hardens flags, quarantines .env → .env.example &amp; verifies syntax</span>
                 </div>
                 <span class="as-tag">VERIFIED</span>
               </button>
               <button class="arch-step" type="button">
                 <span class="as-idx">04</span>
                 <div class="as-body">
-                  <strong>Secret-Redacted Detailed AI Review</strong>
-                  <span>Credentials masked server-side before AI verdicts &amp; copy-ready fixes</span>
+                  <strong>Surgical Redacted AI Review</strong>
+                  <span>Only vulnerable redacted slices touch AI; 90%+ of repo stays private</span>
                 </div>
-                <span class="as-tag as-v">SAFE AI</span>
+                <span class="as-tag as-v">ZERO LEAK</span>
               </button>
             </div>
 
@@ -384,18 +385,18 @@
                 <div class="ap-trace">
                   <div><span>AUTO-FIXED</span><b>.env quarantined · httpOnly/secure/TLS hardened</b></div>
                   <div><span>VERIFIED</span><b>esbuild AST gate guarantees 0 syntax breaks</b></div>
-                  <div><span>CERTIFICATE</span><b>SHA-256 SHIPSWEEP-CERTIFICATE.md included</b></div>
+                  <div><span>LIVE CVES</span><b>Real-time OSV.dev lookup across lockfiles</b></div>
                 </div>
               </div>
 
               <div class="arch-panel">
-                <div class="ap-meta"><span>04 / DETAILED AI REVIEW</span><span>SECRET-REDACTED</span></div>
-                <h3>Deep verdicts without leaking your keys to an LLM.</h3>
-                <p>Unlike pasting your repo into ChatGPT, ShipSweep strips and redacts every detected credential and <code>.env</code> value server-side first, then evaluates only the high-risk slices to return structured Real Risk vs. False Positive verdicts with drop-in fixes.</p>
+                <div class="ap-meta"><span>04 / SURGICAL REDACTED AI REVIEW</span><span>NO FULL-REPO DUMPS</span></div>
+                <h3>Never hand your whole codebase to an LLM.</h3>
+                <p>Shipping your full repo to ChatGPT, Claude, or Gemini burns massive tokens and risks exposing proprietary IP and raw keys into AI training pipelines. ShipSweep runs deterministic security patterns and live OSV.dev CVE checks first, then isolates only the secret-redacted vulnerable slices for Detailed AI Review, plus an optional live bundle &amp; Supabase/Firebase RLS probe.</p>
                 <div class="ap-trace">
-                  <div><span>PRIVACY</span><b>Raw secrets &amp; .env values stripped before AI</b></div>
-                  <div><span class="v-text">VERDICTS</span><b>Real Risk / False Positive / Needs Review</b></div>
-                  <div><span>OUTPUT</span><b>Copy-ready drop-in remediation code</b></div>
+                  <div><span>IP PRIVACY</span><b>90%+ of your codebase never touches an AI model</b></div>
+                  <div><span class="v-text">SECRETS</span><b>Raw keys &amp; .env values masked server-side first</b></div>
+                  <div><span>LIVE CHECK</span><b>Optional source-map &amp; live Supabase RLS probe</b></div>
                 </div>
               </div>
 
@@ -419,7 +420,7 @@
         </div>
 
         <div class="studio-shell">
-          <!-- Command Bar Top: ZIP Upload OR Public GitHub URL -->
+          <!-- Command Bar Top: Primary ZIP Upload -->
           <div class="studio-bar">
             <label id="dropzone" class="studio-drop" for="zipInput">
               <input id="zipInput" type="file" accept=".zip" hidden />
@@ -438,6 +439,13 @@
             <span class="sgh-label">GITHUB</span>
             <input id="ghUrlInput" type="text" class="sgh-input" placeholder="Paste public repo URL or owner/repo (e.g. vercel/next-learn)" />
             <button id="scanGhBtn" class="btn-line btn-sm" type="button">Sweep GitHub Repo →</button>
+          </div>
+
+          <!-- Optional Companion Check: Live Bundle & RLS Exposure Probe -->
+          <div class="studio-gh-bar">
+            <span class="sgh-label">LIVE CHECK</span>
+            <input id="liveUrlInput" type="url" class="sgh-input" placeholder="Optional: verify deployed URL for exposed *.js.map source maps, compiled keys &amp; live Supabase/Firebase RLS" />
+            <button id="scanUrlBtn" class="btn-line btn-sm" type="button">Check Live Bundle →</button>
           </div>
 
           <div class="studio-acct-bar" id="studioAcctBar">
@@ -695,9 +703,9 @@
             <ul class="pt-list">
               <li>Unlimited sweeps up to 10,000 source LOC</li>
               <li>AST-verified clean ZIP + unified .patch</li>
-              <li>Auto .env quarantine + Launch Audit Cert</li>
-              <li>25 Detailed AI Reviews / month</li>
-              <li>Automatic account unlock &amp; in-app billing</li>
+              <li>Auto .env quarantine + live OSV.dev CVEs</li>
+              <li>25 surgical Detailed AI Reviews / month</li>
+              <li>Optional live bundle &amp; Supabase RLS check</li>
             </ul>
             <button type="button" class="btn-vermilion btn-full subscribe-plan-btn" data-plan="pro">Subscribe to Pro →</button>
           </div>
@@ -718,10 +726,10 @@
             </div>
             <ul class="pt-list">
               <li>Unlimited sweeps up to 75,000 source LOC</li>
-              <li>150 Detailed AI Reviews / month</li>
-              <li>Client-ready SHA-256 Launch Audit Cert</li>
+              <li>150 surgical Detailed AI Reviews / month</li>
+              <li>Live OSV.dev CVEs + full JSON report</li>
               <li>AST-verified patch + separate minified.zip</li>
-              <li>Automatic account unlock &amp; in-app billing</li>
+              <li>Optional live bundle &amp; Supabase RLS check</li>
             </ul>
             <button type="button" class="btn-line btn-full subscribe-plan-btn" data-plan="studio">Subscribe to Studio →</button>
           </div>
@@ -742,8 +750,8 @@
             </div>
             <ul class="pt-list">
               <li>Unlimited sweeps up to 250,000 source LOC</li>
-              <li>500 Detailed AI Reviews / month</li>
-              <li>Full JSON report, AST patch &amp; Audit Cert</li>
+              <li>500 surgical Detailed AI Reviews / month</li>
+              <li>Live OSV.dev CVEs, AST patch &amp; JSON report</li>
               <li>Separate runnable minified JS bundle</li>
               <li>Automatic account unlock &amp; license key</li>
             </ul>
@@ -774,11 +782,11 @@
         <div class="acc-list">
           <div class="acc-item open">
             <button class="acc-trigger" type="button" aria-expanded="true">
-              <span>Why ShipSweep instead of pasting into ChatGPT or relying on GitHub?</span>
+              <span>Why ShipSweep instead of scanning with Claude Code, ChatGPT, or Gemini?</span>
               <span class="px-icon" aria-hidden="true"><i></i><i></i></span>
             </button>
             <div class="acc-body">
-              <p>Pasting code into ChatGPT exposes raw secrets, truncates large repos, and regularly hallucinates broken syntax. GitHub Secret Scanning only catches keys after you push and misses modern launch killers like <code>NEXT_PUBLIC_</code> bundle leaks, Postgres tables missing RLS, open Firestore rules, and unprotected AI wallet-drain routes. ShipSweep runs a deterministic pre-launch gate before you push, redacts secrets server-side before Detailed AI Review, emits an AST-verified <code>shipsweep.patch</code> guaranteed to parse cleanly, quarantines live <code>.env</code> files into <code>.env.example</code>, and bundles a SHA-256 <code>SHIPSWEEP-CERTIFICATE.md</code> for launch or client handoff.</p>
+              <p>Two hard reasons. First, shipping an entire codebase to Claude, ChatGPT, or Gemini burns massive token budgets and exposes your proprietary IP and raw credentials to AI services that retain and train on user data. ShipSweep runs deterministic security patterns and live OSV.dev CVE checks first, redacts every secret server-side, and isolates only the narrow vulnerable segments for Detailed AI Review so 90%+ of your codebase never touches an LLM. Second, ShipSweep pairs your repo scan with an AST-verified <code>shipsweep.patch</code> (0 syntax breaks), automatic <code>.env</code> quarantine into <code>.env.example</code>, and an optional live deployment check for exposed <code>*.js.map</code> source maps, compiled frontend secrets, and anonymous Supabase/Firebase RLS exposure.</p>
             </div>
           </div>
           <div class="acc-item">
