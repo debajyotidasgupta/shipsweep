@@ -144,6 +144,7 @@
         <a href="#scan-beam">Diff</a>
         <a href="#architecture">Architecture</a>
         <a href="#studio">Studio</a>
+        <a href="#vs-llm">Vs. LLMs</a>
         <a href="#pricing">Pricing</a>
         <a href="#faq">FAQ</a>
       </nav>
@@ -640,12 +641,102 @@
       </div>
     </section>
 
-    <!-- 04 / MONOCHROME PRICING (Subscription with Annual Default + 22% Off) -->
+    <!-- 04 / SHIPSWEEP VS. RAW LLMS (Why Not Just Claude Code / ChatGPT / Gemini?) -->
+    <section id="vs-llm" class="section vs-sec" data-theme="light">
+      <div class="frame">
+        <div class="split-sec-head">
+          <div>
+            <span class="kicker"><i class="v-sq">■</i> 04 / SHIPSWEEP VS. RAW LLMS</span>
+            <h2>Built for what LLMs <span class="serif-it">cannot do safely.</span></h2>
+          </div>
+          <p class="muted-lead">Keep using Claude Code, ChatGPT, or Gemini to build features. ShipSweep is the deterministic, zero-leak security gate you run before pushing to production.</p>
+        </div>
+
+        <div class="vs-pillars">
+          <div class="vs-pillar">
+            <span class="vs-p-num">01 / IP PRIVACY &amp; TOKEN COST</span>
+            <h3>Never ship your whole repo to an LLM.</h3>
+            <p>Dumping 50k to 250k LOC into Claude, ChatGPT, or Gemini burns massive token budgets and exposes proprietary business logic and live keys to models that retain or train on user data. ShipSweep isolates only secret-redacted vulnerable segments so 90%+ of your codebase never touches an LLM.</p>
+          </div>
+          <div class="vs-pillar">
+            <span class="vs-p-num">02 / DETERMINISTIC + LIVE CVES</span>
+            <h3>Same check every release. Zero hallucinations.</h3>
+            <p>Raw LLM audits give different results every run, suffer from training cutoffs, and invent CVE numbers. ShipSweep enforces repeatable security patterns, queries real-time <strong>OSV.dev</strong> vulnerability advisories, and runs an <code>esbuild</code> AST parse gate guaranteeing zero syntax breaks.</p>
+          </div>
+          <div class="vs-pillar vs-pillar-dark">
+            <span class="vs-p-num">03 / BEYOND LOCAL FILES</span>
+            <h3>Checks what an editor agent cannot see.</h3>
+            <p>Local coding agents only read static files on your laptop. ShipSweep pairs your repo sweep with automatic live <code>.env</code> quarantine, hardened patches, and an optional live deployment check for exposed <code>*.js.map</code> source maps, compiled bundle secrets, and live Supabase/Firebase exposure.</p>
+          </div>
+        </div>
+
+        <div class="vs-table-wrap">
+          <table class="vs-table">
+            <thead>
+              <tr>
+                <th>CAPABILITY</th>
+                <th class="vs-col-ss">SHIPSWEEP</th>
+                <th>CLAUDE CODE / CHATGPT / GEMINI</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Keeps 90%+ of proprietary codebase off AI models</strong></td>
+                <td class="vs-col-ss"><span class="vs-yes">✓ Yes</span> <small>Deterministic rules first; surgical slices only</small></td>
+                <td><span class="vs-no">✕ No</span> <small>Reads full repo; huge token burn &amp; IP exposure</small></td>
+              </tr>
+              <tr>
+                <td><strong>Redacts raw API keys &amp; <code>.env</code> values before AI</strong></td>
+                <td class="vs-col-ss"><span class="vs-yes">✓ Automatic</span> <small>Masked server-side prior to any AI pass</small></td>
+                <td><span class="vs-no">✕ No</span> <small>Raw keys sent in prompt / tool context</small></td>
+              </tr>
+              <tr>
+                <td><strong>Deterministic, repeatable pass/fail every release</strong></td>
+                <td class="vs-col-ss"><span class="vs-yes">✓ 100% deterministic</span> <small>Identical ruleset across every repo</small></td>
+                <td><span class="vs-no">✕ Non-deterministic</span> <small>Varies by prompt, context &amp; temperature</small></td>
+              </tr>
+              <tr>
+                <td><strong>Real-time live dependency CVE lookup (OSV.dev)</strong></td>
+                <td class="vs-col-ss"><span class="vs-yes">✓ Live OSV.dev API</span> <small>Catches zero-days published today</small></td>
+                <td><span class="vs-no">✕ Training cutoff</span> <small>Misses new CVEs &amp; hallucinates versions</small></td>
+              </tr>
+              <tr>
+                <td><strong>AST parse-verified <code>shipsweep.patch</code></strong></td>
+                <td class="vs-col-ss"><span class="vs-yes">✓ esbuild AST gate</span> <small>Auto-reverts any transform that fails parse</small></td>
+                <td><span class="vs-warn">~ Unverified</span> <small>Can truncate files or introduce syntax breaks</small></td>
+              </tr>
+              <tr>
+                <td><strong>Automatic live <code>.env</code> quarantine → <code>.env.example</code></strong></td>
+                <td class="vs-col-ss"><span class="vs-yes">✓ Built-in</span> <small>Strips live secrets &amp; generates safe template</small></td>
+                <td><span class="vs-warn">~ Manual</span> <small>Requires ad-hoc prompting per repo</small></td>
+              </tr>
+              <tr>
+                <td><strong>Live deployed bundle, <code>*.js.map</code> &amp; Supabase RLS check</strong></td>
+                <td class="vs-col-ss"><span class="vs-yes">✓ Built-in companion</span> <small>Probes live production assets externally</small></td>
+                <td><span class="vs-no">✕ Impossible locally</span> <small>Cannot inspect live deployed bundles</small></td>
+              </tr>
+              <tr>
+                <td><strong>Predictable fixed cost on 75k to 250k LOC repos</strong></td>
+                <td class="vs-col-ss"><span class="vs-yes">✓ Flat subscription</span> <small>From $11.58/mo annual; no token spikes</small></td>
+                <td><span class="vs-no">✕ High token burn</span> <small>Context limits &amp; API costs scale per file</small></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="vs-foot">
+          <a href="/compare" class="scramble-link" data-scramble>See full breakdown vs. GitHub Secret Scanning &amp; Semgrep →</a>
+          <a href="#studio" class="btn-vermilion btn-sm">Run Free Triage on Your Repo →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 / MONOCHROME PRICING (Subscription with Annual Default + 22% Off) -->
     <section id="pricing" class="section" data-theme="light">
       <div class="frame">
         <div class="split-sec-head">
           <div>
-            <span class="kicker"><i class="v-sq">■</i> 04 / PRICING</span>
+            <span class="kicker"><i class="v-sq">■</i> 05 / PRICING</span>
             <h2>Simple plans. <span class="serif-it">Ship clean every release.</span></h2>
           </div>
           <div class="pricing-head-right">
@@ -773,7 +864,7 @@
     <section id="faq" class="section faq-sec" data-theme="light">
       <div class="frame faq-split">
         <div class="faq-left">
-          <span class="kicker"><i class="v-sq">■</i> 05 / SECURITY &amp; FAQ</span>
+          <span class="kicker"><i class="v-sq">■</i> 06 / SECURITY &amp; FAQ</span>
           <h2>Questions,<br /><span class="serif-it">answered.</span></h2>
           <p class="muted-lead">Built for engineers who refuse black-box tools touching their source code.</p>
           <a href="#studio" class="scramble-link" data-scramble>Open live studio →</a>

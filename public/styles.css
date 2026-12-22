@@ -2359,3 +2359,134 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .check-item p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.6; }
 .check-item:has(input:checked) { background: var(--paper); opacity: 0.72; }
 .check-item:has(input:checked) strong { text-decoration: line-through; }
+
+
+/* ── 04 / ShipSweep vs. Raw LLMs Comparison Section ───────────────────────── */
+.vs-sec {
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.vs-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--line-dark);
+  background: var(--w);
+  margin: 28px 0 24px;
+}
+.vs-pillar {
+  padding: 26px 24px;
+  border-right: 1px solid var(--line-dark);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vs-pillar:last-child { border-right: none; }
+.vs-p-num {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--v);
+}
+.vs-pillar h3 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.vs-pillar p {
+  font-size: 13.5px;
+  line-height: 1.62;
+  color: var(--ink-2);
+  margin: 0;
+}
+.vs-pillar-dark {
+  background: var(--indigo-950);
+  color: var(--w);
+}
+.vs-pillar-dark h3 { color: var(--w); }
+.vs-pillar-dark p { color: rgba(255, 255, 255, 0.74); }
+.vs-pillar-dark code {
+  background: rgba(255, 255, 255, 0.12);
+  color: #e0e7ff;
+  padding: 1px 5px;
+}
+
+.vs-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line-dark);
+  background: var(--w);
+}
+.vs-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 680px;
+  font-size: 13.5px;
+}
+.vs-table th,
+.vs-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+.vs-table tr:last-child td { border-bottom: none; }
+.vs-table th:last-child,
+.vs-table td:last-child { border-right: none; }
+.vs-table thead th {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--ink-3);
+  background: var(--paper);
+  font-weight: 600;
+}
+.vs-table thead th.vs-col-ss {
+  background: var(--indigo-950);
+  color: var(--w);
+}
+.vs-table tbody td.vs-col-ss {
+  background: var(--indigo-50);
+  border-right-color: var(--indigo-200);
+}
+.vs-table td small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  margin-top: 2px;
+}
+.vs-yes {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: #059669;
+}
+.vs-no {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--v);
+}
+.vs-warn {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: #b45309;
+}
+.vs-foot {
+  margin-top: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .vs-pillars { grid-template-columns: 1fr; }
+  .vs-pillar { border-right: none; border-bottom: 1px solid var(--line-dark); }
+  .vs-pillar:last-child { border-bottom: none; }
+}
