@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261222b" />
+  <link rel="stylesheet" href="/styles.css?v=20261222c" />
   <link rel="stylesheet" href="/dashboard.css" />
 </head>
 <body class="db-body">
@@ -107,7 +107,7 @@
             <input type="file" id="zipInput" accept=".zip" hidden />
             <div class="db-dz-icon" aria-hidden="true">↑</div>
             <div class="db-dz-title" id="dzTitle">Drop your <strong>.zip</strong> repository here, or click to browse</div>
-            <div class="db-dz-meta">JavaScript · TypeScript · JSX / TSX · Python · Max 25 MB · Ephemeral processing</div>
+            <div class="db-dz-meta">Multi-language source repos · Max 25 MB · Ephemeral processing</div>
             <div class="db-dz-cta-row">
               <span class="btn-line btn-sm">Choose .zip file</span>
               <button id="scanZipBtn" class="btn-vermilion btn-sm" type="button" disabled>Sweep ZIP →</button>
@@ -116,23 +116,23 @@
 
           <div class="studio-gh-bar db-gh-bar">
             <span class="sgh-label">OR GITHUB</span>
-            <input id="ghUrlInput" type="text" class="sgh-input" placeholder="Paste public repo URL or owner/repo (e.g. vercel/next-learn)" />
+            <input id="ghUrlInput" type="text" class="sgh-input" placeholder="Paste public repository URL or owner/repo" />
             <button id="scanGhBtn" class="btn-solid btn-sm" type="button">Sweep GitHub Repo →</button>
           </div>
 
           <div class="studio-gh-bar db-gh-bar">
             <span class="sgh-label">LIVE CHECK</span>
-            <input id="liveUrlInput" type="url" class="sgh-input" placeholder="Optional: check deployed URL for exposed source maps, compiled bundle keys &amp; public database access" />
-            <button id="scanUrlBtn" class="btn-line btn-sm" type="button">Check Live Bundle →</button>
+            <input id="liveUrlInput" type="url" class="sgh-input" placeholder="Optional: check a live URL for exposed source maps, leaked frontend keys &amp; public data" />
+            <button id="scanUrlBtn" class="btn-line btn-sm" type="button">Check Live URL →</button>
           </div>
 
           <div class="studio-opts db-opts">
             <label class="opt-chip"><input type="checkbox" id="optStripComments" checked /><span>Strip noisy comments</span></label>
-            <label class="opt-chip"><input type="checkbox" id="optKeepDocstrings" checked /><span>Keep docstrings</span></label>
+            <label class="opt-chip"><input type="checkbox" id="optKeepDocstrings" checked /><span>Keep documentation comments</span></label>
             <label class="opt-chip"><input type="checkbox" id="optKeepTodos" checked /><span>Keep &amp; flag TODOs</span></label>
-            <label class="opt-chip"><input type="checkbox" id="optStripConsole" checked /><span>Strip console.log</span></label>
-            <label class="opt-chip"><input type="checkbox" id="optFixGitignore" checked /><span>Fix .gitignore &amp; debugger</span></label>
-            <label class="opt-chip"><input type="checkbox" id="optMinify" checked /><span>Separate minified bundle</span></label>
+            <label class="opt-chip"><input type="checkbox" id="optStripConsole" checked /><span>Strip debug logs</span></label>
+            <label class="opt-chip"><input type="checkbox" id="optFixGitignore" checked /><span>Harden ignore rules &amp; breakpoints</span></label>
+            <label class="opt-chip"><input type="checkbox" id="optMinify" checked /><span>Separate minified build</span></label>
           </div>
 
           <div id="pipelineProgress" class="progress-rail" hidden>
@@ -446,6 +446,6 @@
     </div>
   </div>
 
-  <script src="/dashboard.js?v=20261222b" defer></script>
+  <script src="/dashboard.js?v=20261222c" defer></script>
 </body>
 </html>
