@@ -917,7 +917,7 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
   try {
     const result = await runStructuredAiReview({
       promptPack,
-      maxOutputTokens: quotaTier.id === 'studio' ? 3200 : 2000,
+      maxOutputTokens: quotaTier.id === 'studio' ? 8000 : 6000,
     });
     const publicResult = {
       structured: result.structured,
