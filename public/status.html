@@ -64,7 +64,7 @@
     <div class="frame legal-frame">
       <span class="kicker"><i class="v-sq">■</i> OBSERVABILITY / LIVE COMPONENT STATUS</span>
       <h1>System Health</h1>
-      <p class="legal-updated">Live diagnostics across ShipSweep core engine, ephemeral store, billing gateway, AI stage, and GitHub intake.</p>
+      <p class="legal-updated">Live diagnostics across ShipSweep core engine, ephemeral store, billing gateway, Detailed AI Review, and GitHub intake.</p>
 
       <div id="overallBanner" class="st-banner">
         <div>
@@ -94,6 +94,10 @@
   </footer>
 
   <script>
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
     async function loadHealth(fresh = false) {
       const btn = document.getElementById('refreshBtn');
       btn.disabled = true;
@@ -104,35 +108,37 @@
         const banner = document.getElementById('overallBanner');
         banner.className = 'st-banner ' + (data.ok ? 'ok' : 'bad');
         document.getElementById('overallTitle').textContent = data.ok ? 'All Systems Operational' : 'Degraded Component Detected';
-        document.getElementById('overallMeta').textContent = `Checked ${data.checkedAt} · ${data.cached ? 'cached (30s)' : 'live probe'}`;
+        document.getElementById('overallMeta').textContent = `Checked ${data.checkedAt || ''} · ${data.cached ? 'cached (30s)' : 'live probe'}`;
         const pill = document.getElementById('overallPill');
         pill.className = 'st-pill ' + (data.ok ? 'st-pill-ok' : 'st-pill-bad');
         pill.textContent = data.ok ? 'OPERATIONAL' : 'DEGRADED';
 
         const c = data.components || {};
         const rows = [
-          ['Core Engine', c.engine, (x) => `SAST + esbuild self-test passed (${x.latencyMs}ms · ${x.minifiedBytes}B)`],
-          ['Temp Storage', c.storage, (x) => `disk=${x.diskWritable ? 'writable' : 'ram-only'} · active=${x.ramScans} · paid=${x.paidScans}`],
+          ['Core Engine', c.engine, (x) => `SAST + esbuild AST gate passed (${x.latencyMs ?? 0}ms)`],
+          ['Ephemeral Store', c.storage, (x) => `ephemeral TTL store=${x.diskWritable ? 'ready' : 'ram-only'}`],
           ['Account Auth', c.auth, (x) => x.enabled ? 'Clerk authentication active' : 'Optional sign-in mode'],
-          ['Polar Billing', c.polar, (x) => x.ok ? `${x.provider} (${x.environment || 'mode'}) · plans=${x.productsConfigured} · inAppCancel=${x.subscriptionsScopeReady} · webhook=${x.webhookConfigured} (${x.latencyMs}ms)` : x.error],
-          ['Detailed AI Review', c.ai, (x) => x.ok ? `AI engine reachable (${x.latencyMs}ms)` : x.error],
-          ['GitHub Intake', c.github, (x) => x.ok ? `quota=${x.remaining}/${x.limit} (${x.latencyMs}ms)` : x.error],
+          ['Polar Billing', c.polar, (x) => x.ok ? `${x.provider || 'polar'} (${x.environment || 'live'}) · plans=${Boolean(x.productsConfigured)} · inAppBilling=${Boolean(x.subscriptionsScopeReady)} · webhook=${Boolean(x.webhookConfigured)} (${x.latencyMs ?? 0}ms)` : (x.error || 'Unavailable')],
+          ['Detailed AI Review', c.ai, (x) => x.ok ? `AI engine reachable (${x.latencyMs ?? 0}ms)` : (x.error || 'Unavailable')],
+          ['GitHub Intake', c.github, (x) => x.ok ? `operational (${x.latencyMs ?? 0}ms)` : (x.error || 'Unavailable')],
         ];
         document.getElementById('compGrid').innerHTML = rows.map(([name, obj, fmt]) => {
           const ok = Boolean(obj && obj.ok);
           return `<div class="st-row">
-            <span class="st-name">${name}</span>
-            <span class="st-detail">${obj ? fmt(obj) : 'unknown'}</span>
-            <span class="st-pill ${ok ? 'st-pill-ok' : 'st-pill-bad'}">${ok ? (obj.status || 'OK') : 'ERROR'}</span>
+            <span class="st-name">${esc(name)}</span>
+            <span class="st-detail">${esc(obj ? fmt(obj) : 'unknown')}</span>
+            <span class="st-pill ${ok ? 'st-pill-ok' : 'st-pill-bad'}">${esc(ok ? (obj.status || 'OK') : 'ERROR')}</span>
           </div>`;
         }).join('');
 
         const s = data.system || {};
+        const hrs = Math.floor((s.uptimeSeconds ?? 0) / 3600);
+        const mins = Math.floor(((s.uptimeSeconds ?? 0) % 3600) / 60);
         document.getElementById('sysGrid').innerHTML = `
-          <div><small>UPTIME</small><b>${s.uptimeSeconds ?? 0}s</b></div>
-          <div><small>RSS MEMORY</small><b>${s.rssMb ?? 0} MB</b></div>
-          <div><small>HEAP USED</small><b>${s.heapUsedMb ?? 0} MB</b></div>
-          <div><small>RUNTIME</small><b>${s.nodeVersion || 'node'}</b></div>
+          <div><small>UPTIME</small><b>${esc(hrs > 0 ? `${hrs}h ${mins}m` : `${s.uptimeSeconds ?? 0}s`)}</b></div>
+          <div><small>STATUS</small><b>${esc(data.ok ? 'Operational' : 'Degraded')}</b></div>
+          <div><small>SERVICE</small><b>ShipSweep ${esc(data.version || '0.1.0')}</b></div>
+          <div><small>PROBE MODE</small><b>${esc(data.cached ? 'Cached (30s)' : 'Live')}</b></div>
         `;
       } catch (err) {
         document.getElementById('overallTitle').textContent = 'Health Endpoint Unreachable';

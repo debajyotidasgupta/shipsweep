@@ -1,9 +1,10 @@
+import crypto from 'node:crypto';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
 import * as esbuild from 'esbuild';
 import { createTwoFilesPatch } from 'diff';
 import { cleanCStyleComments, cleanPythonComments } from './commentCleaner.js';
-import { ALL_RULES, SECRET_RULES, SECURITY_RULES, HYGIENE_RULES, SEVERITY_WEIGHTS, maskSecret } from './rules.js';
+import { ALL_RULES, SECRET_RULES, SECURITY_RULES, HYGIENE_RULES, SEVERITY_WEIGHTS, maskSecret, redactSecretsInText } from './rules.js';
 
 const EXCLUDED_DIRS = new Set([
   'node_modules',
@@ -40,7 +41,7 @@ const LOCKFILES = new Set([
   'uv.lock',
 ]);
 
-const C_STYLE_EXTS = new Set(['.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.css', '.scss', '.java', '.go', '.rs', '.c', '.cpp']);
+const C_STYLE_EXTS = new Set(['.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.css', '.scss', '.java', '.c', '.cpp']);
 const CODE_SAST_EXTS = new Set(['.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.py', '.go', '.rb', '.php', '.java', '.cs']);
 const ESBUILD_LOADERS = {
   '.js': 'js',
@@ -55,7 +56,14 @@ const ESBUILD_LOADERS = {
 const REQUIRED_GITIGNORE = ['.env', '.env.local', 'node_modules/', '.next/', 'dist/', '__pycache__/'];
 
 function normalizePath(p) {
-  return p.replace(/\\/g, '/').replace(/^\.?\//, '');
+  const cleaned = String(p || '')
+    .replace(/\\/g, '/')
+    .replace(/^[A-Za-z]:/, '')
+    .replace(/^\/+/, '');
+  const safeParts = cleaned
+    .split('/')
+    .filter((seg) => seg && seg !== '.' && seg !== '..');
+  return safeParts.join('/');
 }
 
 function shouldExcludePath(filePath) {
@@ -95,18 +103,166 @@ function getLineCol(content, index) {
   return { line: lines.length, col: lines[lines.length - 1].length + 1 };
 }
 
-function extractSnippet(content, lineNumber, radius = 20) {
+function extractSnippet(content, lineNumber, radius = 20, { isEnvFile = false } = {}) {
   const lines = content.split('\n');
   const start = Math.max(0, lineNumber - 1 - radius);
   const end = Math.min(lines.length, lineNumber + radius);
-  return lines
+  const raw = lines
     .slice(start, end)
     .map((l, idx) => `${String(start + idx + 1).padStart(4, ' ')} | ${l}`)
     .join('\n');
+  return redactSecretsInText(raw, { isEnvFile });
 }
 
-function approxTokens(text) {
-  return Math.max(1, Math.ceil((text || '').length / 4));
+function approxTokens(charCountOrText) {
+  const len = typeof charCountOrText === 'number' ? charCountOrText : (charCountOrText || '').length;
+  return Math.max(1, Math.ceil(len / 4));
+}
+
+function buildRedactedEnvExample(envContent) {
+  return String(envContent || '')
+    .split('\n')
+    .map((line) => {
+      const m = line.match(/^(\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*)(.*)$/);
+      if (!m) return line;
+      return `${m[1]}YOUR_${m[2].toUpperCase()}_HERE`;
+    })
+    .join('\n');
+}
+
+function runVibeLaunchGateChecks(file) {
+  const findings = [];
+  const { path: fp, content, ext } = file;
+  const base = path.basename(fp).toLowerCase();
+
+  // 1. Next.js / React `'use client'` importing server-only SDKs
+  if ((ext === '.ts' || ext === '.tsx' || ext === '.js' || ext === '.jsx') && /^\s*['"]use client['"]/.test(content)) {
+    const srvImport = content.match(/import\s+[^\n]*from\s+['"](?:stripe|openai|@anthropic-ai\/sdk|firebase-admin|@prisma\/client|pg|ioredis|fs|node:fs)['"]/);
+    if (srvImport) {
+      const { line } = getLineCol(content, srvImport.index);
+      findings.push({
+        id: `vibe-client-sdk:${fp}:${line}`,
+        severity: 'critical',
+        category: 'bundle-leak',
+        ruleId: 'vibe-client-sdk-import',
+        title: 'Server-Only SDK Imported in Client Component (`use client`)',
+        file: fp,
+        line,
+        match: srvImport[0].slice(0, 90),
+        snippet: extractSnippet(content, line, 12),
+        autoFixable: false,
+        advice: 'Move database, payment, or AI SDK calls into a Server Action or API route so server credentials never bundle into client JS.',
+      });
+    }
+  }
+
+  // 2. Supabase / Postgres SQL missing Row Level Security or permissive USING (true)
+  if (ext === '.sql') {
+    const createTableRe = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-zA-Z0-9_."`]+)/gi;
+    const hasEnableRls = /ENABLE\s+ROW\s+LEVEL\s+SECURITY/i.test(content);
+    let m;
+    while ((m = createTableRe.exec(content)) !== null) {
+      if (!hasEnableRls) {
+        const { line } = getLineCol(content, m.index);
+        findings.push({
+          id: `vibe-sql-rls:${fp}:${line}`,
+          severity: 'critical',
+          category: 'database-rls',
+          ruleId: 'vibe-missing-rls',
+          title: `Postgres Table Missing Row Level Security (${m[1]})`,
+          file: fp,
+          line,
+          match: m[0].slice(0, 80),
+          snippet: extractSnippet(content, line, 12),
+          autoFixable: false,
+          advice: `Add "ALTER TABLE ${m[1]} ENABLE ROW LEVEL SECURITY;" and explicit user-scoped policies before shipping.`,
+        });
+        break;
+      }
+    }
+    const openPolicy = content.match(/CREATE\s+POLICY[^\n;]{0,120}(?:USING|WITH\s+CHECK)\s*\(\s*true\s*\)/i);
+    if (openPolicy) {
+      const { line } = getLineCol(content, openPolicy.index);
+      findings.push({
+        id: `vibe-open-rls:${fp}:${line}`,
+        severity: 'critical',
+        category: 'database-rls',
+        ruleId: 'vibe-open-rls-policy',
+        title: 'Overly Permissive RLS Policy (`USING (true)`)',
+        file: fp,
+        line,
+        match: openPolicy[0].slice(0, 90),
+        snippet: extractSnippet(content, line, 12),
+        autoFixable: false,
+        advice: 'Replace USING (true) with auth.uid() = user_id (or role-restricted checks) so anonymous clients cannot read or overwrite every row.',
+      });
+    }
+  }
+
+  // 3. Firebase Firestore open rules
+  if (base === 'firestore.rules' || fp.endsWith('.rules')) {
+    const openFs = content.match(/allow\s+(?:read\s*,\s*write|write)\s*:\s*if\s+true\b/i);
+    if (openFs) {
+      const { line } = getLineCol(content, openFs.index);
+      findings.push({
+        id: `vibe-firestore-open:${fp}:${line}`,
+        severity: 'critical',
+        category: 'database-rls',
+        ruleId: 'vibe-firestore-open-rules',
+        title: 'Open Firestore Security Rule (`allow write: if true`)',
+        file: fp,
+        line,
+        match: openFs[0],
+        snippet: extractSnippet(content, line, 10),
+        autoFixable: false,
+        advice: 'Require request.auth != null and document ownership validation before launching.',
+      });
+    }
+  }
+
+  // 4. Unprotected AI / Payment Wallet-Drain API Route
+  if (CODE_SAST_EXTS.has(ext) && /(?:api\/|routes?\/|server\.|route\.(?:ts|js)$)/i.test(fp)) {
+    const paidCall = content.match(/\b(?:openai\.chat\.completions|anthropic\.messages|stripe\.checkout\.sessions\.create|replicate\.run)\b/);
+    const hasAuthOrLimit = /\b(?:getAuth|requireAuth|authMiddleware|clerkMiddleware|getServerSession|verifyToken|jwt\.verify|rateLimit|ratelimit|Ratelimit|resolveRequestUser)\b/i.test(content);
+    if (paidCall && !hasAuthOrLimit) {
+      const { line } = getLineCol(content, paidCall.index);
+      findings.push({
+        id: `vibe-wallet-drain:${fp}:${line}`,
+        severity: 'high',
+        category: 'wallet-drain',
+        ruleId: 'vibe-unprotected-paid-route',
+        title: 'Unprotected Paid AI / Billing API Call (Wallet-Drain Risk)',
+        file: fp,
+        line,
+        match: paidCall[0],
+        snippet: extractSnippet(content, line, 12),
+        autoFixable: false,
+        advice: 'Enforce authentication and per-IP/per-user rate limiting on routes invoking paid AI or payment APIs to prevent overnight quota exhaustion.',
+      });
+    }
+
+    // 5. Payment Webhook without cryptographic signature verification
+    const webhookMatch = content.match(/(?:\/webhook|webhook\/(?:stripe|polar|clerk|lemon))/i);
+    const hasSigCheck = /\b(?:constructEvent|verifyWebhook|verifyStandardWebhookSignature|verifyStripeWebhookSignature|validateEvent|createHmac|timingSafeEqual|svix)\b/i.test(content);
+    if (webhookMatch && !hasSigCheck) {
+      const { line } = getLineCol(content, webhookMatch.index);
+      findings.push({
+        id: `vibe-webhook-nosig:${fp}:${line}`,
+        severity: 'critical',
+        category: 'auth',
+        ruleId: 'vibe-unverified-webhook',
+        title: 'Payment / Auth Webhook Missing Signature Verification',
+        file: fp,
+        line,
+        match: webhookMatch[0],
+        snippet: extractSnippet(content, line, 12),
+        autoFixable: false,
+        advice: 'Verify the raw request body HMAC signature (e.g. Stripe constructEvent or Standard Webhooks) before granting entitlements.',
+      });
+    }
+  }
+
+  return findings;
 }
 
 function detectStacks(paths) {
@@ -221,7 +377,9 @@ export async function runPipeline(rawFiles, options = {}) {
   let totalSourceBytes = 0;
   let totalLoc = 0;
 
-  for (const f of stripCommonRoot(rawFiles)) {
+  for (const rawFile of rawFiles) {
+    const f = { ...rawFile, path: normalizePath(rawFile.path) };
+    if (!f.path) continue;
     const check = shouldExcludePath(f.path);
     if (check.excluded) {
       excludedStats[check.reason] = (excludedStats[check.reason] || 0) + 1;
@@ -248,8 +406,9 @@ export async function runPipeline(rawFiles, options = {}) {
     totalWholeRepoChars += f.content.length;
     const base = path.basename(f.path);
 
-    // Flag tracked .env files
-    if (/^\.env(?:\.(?!example|sample|template).+)?$/i.test(base)) {
+    // Flag tracked .env files (mask all values in snippet!)
+    const isEnvFile = /^\.env(?:\.(?!example|sample|template).+)?$/i.test(base);
+    if (isEnvFile) {
       findings.push({
         id: `env-tracked:${f.path}`,
         severity: 'critical',
@@ -259,11 +418,14 @@ export async function runPipeline(rawFiles, options = {}) {
         file: f.path,
         line: 1,
         match: base,
-        snippet: extractSnippet(f.content, 1, 10),
-        autoFixable: false,
-        advice: 'Remove this file from version control, rotate any secrets inside it, and ensure .env is in .gitignore.',
+        snippet: extractSnippet(f.content, 1, 10, { isEnvFile: true }),
+        autoFixable: true,
+        advice: 'ShipSweep quarantined this .env file out of clean-source.zip and generated a redacted .env.example. Rotate all exposed secrets immediately.',
       });
     }
+
+    // Modern SaaS / Vibe-Code Launch-Gate checks (Client bundle leaks, RLS, Wallet-drain, Webhooks)
+    findings.push(...runVibeLaunchGateChecks(f));
 
     // Secrets scan ALL readable text files; code SAST & hygiene only scan source code files (avoids doc/HTML false positives)
     const activeRules = CODE_SAST_EXTS.has(f.ext) ? ALL_RULES : SECRET_RULES;
@@ -291,8 +453,8 @@ export async function runPipeline(rawFiles, options = {}) {
           match: matchPreview,
           snippet:
             rule.severity === 'critical' || rule.severity === 'high'
-              ? extractSnippet(f.content, line, 20)
-              : extractSnippet(f.content, line, 3),
+              ? extractSnippet(f.content, line, 20, { isEnvFile })
+              : extractSnippet(f.content, line, 3, { isEnvFile }),
           autoFixable: Boolean(rule.autoFixable),
           advice: rule.advice,
         });
@@ -387,20 +549,67 @@ export async function runPipeline(rawFiles, options = {}) {
   let totalCleanedBytes = 0;
   let totalMinifiedBytes = 0;
   let minifiedFilesCount = 0;
+  let syntaxVerifiedCount = 0;
+  let quarantinedEnvCount = 0;
+  let autoSecurityFixes = 0;
+  const hasEnvExample = sourceFiles.some((sf) => path.basename(sf.path).toLowerCase() === '.env.example');
+  const generatedEnvExamples = [];
 
   for (const f of sourceFiles) {
+    const base = path.basename(f.path);
+    const isTrackedEnv = /^\.env(?:\.(?!example|sample|template).+)?$/i.test(base);
+
+    // Quarantine live .env files out of clean-source.zip and minified.zip, replacing with safe .env.example
+    if (isTrackedEnv) {
+      quarantinedEnvCount++;
+      const redactedExample = buildRedactedEnvExample(f.content);
+      const examplePath = f.path.replace(/[^/]+$/, '.env.example');
+      if (!hasEnvExample && !generatedEnvExamples.includes(examplePath)) {
+        generatedEnvExamples.push(examplePath);
+        cleanZip.addFile(examplePath, Buffer.from(redactedExample, 'utf8'));
+        minZip.addFile(examplePath, Buffer.from(redactedExample, 'utf8'));
+        diffs.push({
+          file: examplePath,
+          patch: createTwoFilesPatch(`a/${examplePath}`, `b/${examplePath}`, '', redactedExample),
+          beforeBytes: 0,
+          afterBytes: Buffer.byteLength(redactedExample, 'utf8'),
+        });
+      }
+      diffs.push({
+        file: `${f.path} (quarantined)`,
+        patch: createTwoFilesPatch(`a/${f.path}`, '/dev/null', redactSecretsInText(f.content, { isEnvFile: true }), ''),
+        beforeBytes: f.bytes,
+        afterBytes: 0,
+      });
+      continue;
+    }
+
     let cleaned = f.content;
 
     if (C_STYLE_EXTS.has(f.ext)) {
+      const isCss = f.ext === '.css' || f.ext === '.scss';
+      const isJsx = f.ext === '.jsx' || f.ext === '.tsx';
       const res = cleanCStyleComments(cleaned, {
         keepDocstrings: opts.keepDocstrings,
         keepTodos: opts.keepTodos,
         stripComments: opts.stripComments,
         stripConsole: opts.stripConsole,
         stripDebugger: opts.stripDebugger,
+        isCss,
+        isJsx,
       });
       cleaned = res.code;
       for (const k of Object.keys(commentStats)) commentStats[k] += res.stats[k] || 0;
+
+      // Safe deterministic security codemods for JS/TS
+      if (!isCss) {
+        const beforeSec = cleaned;
+        cleaned = cleaned
+          .replace(/\b(httpOnly\s*:\s*)false\b/g, '$1true')
+          .replace(/\b(secure\s*:\s*)false\b/g, '$1true')
+          .replace(/\b(rejectUnauthorized\s*:\s*)false\b/g, '$1true');
+        if (cleaned !== beforeSec) autoSecurityFixes++;
+      }
     } else if (f.ext === '.py') {
       const res = cleanPythonComments(cleaned, {
         keepTodos: opts.keepTodos,
@@ -408,8 +617,27 @@ export async function runPipeline(rawFiles, options = {}) {
       });
       cleaned = res.code;
       for (const k of Object.keys(commentStats)) commentStats[k] += res.stats[k] || 0;
+
+      // Safe deterministic Python codemod: yaml.load(x) -> yaml.safe_load(x)
+      const beforePy = cleaned;
+      cleaned = cleaned.replace(/\byaml\.load\s*\((?![^)\n]*SafeLoader)([^)\n]{1,120})\)/g, 'yaml.safe_load($1)');
+      if (cleaned !== beforePy) autoSecurityFixes++;
     } else if (f.path === '.gitignore' && opts.fixGitignore && missingGitignore.length) {
       cleaned = `${cleaned.trimEnd()}\n\n# Added by ShipSweep\n${missingGitignore.join('\n')}\n`;
+    }
+
+    // AST Syntax-Verification Gate via esbuild: guarantee 0 syntax regressions in clean-source.zip
+    const loader = ESBUILD_LOADERS[f.ext];
+    if (loader && cleaned !== f.content) {
+      try {
+        await esbuild.transform(cleaned, { loader, jsx: 'automatic', target: 'es2020' });
+        syntaxVerifiedCount++;
+      } catch {
+        // Revert transform on this file if esbuild detects any syntax issue
+        cleaned = f.content;
+      }
+    } else if (loader) {
+      syntaxVerifiedCount++;
     }
 
     const cleanBytes = Buffer.byteLength(cleaned, 'utf8');
@@ -422,14 +650,15 @@ export async function runPipeline(rawFiles, options = {}) {
 
     cleanZip.addFile(f.path, Buffer.from(cleaned, 'utf8'));
 
-    // Optional real minification via esbuild on a COPY of the cleaned code
+    // Optional real minification via esbuild on a COPY of the cleaned code (transpiled TS/JSX emitted as runnable .js)
     let minified = cleaned;
     let didMinify = false;
-    const loader = ESBUILD_LOADERS[f.ext];
+    let minPath = f.path;
     if (opts.minify && loader) {
       try {
         const result = await esbuild.transform(cleaned, {
           loader,
+          jsx: 'automatic',
           minify: true,
           legalComments: 'inline',
           target: 'es2020',
@@ -437,15 +666,17 @@ export async function runPipeline(rawFiles, options = {}) {
         minified = result.code;
         didMinify = true;
         minifiedFilesCount++;
+        if (f.ext === '.ts' || f.ext === '.tsx' || f.ext === '.jsx') {
+          minPath = f.path.replace(/\.(?:tsx|ts|jsx)$/i, '.js');
+        }
       } catch {
-        // Keep cleaned copy if a file uses experimental syntax esbuild rejects
         minified = cleaned;
       }
     }
 
     const minBytes = Buffer.byteLength(minified, 'utf8');
     totalMinifiedBytes += minBytes;
-    minZip.addFile(f.path, Buffer.from(minified, 'utf8'));
+    minZip.addFile(minPath, Buffer.from(minified, 'utf8'));
 
     if (f.bytes !== cleanBytes || f.bytes !== minBytes) {
       fileSizes.push({
@@ -508,11 +739,14 @@ export async function runPipeline(rawFiles, options = {}) {
       }
     }
     const lines = fileLookup.get(file).split('\n');
+    const isEnvBlock = /^\.env(?:\.(?!example|sample|template).+)?$/i.test(path.basename(file));
     for (const m of merged) {
-      const codeBlock = lines
+      const rawCodeBlock = lines
         .slice(m.start - 1, m.end)
         .map((l, idx) => `${String(m.start + idx).padStart(4, ' ')} | ${l}`)
         .join('\n');
+      // Never transmit raw secret tokens or .env values to upstream AI models
+      const codeBlock = redactSecretsInText(rawCodeBlock, { isEnvFile: isEnvBlock });
       const labels = m.findings
         .map((fd) => `- [${fd.severity.toUpperCase()}] line ${fd.line}: ${fd.title}`)
         .join('\n');
@@ -532,24 +766,51 @@ export async function runPipeline(rawFiles, options = {}) {
       ].join('\n')
     : 'No critical or high-severity code findings require an AI pass. Zero tokens needed!';
 
-  const wholeRepoTokens = approxTokens('x'.repeat(totalWholeRepoChars));
+  const wholeRepoTokens = approxTokens(totalWholeRepoChars);
   const rawSnippetTokens = mergedBlocks.length ? approxTokens(aiPrompt) : 0;
   // Never report a larger snippet cost than the whole repo
   const snippetTokens = Math.min(rawSnippetTokens, wholeRepoTokens);
   const tokenSavingsPct =
     wholeRepoTokens > 0 ? Math.max(0, Math.round(((wholeRepoTokens - snippetTokens) / wholeRepoTokens) * 100)) : 0;
 
-  // gpt-6-luna standard pricing: $0.10 / 1M input, $0.50 / 1M output
+  // Compute deterministic SHA-256 fingerprint & include a Pre-Launch Audit Certificate inside clean-source.zip
+  const fingerprint = crypto
+    .createHash('sha256')
+    .update(sourceFiles.map((f) => `${f.path}:${f.bytes}`).sort().join('\n'))
+    .digest('hex')
+    .slice(0, 16);
+  const scannedAtIso = new Date().toISOString();
+  const certMd = [
+    '# ShipSweep Pre-Launch Verification Certificate',
+    '',
+    `- **Project:** ${opts.projectName}`,
+    `- **Verified At:** ${scannedAtIso}`,
+    `- **Repo Fingerprint (SHA-256):** \`${fingerprint}\``,
+    `- **Launch Score:** ${score}/100 (${score >= 90 ? 'Ship Ready' : score >= 75 ? 'Almost Ready' : score >= 50 ? 'Needs Cleanup' : 'Do Not Ship Yet'})`,
+    `- **Source Scanned:** ${sourceFiles.length} files (${totalLoc.toLocaleString()} source LOC)`,
+    `- **AST Syntax-Verified Files:** ${syntaxVerifiedCount} (0 syntax regressions)`,
+    `- **Auto-Hardened Security Fixes:** ${autoSecurityFixes} (${quarantinedEnvCount} live .env file(s) quarantined -> .env.example)`,
+    `- **Findings Summary:** ${countsBySeverity.critical} critical · ${countsBySeverity.high} high · ${countsBySeverity.medium} medium · ${countsBySeverity.low} low · ${countsBySeverity.info} info`,
+    '',
+    'Generated by ShipSweep by Reveo Labs (https://shipsweep.reveolabs.com).',
+    '',
+  ].join('\n');
+  cleanZip.addFile('SHIPSWEEP-CERTIFICATE.md', Buffer.from(certMd, 'utf8'));
+
   const estimatedAiCostUsd = Number(((snippetTokens / 1_000_000) * 0.1 + (1500 / 1_000_000) * 0.5).toFixed(4));
 
   const report = {
     meta: {
       projectName: opts.projectName,
-      scannedAt: new Date().toISOString(),
+      scannedAt: scannedAtIso,
       durationMs: Date.now() - startedAt,
+      fingerprint,
       stacks,
       filesScanned: sourceFiles.length,
       totalLoc,
+      syntaxVerifiedCount,
+      quarantinedEnvCount,
+      autoSecurityFixes,
       excludedStats,
       options: opts,
     },

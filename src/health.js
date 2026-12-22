@@ -57,7 +57,8 @@ async function checkPolar() {
   const hasLicenseConfig = Boolean(
     process.env.POLAR_ORGANIZATION_ID &&
       process.env.POLAR_BENEFIT_ID_PRO &&
-      process.env.POLAR_BENEFIT_ID_STUDIO
+      process.env.POLAR_BENEFIT_ID_STUDIO &&
+      process.env.POLAR_BENEFIT_ID_SCALE
   );
   const hasWebhook = Boolean(process.env.POLAR_WEBHOOK_SECRET);
 
@@ -67,8 +68,7 @@ async function checkPolar() {
     signal: AbortSignal.timeout(6000),
   });
   if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    throw new Error(`Polar API HTTP ${res.status}${body ? `: ${body.slice(0, 120)}` : ''}`);
+    throw new Error(`Polar API returned HTTP ${res.status}`);
   }
   if (!hasProducts) throw new Error('Missing one or more Polar subscription product IDs');
 
@@ -146,15 +146,11 @@ export async function runDeepHealthCheck({ force = false } = {}) {
   const storage = {
     ok: store.diskWritable,
     status: store.diskWritable ? 'operational' : 'memory_only',
-    ...store,
+    diskWritable: store.diskWritable,
   };
 
-  const mem = process.memoryUsage();
   const system = {
     uptimeSeconds: Math.round(process.uptime()),
-    rssMb: Math.round(mem.rss / 1024 / 1024),
-    heapUsedMb: Math.round(mem.heapUsed / 1024 / 1024),
-    nodeVersion: process.version,
   };
 
   // Critical components determine overall HTTP 200 vs 503

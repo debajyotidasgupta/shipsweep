@@ -70,7 +70,7 @@ export function planRank(planId) {
 }
 
 export function sanitizeRefCode(raw) {
-  const clean = String(raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  const clean = String(raw || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);
   return clean || '';
 }
 
@@ -544,6 +544,35 @@ export async function updateUserSubscriptionCancellation({ userId, email = '', c
   return getUserSubscriptionState({ userId, email, skipCache: true });
 }
 
+export async function upgradeUserSubscription({ userId, email = '', targetPlan = 'studio', interval = 'annual' }) {
+  const current = await getUserSubscriptionState({ userId, email, skipCache: true });
+  if (!current.active || !current.subscription?.id) {
+    return null;
+  }
+  const productId = resolvePolarProductId(targetPlan, interval);
+  if (!productId) {
+    throw new Error(`Missing Polar product ID for ${targetPlan} (${interval}).`);
+  }
+
+  const res = await fetch(`${getPolarBaseUrl()}/subscriptions/${encodeURIComponent(current.subscription.id)}`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${process.env.POLAR_ACCESS_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ product_id: productId }),
+    signal: AbortSignal.timeout(8000),
+  });
+
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData?.detail || errData?.error || `Unable to upgrade subscription in place (HTTP ${res.status}).`);
+  }
+
+  clearUserSubscriptionCache(userId);
+  return getUserSubscriptionState({ userId, email, skipCache: true });
+}
+
 export async function createCustomerPortalSession({ userId, email = '' }) {
   const fallbackUrl = getPolarPortalUrl();
   if (getBillingProvider() !== 'polar' || !userId) {
@@ -722,13 +751,14 @@ export function verifyStandardWebhookSignature(rawBody, headers, secret) {
   const msgSig = headers['webhook-signature'];
   if (!msgId || !msgTs || !msgSig) return false;
 
-  if (Math.abs(Date.now() / 1000 - Number(msgTs)) > 300) return false;
+  const tsNum = Number(msgTs);
+  if (!Number.isFinite(tsNum) || Math.abs(Date.now() / 1000 - tsNum) > 300) return false;
 
-  const cleanSecret = secret.startsWith('whsec_') ? secret.slice(6) : secret;
+  // Standard Webhooks whsec_ secrets are base64; polar_whs_ secrets use raw UTF-8 bytes
   let keyBytes;
-  try {
-    keyBytes = Buffer.from(cleanSecret, 'base64');
-  } catch {
+  if (secret.startsWith('whsec_')) {
+    keyBytes = Buffer.from(secret.slice(6), 'base64');
+  } else {
     keyBytes = Buffer.from(secret, 'utf8');
   }
 
@@ -782,13 +812,22 @@ export async function getReferralStats(rawRefCode, { skipCache = false } = {}) {
   }
 
   try {
-    const res = await fetch(`${getPolarBaseUrl()}/checkouts/?limit=100`, {
-      headers: { Authorization: `Bearer ${process.env.POLAR_ACCESS_TOKEN}` },
-      signal: AbortSignal.timeout(7000),
-    });
-    if (!res.ok) return empty;
-    const data = await res.json();
-    const items = (data?.items || []).filter(
+    // Paginate up to 10 pages (1,000 checkouts) so affiliate referrals never vanish after 100 global checkouts
+    const allItems = [];
+    for (let page = 1; page <= 10; page++) {
+      const res = await fetch(`${getPolarBaseUrl()}/checkouts/?limit=100&page=${page}`, {
+        headers: { Authorization: `Bearer ${process.env.POLAR_ACCESS_TOKEN}` },
+        signal: AbortSignal.timeout(7000),
+      });
+      if (!res.ok) break;
+      const data = await res.json();
+      const batch = Array.isArray(data?.items) ? data.items : [];
+      allItems.push(...batch);
+      const maxPage = data?.pagination?.max_page || 1;
+      if (page >= maxPage || batch.length < 100) break;
+    }
+
+    const items = allItems.filter(
       (item) => sanitizeRefCode(item?.metadata?.ref) === refCode
     );
 
@@ -800,8 +839,8 @@ export async function getReferralStats(rawRefCode, { skipCache = false } = {}) {
     const recent = items.slice(0, 8).map((item) => {
       const planId = normalizePlanId(item?.metadata?.tier || 'pro');
       const interval = normalizeInterval(item?.metadata?.interval || 'annual');
-      const isPaid = item.status === 'succeeded';
-      const isOpen = item.status === 'open' || item.status === 'confirmed';
+      const isPaid = item.status === 'succeeded' || item.status === 'confirmed';
+      const isOpen = item.status === 'open';
       const amountCents =
         typeof item.net_amount === 'number' && item.net_amount > 0
           ? item.net_amount
@@ -831,10 +870,10 @@ export async function getReferralStats(rawRefCode, { skipCache = false } = {}) {
             : estimatePlanCents(planId, interval);
       const commCents = Math.round(amountCents * AFFILIATE_COMMISSION_RATE);
 
-      if (item.status === 'succeeded') {
+      if (item.status === 'succeeded' || item.status === 'confirmed') {
         paidCount++;
         earnedCents += commCents;
-      } else if (item.status === 'open' || item.status === 'confirmed') {
+      } else if (item.status === 'open') {
         openCount++;
         pendingPotentialCents += commCents;
       }
@@ -876,8 +915,9 @@ export function verifyStripeWebhookSignature(rawBody, sigHeader) {
       return [kv.slice(0, idx), kv.slice(idx + 1)];
     })
   );
-  if (!parts.t || !parts.v1) return false;
-  if (Math.abs(Date.now() / 1000 - Number(parts.t)) > 300) return false;
+  const tsNum = Number(parts.t);
+  if (!parts.t || !parts.v1 || !Number.isFinite(tsNum)) return false;
+  if (Math.abs(Date.now() / 1000 - tsNum) > 300) return false;
 
   const payload = `${parts.t}.${rawBody}`;
   const expected = crypto.createHmac('sha256', secret).update(payload, 'utf8').digest('hex');

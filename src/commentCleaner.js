@@ -27,12 +27,97 @@ function shouldKeepCStyleComment(raw, { keepDocstrings, keepTodos }) {
   if (raw.startsWith('/**') && keepDocstrings) return { keep: true, reason: 'docstring' };
   if (C_DIRECTIVE_RE.test(raw)) return { keep: true, reason: 'directive' };
   if (keepTodos && TODO_RE.test(raw)) return { keep: true, reason: 'todo' };
-  return { keep: false, reason: isLikelyCommentedCode(raw.replace(/^(\/\/|\/\*|\*\/)/g, '')) ? 'dead-code' : BANNER_RE.test(raw.trim()) ? 'banner' : 'noise' };
+  return {
+    keep: false,
+    reason: isLikelyCommentedCode(raw.replace(/^(\/\/|\/\*|\*\/)/g, ''))
+      ? 'dead-code'
+      : BANNER_RE.test(raw.trim())
+        ? 'banner'
+        : 'noise',
+  };
 }
 
 /**
- * State-machine comment stripper for JS/TS/JSX/TSX/CSS/C-style files.
- * Preserves string literals, template literals, and URLs containing "//".
+ * Determine whether a `/` at index `i` can legally start a JS/TS regex literal
+ * based on the preceding significant token in `out`.
+ */
+function canStartRegex(out) {
+  const trimmed = out.trimEnd();
+  if (!trimmed) return true;
+  const last = trimmed[trimmed.length - 1];
+  if ('=(,[!&|?:;{}~^+-*%<>'.includes(last)) return true;
+  if (trimmed.endsWith('=>')) return true;
+  const wordMatch = trimmed.match(/([A-Za-z_$][\w$]*)$/);
+  if (wordMatch) {
+    const kw = wordMatch[1];
+    if (
+      kw === 'return' ||
+      kw === 'case' ||
+      kw === 'throw' ||
+      kw === 'else' ||
+      kw === 'do' ||
+      kw === 'in' ||
+      kw === 'of' ||
+      kw === 'typeof' ||
+      kw === 'void' ||
+      kw === 'delete' ||
+      kw === 'await' ||
+      kw === 'yield' ||
+      kw === 'new'
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Safely strip standalone `debugger` or `console.log/debug/info` lines outside strings/templates,
+ * skipping any line directly preceded by a braceless control-flow header (`if (...)`, `else`, etc.).
+ */
+function stripSafeStandaloneStatements(code, { stripDebugger, stripConsole }, stats) {
+  const lines = code.split('\n');
+  let inTemplate = false;
+  let prevNonEmpty = '';
+  const kept = [];
+
+  for (let idx = 0; idx < lines.length; idx++) {
+    const line = lines[idx];
+    const trimmed = line.trim();
+
+    // Track unescaped backticks conservatively so multiline template strings are never touched
+    let backticks = 0;
+    for (let k = 0; k < line.length; k++) {
+      if (line[k] === '\\') { k++; continue; }
+      if (line[k] === '`') backticks++;
+    }
+
+    const precededByBracelessFlow =
+      /(?:\)|\belse|\bdo)\s*$/.test(prevNonEmpty) && !/[{;]\s*$/.test(prevNonEmpty);
+
+    if (!inTemplate && !precededByBracelessFlow) {
+      if (stripDebugger && /^[ \t]*debugger\s*;?[ \t]*$/.test(line)) {
+        stats.removedDebugger++;
+        continue;
+      }
+      if (stripConsole && /^[ \t]*console\.(log|debug|info)\([^;\n]*\)\s*;?[ \t]*$/.test(line)) {
+        stats.removedConsole++;
+        continue;
+      }
+    }
+
+    if (backticks % 2 === 1) inTemplate = !inTemplate;
+    kept.push(line);
+    if (trimmed) prevNonEmpty = trimmed;
+  }
+
+  return kept.join('\n');
+}
+
+/**
+ * Lexer-aware comment cleaner for JS/TS/JSX/TSX/CSS.
+ * Preserves strings, template literals, regex literals, JSX expression comments (removed cleanly),
+ * CSS unquoted URLs (CSS only strips block comments), directives, licenses, docstrings, and TODOs.
  */
 export function cleanCStyleComments(code, options = {}) {
   const {
@@ -41,6 +126,8 @@ export function cleanCStyleComments(code, options = {}) {
     stripComments = true,
     stripConsole = false,
     stripDebugger = true,
+    isCss = false,
+    isJsx = false,
   } = options;
 
   const stats = {
@@ -60,7 +147,8 @@ export function cleanCStyleComments(code, options = {}) {
   let out = '';
   let i = 0;
   const len = code.length;
-  let state = 'code'; // code | single | double | template
+  let state = 'code'; // code | single | double | template | regex
+  let inRegexClass = false;
 
   while (i < len) {
     const ch = code[i];
@@ -73,7 +161,7 @@ export function cleanCStyleComments(code, options = {}) {
         i += 2;
         continue;
       }
-      if (ch === "'") state = 'code';
+      if (ch === "'" || ch === '\n') state = 'code';
       i++;
       continue;
     }
@@ -85,7 +173,7 @@ export function cleanCStyleComments(code, options = {}) {
         i += 2;
         continue;
       }
-      if (ch === '"') state = 'code';
+      if (ch === '"' || ch === '\n') state = 'code';
       i++;
       continue;
     }
@@ -102,8 +190,32 @@ export function cleanCStyleComments(code, options = {}) {
       continue;
     }
 
+    if (state === 'regex') {
+      out += ch;
+      if (ch === '\\' && i + 1 < len) {
+        out += code[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === '[') inRegexClass = true;
+      else if (ch === ']') inRegexClass = false;
+      else if ((ch === '/' && !inRegexClass) || ch === '\n') {
+        state = 'code';
+        inRegexClass = false;
+      }
+      i++;
+      continue;
+    }
+
     // In code state
+    // JSX text content apostrophe guard: in JSX files, skip `>` ... `<` text nodes containing apostrophes
     if (ch === "'") {
+      // If JSX and preceded by a letter (e.g. "Don't"), treat as plain text apostrophe, not a string delimiter
+      if (isJsx && i > 0 && /[A-Za-z]/.test(code[i - 1]) && i + 1 < len && /[A-Za-z]/.test(code[i + 1])) {
+        out += ch;
+        i++;
+        continue;
+      }
       state = 'single';
       out += ch;
       i++;
@@ -115,15 +227,15 @@ export function cleanCStyleComments(code, options = {}) {
       i++;
       continue;
     }
-    if (ch === '`') {
+    if (ch === '`' && !isCss) {
       state = 'template';
       out += ch;
       i++;
       continue;
     }
 
-    // Single-line comment //
-    if (stripComments && ch === '/' && next === '/') {
+    // Single-line comment // (never strip // in CSS because url(https://...) is unquoted!)
+    if (stripComments && !isCss && ch === '/' && next === '/') {
       const start = i;
       while (i < len && code[i] !== '\n') i++;
       const raw = code.slice(start, i);
@@ -135,13 +247,12 @@ export function cleanCStyleComments(code, options = {}) {
       } else {
         stats.removedComments++;
         if (decision.reason === 'dead-code') stats.removedDeadCodeComments++;
-        // Trim trailing whitespace right before the removed comment on the same line
         out = out.replace(/[ \t]+$/, '');
       }
       continue;
     }
 
-    // Block comment /* ... */
+    // Block comment /* ... */ (including JSX `{/* ... */}`)
     if (stripComments && ch === '/' && next === '*') {
       const start = i;
       i += 2;
@@ -157,7 +268,31 @@ export function cleanCStyleComments(code, options = {}) {
       } else {
         stats.removedComments++;
         if (decision.reason === 'dead-code') stats.removedDeadCodeComments++;
+        // Check if this block comment was a JSX expression `{/* ... */}`
+        const trimmedOut = out.trimEnd();
+        const restTrim = code.slice(i).trimStart();
+        if (trimmedOut.endsWith('{') && restTrim.startsWith('}')) {
+          out = trimmedOut.slice(0, -1);
+          const closePos = code.indexOf('}', i);
+          if (closePos !== -1) i = closePos + 1;
+        } else {
+          // Preserve a single space if removing the block comment would merge two adjacent identifier tokens
+          const prevChar = out.length ? out[out.length - 1] : '';
+          const nextChar = i < len ? code[i] : '';
+          if (/[A-Za-z0-9_$]/.test(prevChar) && /[A-Za-z0-9_$]/.test(nextChar)) {
+            out += ' ';
+          }
+        }
       }
+      continue;
+    }
+
+    // JS/TS Regex literal `/pattern/`
+    if (!isCss && ch === '/' && next !== '/' && next !== '*' && canStartRegex(out)) {
+      state = 'regex';
+      inRegexClass = false;
+      out += ch;
+      i++;
       continue;
     }
 
@@ -166,20 +301,8 @@ export function cleanCStyleComments(code, options = {}) {
   }
 
   let cleaned = out;
-
-  if (stripDebugger) {
-    cleaned = cleaned.replace(/^[ \t]*debugger\s*;?[ \t]*$/gm, () => {
-      stats.removedDebugger++;
-      return '';
-    });
-  }
-
-  if (stripConsole) {
-    // Only strip standalone single-line console.log/debug/info statements to remain safe
-    cleaned = cleaned.replace(/^[ \t]*console\.(log|debug|info)\([^;\n]*\)\s*;?[ \t]*$/gm, () => {
-      stats.removedConsole++;
-      return '';
-    });
+  if (!isCss && (stripDebugger || stripConsole)) {
+    cleaned = stripSafeStandaloneStatements(cleaned, { stripDebugger, stripConsole }, stats);
   }
 
   // Collapse 3+ blank lines down to at most 2
@@ -225,6 +348,11 @@ export function cleanPythonComments(code, options = {}) {
 
     while (i < line.length) {
       if (inTriple) {
+        if (line[i] === '\\' && i + 1 < line.length) {
+          out += line[i] + line[i + 1];
+          i += 2;
+          continue;
+        }
         if (line.slice(i, i + 3) === inTriple) {
           out += inTriple;
           i += 3;

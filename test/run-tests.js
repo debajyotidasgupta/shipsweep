@@ -336,7 +336,7 @@ await test('E2E subscription handover & license keys: ZIP -> 402 -> webhook -> d
 
     // 7. Restart-recovery credit redemption works once (and cannot be replayed twice!)
     process.env.RECEIPT_SIGNING_SECRET = whsec;
-    const creditToken = signReceiptToken({ scanId: 'expired123456789', checkoutId: 'chk_credit_once', tierId: 'pro' });
+    const creditToken = signReceiptToken({ scanId: 'expired123456789', checkoutId: `chk_credit_${Date.now()}`, tierId: 'pro' });
     const fd2 = new FormData();
     fd2.append('repo', new Blob([zip.toBuffer()], { type: 'application/zip' }), 'reupload.zip');
     const redeem1 = await fetch(`${base}/api/scan/zip`, {
@@ -499,10 +499,102 @@ await test('E2E authenticated Clerk + Polar in-app billing: auto-unlock, billing
     assert.equal(portalRes.status, 200);
     const portal = await portalRes.json();
     assert.ok(portal.url.includes('mock_session_123'));
+
+    // 7. Adversarial: Sample scan receipt-minting bypass MUST return HTTP 400
+    const samp = await (await fetch(`${base}/api/scan/sample`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json();
+    const exploitVerify = await fetch(`${base}/api/scan/${samp.scanId}/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId: 'forged_sess_123' }),
+    });
+    assert.equal(exploitVerify.status, 400, 'Sample scans must never mint paid receipts');
+
+    // 8. Adversarial: Affiliate ?ref= IDOR override MUST be ignored
+    const affRes = await fetch(`${base}/api/affiliates/me?ref=other_partner`, { headers: authHeader });
+    assert.equal(affRes.status, 200);
+    const affData = await affRes.json();
+    assert.equal(affData.refCode, '', 'Query ?ref= override must be ignored to prevent IDOR snooping');
+
+    // 9. Adversarial: Unauthenticated cross-user download of signed-in user scan MUST return 403
+    const stealRes = await fetch(`${base}/api/scan/${scan.scanId}/download/clean-zip`);
+    assert.equal(stealRes.status, 403, 'Unauthenticated caller must not download another user scan');
   } finally {
     serverProc.kill();
     mockPolar.close();
   }
+});
+
+await test('Adversarial engine hardening: regex/JSX/CSS preservation, vibe-code rules, secret masking, .env quarantine & cert', async () => {
+  // 1. Regex literals, JSX comments, CSS unquoted URLs, token merging & braceless if safety
+  const reOut = cleanCStyleComments(`const re = /https?:\\/\\//g; // strip me\nconst r2 = /foo/*bar*/;\nreturn/*keep-space*/val;\nif (isDev)\n  console.log("x");\nchargeCard();`, {
+    stripComments: true,
+    stripConsole: true,
+  }).code;
+  assert.ok(reOut.includes('/https?:\\/\\//g;'), 'JS regex literal with // preserved intact');
+  assert.ok(reOut.includes('/foo/*bar*/;'), 'JS regex literal with /* preserved intact');
+  assert.ok(reOut.includes('return val;'), 'Block comment removal preserves token spacing');
+  assert.ok(reOut.includes('console.log("x");'), 'Braceless if body console.log not stripped unsafely');
+
+  const jsxOut = cleanCStyleComments(`export function C(){ return <div>{/* remove jsx comment */}<p>Don't break</p></div>; }`, {
+    stripComments: true,
+    isJsx: true,
+  }).code;
+  assert.ok(!jsxOut.includes('{}'), 'JSX comment removes enclosing braces cleanly');
+  assert.ok(jsxOut.includes("Don't break"), 'JSX text apostrophe preserved');
+
+  const cssOut = cleanCStyleComments(`body { background: url(https://cdn.example.com/bg.png); /* strip me */ }`, {
+    stripComments: true,
+    isCss: true,
+  }).code;
+  assert.ok(cssOut.includes('url(https://cdn.example.com/bg.png)'), 'CSS unquoted URL preserved');
+  assert.ok(!cssOut.includes('strip me'), 'CSS block comment stripped');
+
+  // 2. Modern SaaS / Vibe-code checks + zero false positives + secret redaction + .env quarantine + Launch Cert
+  const files = [
+    { path: '.env', content: 'DATABASE_URL=postgres://admin:UltraSecret99@db.prod/app\nSTRIPE_KEY=sk_live_TESTVALUE99999999999999\n' },
+    { path: 'src/Client.tsx', content: `'use client';\nimport Stripe from 'stripe';\nconst k = process.env.NEXT_PUBLIC_STRIPE_SECRET_KEY;\nconst ui = \`Select \${count} items\`;\nconst m = /a/.exec(\`\${k}\`);\n` },
+    { path: 'supabase/migrations/001.sql', content: 'CREATE TABLE orders (id uuid primary key, user_id uuid);\n' },
+    { path: 'firestore.rules', content: 'service cloud.firestore { match /databases/{d}/documents { match /{x=**} { allow read, write: if true; } } }\n' },
+    { path: 'app/api/chat/route.ts', content: 'export async function POST(req) { return openai.chat.completions.create({}); }\n' },
+    { path: 'app/api/webhook/route.ts', content: 'app.post("/webhook/stripe", (req, res) => { res.json({ ok: true }); });\n' },
+    { path: 'src/auth.js', content: 'res.cookie("sid", t, { httpOnly: false, secure: false });\nconst a = new Agent({ rejectUnauthorized: false });\n' },
+    { path: 'worker/load.py', content: 'import yaml\ndata = yaml.load(raw)\nsafe = yaml.load(raw, Loader=yaml.SafeLoader)\n' },
+  ];
+  const { report, artifacts } = await runPipeline(files, { projectName: 'vibe-hardening-test', stripComments: true, minify: true });
+  const ruleIds = new Set(report.findings.map((f) => f.ruleId));
+
+  assert.ok(ruleIds.has('vibe-client-sdk-import'), 'Detects server SDK inside use client');
+  assert.ok(ruleIds.has('vibe-client-secret-leak'), 'Detects NEXT_PUBLIC_* secret var');
+  assert.ok(ruleIds.has('vibe-missing-rls'), 'Detects SQL table missing RLS');
+  assert.ok(ruleIds.has('vibe-firestore-open-rules'), 'Detects open Firestore rules');
+  assert.ok(ruleIds.has('vibe-unprotected-paid-route'), 'Detects unprotected AI wallet-drain route');
+  assert.ok(ruleIds.has('vibe-unverified-webhook'), 'Detects unverified webhook route');
+  assert.ok(!ruleIds.has('sec-sql-injection'), 'Must NOT falsely flag UI string "Select ${count} items" as SQLi');
+  assert.ok(!ruleIds.has('sec-cmd-injection'), 'Must NOT falsely flag RegExp.exec() as OS command injection');
+
+  // Secrets must NEVER leak raw into report JSON OR AI promptPack
+  const serialized = JSON.stringify(report);
+  assert.ok(!serialized.includes('UltraSecret99'), 'Raw .env password must never appear in report or AI promptPack');
+  assert.ok(!serialized.includes('TESTVALUE99999999999999'), 'Raw Stripe key must never appear in report or AI promptPack');
+
+  // Verify clean-source.zip quarantined .env, created .env.example + SHIPSWEEP-CERTIFICATE.md, and auto-hardened flags
+  const cleanZip = new AdmZip(artifacts.cleanZipBuffer);
+  const cleanEntries = cleanZip.getEntries().map((e) => e.entryName);
+  assert.ok(!cleanEntries.includes('.env'), 'Live .env must be quarantined out of clean-source.zip');
+  assert.ok(cleanEntries.includes('.env.example'), 'Redacted .env.example must be generated');
+  assert.ok(cleanEntries.includes('SHIPSWEEP-CERTIFICATE.md'), 'Pre-Launch Audit Certificate must be bundled');
+  const authClean = cleanZip.readAsText('src/auth.js');
+  assert.ok(authClean.includes('httpOnly: true') && authClean.includes('rejectUnauthorized: true'), 'Auto-hardens cookie & TLS flags');
+  const pyClean = cleanZip.readAsText('worker/load.py');
+  assert.ok(pyClean.includes('yaml.safe_load(raw)'), 'Auto-hardens unsafe yaml.load() to yaml.safe_load()');
+
+  // Verify NaN webhook timestamp rejected & polar_whs_ UTF-8 secret accepted
+  const whBody = JSON.stringify({ type: 'order.paid' });
+  const whTs = String(Math.floor(Date.now() / 1000));
+  const polarSecret = 'polar_whs_test_utf8_secret_12345';
+  const validSig = crypto.createHmac('sha256', Buffer.from(polarSecret, 'utf8')).update(`msg_utf8.${whTs}.${whBody}`).digest('base64');
+  assert.equal(verifyStandardWebhookSignature(whBody, { 'webhook-id': 'msg_utf8', 'webhook-timestamp': whTs, 'webhook-signature': `v1,${validSig}` }, polarSecret), true);
+  assert.equal(verifyStandardWebhookSignature(whBody, { 'webhook-id': 'msg_nan', 'webhook-timestamp': 'not-a-number', 'webhook-signature': `v1,${validSig}` }, polarSecret), false);
 });
 
 console.log(`\nAll ${passed} tests passed.\n`);

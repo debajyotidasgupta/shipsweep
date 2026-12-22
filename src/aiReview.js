@@ -63,10 +63,11 @@ export async function runStructuredAiReview({ promptPack, apiKey, model = DEFAUL
     throw new Error('Detailed AI Review is temporarily unavailable. Please try again later.');
   }
 
+  const isReasoningModel = /^(?:o1|o3|o4|gpt-5|gpt-6)/i.test(model);
   const body = {
     model,
     max_completion_tokens: maxOutputTokens,
-    reasoning_effort: process.env.OPENAI_REASONING_EFFORT || 'low',
+    ...(isReasoningModel ? { reasoning_effort: process.env.OPENAI_REASONING_EFFORT || 'low' } : {}),
     response_format: {
       type: 'json_schema',
       json_schema: REVIEW_SCHEMA,
@@ -88,6 +89,7 @@ export async function runStructuredAiReview({ promptPack, apiKey, model = DEFAUL
       Authorization: `Bearer ${key}`,
     },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(45_000),
   });
 
   const data = await res.json();

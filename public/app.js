@@ -539,8 +539,10 @@ function openClerkSignIn({ redirectToDashboard = true } = {}) {
   });
 }
 
-$('navSignInBtn')?.addEventListener('click', openClerkSignIn);
-$('studioSignInBtn')?.addEventListener('click', openClerkSignIn);
+$('navSignInBtn')?.addEventListener('click', () => openClerkSignIn({ redirectToDashboard: true }));
+$('studioSignInBtn')?.addEventListener('click', () => {
+  openClerkSignIn({ redirectToDashboard: !state.scanId || state.isSample });
+});
 $('navBillingBtn')?.addEventListener('click', openBillingModal);
 $('studioBillingBtn')?.addEventListener('click', () => {
   if (state.clerkUser) openBillingModal();
@@ -808,7 +810,7 @@ async function validateAndApplyLicense(rawKey, { silent = false, unlockCurrentSc
   } finally {
     if (btn && !silent) {
       btn.disabled = false;
-      btn.textContent = 'Activate Key';
+      btn.textContent = 'Activate';
     }
   }
 }
@@ -940,7 +942,11 @@ async function startSubscriptionCheckout({ plan, interval, scanId = '', buttonEl
       }
       closeBillingModal();
       await refreshAccountBilling({ fresh: true, unlockCurrent: true });
-      setStatus(`Your ${data.tier?.name || ''} subscription already covers this plan.`.trim());
+      setStatus(
+        data.upgraded
+          ? `Plan upgraded cleanly to ${data.tier?.name || 'your new plan'} (prorated in-place, no duplicate billing).`
+          : `Your ${data.tier?.name || ''} subscription already covers this plan.`.trim()
+      );
       return;
     }
     window.location.href = data.url;
@@ -1008,7 +1014,7 @@ $('scanZipBtn').addEventListener('click', async () => {
       return json;
     });
     if (data.unlockedByAccount) {
-      setStatus(`Swept & automatically unlocked via your ${data.tier?.name || 'Pro'} subscription in ${data.report.meta.durationMs} ms.`);
+      setStatus(`Swept & automatically unlocked via your ${data.unlockedTier?.name || data.tier?.name || 'Pro'} subscription in ${data.report.meta.durationMs} ms.`);
     } else if (data.unlockedByLicense) {
       setStatus(`Swept & unlocked via license key in ${data.report.meta.durationMs} ms · $0.00 AI tokens spent.`);
     } else if (data.licenseUpgradeNeeded) {
@@ -1055,7 +1061,7 @@ async function triggerGithubScan() {
       return json;
     });
     if (data.unlockedByAccount) {
-      setStatus(`Swept & automatically unlocked ${data.report.meta.projectName} via your ${data.tier?.name || 'Pro'} subscription in ${data.report.meta.durationMs} ms.`);
+      setStatus(`Swept & automatically unlocked ${data.report.meta.projectName} via your ${data.unlockedTier?.name || data.tier?.name || 'Pro'} subscription in ${data.report.meta.durationMs} ms.`);
     } else if (data.unlockedByLicense) {
       setStatus(`Swept & unlocked ${data.report.meta.projectName} via license key in ${data.report.meta.durationMs} ms.`);
     } else if (data.licenseUpgradeNeeded) {
@@ -1097,10 +1103,10 @@ $('unlockBtn')?.addEventListener('click', () => {
   });
 });
 
-// Live re-sweep when options change on sample repo
+// Live re-sweep when options change on sample repo only (never overwrite user ZIP or GitHub scans!)
 document.querySelectorAll('.opt-chip input').forEach((inp) => {
   inp.addEventListener('change', () => {
-    if (!state.file && state.report) {
+    if (state.isSample && state.report) {
       runSampleScan({ scrollToStudio: false, silent: true });
     }
   });
@@ -1161,7 +1167,7 @@ function renderAiResult(data) {
   if (!box) return;
 
   if (data.structured && Array.isArray(data.structured.findings)) {
-    rawOut.hidden = true;
+    if (rawOut) rawOut.hidden = true;
     box.hidden = false;
     const { summary, findings } = data.structured;
     const usageText = data.usage
@@ -1229,13 +1235,18 @@ function renderAiResult(data) {
     return;
   }
 
-  // Fallback raw text
-  box.hidden = true;
-  rawOut.hidden = false;
-  rawOut.textContent = data.raw || data.review || 'No output returned.';
+  // Fallback raw text (safe even when #aiReviewOutput is not in DOM)
+  if (rawOut) {
+    box.hidden = true;
+    rawOut.hidden = false;
+    rawOut.textContent = data.raw || data.review || 'No output returned.';
+  } else {
+    box.hidden = false;
+    box.innerHTML = `<pre class="ai-fix-code">${escapeHtml(data.raw || data.review || 'No output returned.')}</pre>`;
+  }
 }
 
-async function executeAiReview(apiKey = '') {
+async function executeAiReview() {
   if (!state.scanId) return;
   const box = $('aiStructuredOutput');
   const rawOut = $('aiReviewOutput');
@@ -1262,13 +1273,7 @@ async function executeAiReview(apiKey = '') {
   }
 }
 
-$('runIncludedAiBtn')?.addEventListener('click', () => executeAiReview(''));
-
-$('runAiBtn')?.addEventListener('click', () => {
-  const apiKey = $('byokInput').value.trim();
-  if (!apiKey) return;
-  executeAiReview(apiKey);
-});
+$('runIncludedAiBtn')?.addEventListener('click', () => executeAiReview());
 
 // ── Animated Master-Detail Findings Screen Viewer ────────────────────────────
 function getFilteredFindings() {
@@ -1497,8 +1502,7 @@ function startTour() {
     const items = getFilteredFindings();
     if (items.length <= 1) return;
     state.activeFindingIdx = (state.activeFindingIdx + 1) % items.length;
-    rail.scrollTop = 0;
-  renderActiveInspector(items);
+    renderActiveInspector(items);
   }, 3600);
 }
 
@@ -1511,7 +1515,6 @@ $('svPrevBtn')?.addEventListener('click', () => {
   const items = getFilteredFindings();
   if (!items.length) return;
   state.activeFindingIdx = (state.activeFindingIdx - 1 + items.length) % items.length;
-  rail.scrollTop = 0;
   renderActiveInspector(items);
 });
 $('svNextBtn')?.addEventListener('click', () => {
@@ -1519,7 +1522,6 @@ $('svNextBtn')?.addEventListener('click', () => {
   const items = getFilteredFindings();
   if (!items.length) return;
   state.activeFindingIdx = (state.activeFindingIdx + 1) % items.length;
-  rail.scrollTop = 0;
   renderActiveInspector(items);
 });
 $('findingsViewer')?.addEventListener('mouseenter', () => {

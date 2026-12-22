@@ -1,8 +1,11 @@
 /**
- * Curated deterministic static analysis rules for ShipSweep.
- * Covers real code vulnerabilities (SQLi, RCE, Path Traversal, Auth Bypass, XSS, SSRF,
- * Unsafe Deserialization, Weak Crypto, Insecure Cookies) alongside secret leaks & hygiene.
- * Zero LLM tokens required.
+ * Curated deterministic static analysis & modern SaaS / vibe-code launch-gate rules.
+ * Covers:
+ *  - Hardcoded secrets & live credentials (masked server-side before report/AI output)
+ *  - Real code vulnerabilities (SQLi, RCE, Path Traversal, Auth Bypass, XSS, SSRF, Weak Crypto)
+ *  - Modern AI-app / SaaS launch blockers (Next.js/Vite client secret leaks, Supabase/Firebase RLS gaps,
+ *    unprotected LLM/payment wallet-drain routes, unverified payment webhooks)
+ *  - Safe deterministic auto-fixable hygiene rules
  */
 
 export const SECRET_RULES = [
@@ -75,19 +78,19 @@ export const SECRET_RULES = [
     severity: 'high',
     category: 'secrets',
     title: 'Hardcoded Password or Secret Assignment',
-    pattern: /\b(?:password|passwd|db_pass|secret_key|jwt_secret)\s*[:=]\s*['"`](?!<|\$\{|process\.env|os\.getenv|your_|changeme|example|xxx|test\b)[^'"`\n]{8,}['"`]/gi,
+    pattern: /\b(?:password|passwd|db_pass|secret_key|jwt_secret)\s*[:=]\s*['"`](?!<|\$\{|process\.env|os\.getenv|your_|changeme|example|xxx|test\b)[^'"`\n]{8,120}['"`]/gi,
     advice: 'Move credentials to environment variables and rotate any exposed password.',
   },
 ];
 
 export const SECURITY_RULES = [
-  // ── Critical real code vulnerabilities ─────────────────────────────────────
+  // ── Critical real code vulnerabilities (ReDoS-safe, bounded quantifiers) ───
   {
     id: 'sec-sql-injection',
     severity: 'critical',
     category: 'injection',
     title: 'SQL Injection via Unparameterized Query',
-    pattern: /(?:SELECT|INSERT|UPDATE|DELETE)\s+[^\n;]*(?:\$\{[^}]+\}|['"]\s*\+\s*[a-zA-Z_$]|f['"][^\n]*\{[^}]+\})/gi,
+    pattern: /(?:SELECT\s+[^\n;]{1,120}\s+FROM\s+|INSERT\s+INTO\s+|UPDATE\s+[A-Za-z_][\w."`]{0,60}\s+SET\s+|DELETE\s+FROM\s+)[^\n;]{0,180}(?:\$\{[^}\n]{1,80}\}|['"]\s*\+\s*[a-zA-Z_$][\w$.]{0,40}|%s[^\n;]{0,30}%\s*\(?[a-zA-Z_]|f['"][^\n]{0,120}\{[^}\n]{1,60}\})/gi,
     advice: 'Use parameterized queries / prepared statements ($1, ?) or an ORM query builder instead of interpolating user input into SQL.',
   },
   {
@@ -95,7 +98,7 @@ export const SECURITY_RULES = [
     severity: 'critical',
     category: 'rce',
     title: 'OS Command Injection (`shell=True` / Dynamic `exec`)',
-    pattern: /(?:subprocess\.[a-zA-Z_]+\([^)]*shell\s*=\s*True|os\.system\s*\(\s*f?['"][^)]*\{|\bexec(?:Sync)?\s*\(\s*`[^`]*\$\{)/g,
+    pattern: /(?:subprocess\.[a-zA-Z_]+\([^)\n]{0,160}shell\s*=\s*True|os\.system\s*\(\s*f?['"][^)\n]{0,160}\{|(?:child_process\.|(?<![.\w]))execSync\s*\(\s*`[^`\n]{0,160}\$\{|child_process\.exec\s*\(\s*`[^`\n]{0,160}\$\{)/g,
     advice: 'Pass arguments as an immutable array with shell=False / execFile() and strictly allowlist user parameters.',
   },
   {
@@ -103,7 +106,7 @@ export const SECURITY_RULES = [
     severity: 'critical',
     category: 'file-access',
     title: 'Arbitrary File Read / Path Traversal',
-    pattern: /(?:fs\.(?:readFile|readFileSync|createReadStream)|open)\s*\([^)\n]*(?:req\.(?:query|params|body)|request\.(?:args|form))/g,
+    pattern: /(?:fs(?:\.promises)?\.(?:readFile|readFileSync|createReadStream)|res\.sendFile|(?<![.\w])open)\s*\([^)\n]{0,160}(?:req\.(?:query|params|body)|request\.(?:args|form))/g,
     advice: 'Resolve with path.resolve(), verify the normalized path starts with your safe base directory, and reject ".." segments.',
   },
   {
@@ -127,8 +130,17 @@ export const SECURITY_RULES = [
     severity: 'critical',
     category: 'rce',
     title: 'Unsafe Deserialization (`pickle.loads` / `yaml.load`)',
-    pattern: /\b(?:pickle\.loads?\s*\(|yaml\.load\s*\([^)]*(?!Loader\s*=\s*yaml\.SafeLoader)\))/g,
-    advice: 'Deserializing untrusted pickle/YAML payloads enables arbitrary code execution. Switch to JSON or yaml.safe_load().',
+    pattern: /\b(?:pickle\.loads?\s*\(|yaml\.load\s*\((?![^)\n]*SafeLoader)[^)\n]{1,120}\))/g,
+    autoFixable: true,
+    advice: 'Deserializing untrusted pickle/YAML payloads enables arbitrary code execution. ShipSweep auto-hardens yaml.load() to yaml.safe_load() in clean-source.zip.',
+  },
+  {
+    id: 'vibe-client-secret-leak',
+    severity: 'critical',
+    category: 'bundle-leak',
+    title: 'Server Secret Exposed to Client Bundle (`NEXT_PUBLIC_` / `VITE_`)',
+    pattern: /\b(?:NEXT_PUBLIC|VITE|REACT_APP)_[A-Z0-9_]*(?:SECRET|PRIVATE|SERVICE_ROLE|API_KEY|DATABASE_URL|ACCESS_TOKEN|ADMIN_KEY)[A-Z0-9_]*\b/g,
+    advice: 'Variables prefixed with NEXT_PUBLIC_ or VITE_ are inlined into public browser JavaScript. Move this secret to a server-only env var immediately.',
   },
 
   // ── High real code vulnerabilities ─────────────────────────────────────────
@@ -154,7 +166,8 @@ export const SECURITY_RULES = [
     category: 'crypto',
     title: 'TLS Certificate Verification Disabled',
     pattern: /(?:rejectUnauthorized\s*:\s*false|verify\s*=\s*False)/g,
-    advice: 'Re-enable TLS verification so outbound requests cannot be intercepted via MITM attacks.',
+    autoFixable: true,
+    advice: 'ShipSweep auto-hardens rejectUnauthorized: false to true in clean-source.zip so outbound requests resist MITM attacks.',
   },
   {
     id: 'sec-weak-hash',
@@ -180,14 +193,15 @@ export const SECURITY_RULES = [
     category: 'auth',
     title: 'Insecure Cookie Flags (`httpOnly: false` / `secure: false`)',
     pattern: /(?:httpOnly\s*:\s*false|secure\s*:\s*false)/g,
-    advice: 'Set httpOnly: true, secure: true, and sameSite: "lax" on session and auth cookies to mitigate XSS theft.',
+    autoFixable: true,
+    advice: 'ShipSweep auto-hardens httpOnly and secure flags to true in clean-source.zip to prevent session cookie theft.',
   },
   {
     id: 'sec-stack-exposure',
     severity: 'medium',
     category: 'exposure',
     title: 'Raw Stack Trace Returned to Client',
-    pattern: /res\.(?:status\(\d+\)\.)?(?:json|send)\s*\([^)]*\berr\.stack\b/g,
+    pattern: /res\.(?:status\(\d+\)\.)?(?:json|send)\s*\([^)\n]{0,120}\berr\.stack\b/g,
     advice: 'Log err.stack server-side only and return a generic error ID/message to clients in production.',
   },
   {
@@ -250,4 +264,42 @@ export const SEVERITY_WEIGHTS = {
 export function maskSecret(str) {
   if (!str || str.length <= 10) return '***';
   return `${str.slice(0, 6)}...${str.slice(-4)}`;
+}
+
+/**
+ * Mask all known secret tokens, private keys, password literals, and .env values
+ * inside any text snippet BEFORE storing in reports or transmitting to Detailed AI Review.
+ */
+export function redactSecretsInText(text, { isEnvFile = false } = {}) {
+  if (!text) return '';
+  let out = String(text);
+
+  if (isEnvFile) {
+    out = out
+      .split('\n')
+      .map((line) => {
+        const m = line.match(/^(\s*(?:\d+\s*\|\s*)?(?:export\s+)?[A-Za-z_][A-Za-z0-9_]*\s*=\s*)(.+)$/);
+        if (!m) return line;
+        const val = m[2].trim();
+        if (!val || val.startsWith('#')) return line;
+        return `${m[1]}[REDACTED]`;
+      })
+      .join('\n');
+  }
+
+  for (const rule of SECRET_RULES) {
+    if (rule.id === 'secret-password-literal') {
+      out = out.replace(
+        /(\b(?:password|passwd|db_pass|secret_key|jwt_secret)\s*[:=]\s*['"`])([^'"`\n]{4,120})(['"`])/gi,
+        '$1[REDACTED]$3'
+      );
+      continue;
+    }
+    const re = new RegExp(rule.pattern.source, rule.pattern.flags);
+    out = out.replace(re, (match) => maskSecret(match));
+  }
+
+  // Also mask credentials embedded in connection strings (postgres://user:pass@host)
+  out = out.replace(/((?:postgres|postgresql|mysql|mongodb(?:\+srv)?|redis):\/\/[^:/@\s]+:)([^@\s]+)(@)/gi, '$1[REDACTED]$3');
+  return out;
 }

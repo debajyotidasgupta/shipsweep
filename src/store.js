@@ -14,14 +14,36 @@ import path from 'node:path';
 
 const STORE_DIR = path.join(os.tmpdir(), 'shipsweep-store');
 const AI_USAGE_FILE = path.join(STORE_DIR, 'ai-usage.json');
+const REDEEMED_FILE = path.join(STORE_DIR, 'redeemed-checkouts.json');
 const UNPAID_TTL_MS = 60 * 60 * 1000; // 60 min
 const PAID_TTL_MS = 24 * 60 * 60 * 1000; // 24 hrs
 const MAX_RAM_SCANS = 50;
+const EPHEMERAL_FALLBACK_SECRET = crypto.randomBytes(32).toString('hex');
 
 const ramScans = new Map();
 const checkoutIndex = new Map(); // checkoutId -> scanId
-const redeemedCheckouts = new Set(); // checkoutIds already converted into an unlocked scan
+let redeemedCheckouts = null;
 let aiUsageState = null;
+
+function loadRedeemedCheckouts() {
+  if (redeemedCheckouts) return redeemedCheckouts;
+  redeemedCheckouts = new Set();
+  try {
+    if (fs.existsSync(REDEEMED_FILE)) {
+      const list = JSON.parse(fs.readFileSync(REDEEMED_FILE, 'utf8'));
+      if (Array.isArray(list)) list.forEach((x) => redeemedCheckouts.add(String(x)));
+    }
+  } catch { /* ignore */ }
+  return redeemedCheckouts;
+}
+
+function saveRedeemedCheckouts() {
+  try {
+    ensureDir();
+    const list = [...loadRedeemedCheckouts()].slice(-2000);
+    fs.writeFileSync(REDEEMED_FILE, JSON.stringify(list));
+  } catch { /* non-fatal */ }
+}
 
 function currentYearMonth() {
   const d = new Date();
@@ -93,6 +115,24 @@ export function consumeLicenseAiUsage(keyId, monthlyLimit = 60) {
   };
 }
 
+export function refundLicenseAiUsage(keyId, monthlyLimit = 60) {
+  const ym = currentYearMonth();
+  const state = loadAiUsage();
+  const bucketKey = `${ym}:${keyId}`;
+  const used = Number(state[bucketKey] || 0);
+  if (used > 0) {
+    state[bucketKey] = used - 1;
+    saveAiUsage(state);
+  }
+  const nextUsed = Number(state[bucketKey] || 0);
+  return {
+    period: ym,
+    used: nextUsed,
+    limit: monthlyLimit,
+    remaining: Math.max(0, monthlyLimit - nextUsed),
+  };
+}
+
 function ensureDir() {
   fs.mkdirSync(STORE_DIR, { recursive: true });
 }
@@ -102,7 +142,7 @@ function getSigningSecret() {
     process.env.RECEIPT_SIGNING_SECRET ||
     process.env.POLAR_WEBHOOK_SECRET ||
     process.env.POLAR_ACCESS_TOKEN ||
-    'shipsweep-ephemeral-local-secret'
+    EPHEMERAL_FALLBACK_SECRET
   );
 }
 
@@ -115,7 +155,7 @@ function scanArtifactPath(id, name) {
 }
 
 function safeId(id) {
-  return typeof id === 'string' && /^[a-f0-9]{16}$/.test(id);
+  return typeof id === 'string' && /^[a-f0-9]{16,32}$/.test(id);
 }
 
 function persistScanToDisk(id, entry) {
@@ -129,6 +169,10 @@ function persistScanToDisk(id, entry) {
       tier: entry.tier,
       unlocked: entry.unlocked,
       checkoutId: entry.checkoutId || null,
+      ownerUserId: entry.ownerUserId || null,
+      ownerSessionId: entry.ownerSessionId || null,
+      licenseKeyId: entry.licenseKeyId || null,
+      licenseTierId: entry.licenseTierId || null,
       report: entry.report,
       aiReview: entry.aiReview || null,
     };
@@ -208,9 +252,34 @@ export function pruneExpiredScans() {
   }
 }
 
-export function createScanEntry(result, { isSample = false, tier, unlocked = false }) {
+export function pruneDiskExpiredScans() {
+  try {
+    if (!fs.existsSync(STORE_DIR)) return;
+    const now = Date.now();
+    for (const file of fs.readdirSync(STORE_DIR)) {
+      if (!file.endsWith('.meta.json')) continue;
+      const id = file.slice(0, -'.meta.json'.length);
+      if (!safeId(id)) continue;
+      try {
+        const meta = JSON.parse(fs.readFileSync(path.join(STORE_DIR, file), 'utf8'));
+        if (!meta?.expiresAt || now > meta.expiresAt) {
+          ramScans.delete(id);
+          deleteScanFromDisk(id);
+        }
+      } catch {
+        deleteScanFromDisk(id);
+      }
+    }
+  } catch { /* ignore */ }
+}
+
+// Automatically purge expired ephemeral disk files every 10 minutes (never holds event loop open)
+pruneDiskExpiredScans();
+setInterval(pruneDiskExpiredScans, 10 * 60 * 1000).unref();
+
+export function createScanEntry(result, { isSample = false, tier, unlocked = false, ownerUserId = null, ownerSessionId = null }) {
   pruneExpiredScans();
-  const id = crypto.randomBytes(8).toString('hex');
+  const id = crypto.randomBytes(16).toString('hex');
   const now = Date.now();
   const entry = {
     id,
@@ -221,11 +290,19 @@ export function createScanEntry(result, { isSample = false, tier, unlocked = fal
     tier,
     unlocked,
     checkoutId: null,
+    ownerUserId,
+    ownerSessionId,
+    licenseKeyId: null,
+    licenseTierId: null,
     aiReview: null,
   };
   ramScans.set(id, entry);
   if (!isSample) persistScanToDisk(id, entry);
   return entry;
+}
+
+export function updateScanMeta(entry) {
+  if (entry && !entry.isSample) persistScanToDisk(entry.id, entry);
 }
 
 export function getScanEntry(id) {
@@ -264,7 +341,7 @@ export function unlockScanEntry(scanId, checkoutId = null) {
   if (checkoutId) {
     entry.checkoutId = checkoutId;
     checkoutIndex.set(checkoutId, scanId);
-    redeemedCheckouts.add(checkoutId);
+    markCheckoutRedeemed(checkoutId);
   }
   entry.expiresAt = Date.now() + PAID_TTL_MS;
   if (!entry.isSample) persistScanToDisk(scanId, entry);
@@ -308,11 +385,33 @@ export function verifyReceiptToken(token) {
 }
 
 export function isCheckoutAlreadyRedeemed(checkoutId) {
-  return Boolean(checkoutId && redeemedCheckouts.has(checkoutId));
+  return Boolean(checkoutId && loadRedeemedCheckouts().has(String(checkoutId)));
 }
 
 export function markCheckoutRedeemed(checkoutId) {
-  if (checkoutId) redeemedCheckouts.add(checkoutId);
+  if (!checkoutId) return;
+  loadRedeemedCheckouts().add(String(checkoutId));
+  saveRedeemedCheckouts();
+}
+
+export function signSessionCookie(sid) {
+  const sig = crypto.createHmac('sha256', getSigningSecret()).update(`sid:${sid}`).digest('base64url');
+  return `${sid}.${sig}`;
+}
+
+export function verifySessionCookie(raw) {
+  if (!raw || typeof raw !== 'string' || !raw.includes('.')) return null;
+  const [sid, sig] = raw.split('.');
+  if (!/^[a-f0-9]{16,32}$/.test(sid)) return null;
+  const expected = crypto.createHmac('sha256', getSigningSecret()).update(`sid:${sid}`).digest('base64url');
+  try {
+    if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+      return null;
+    }
+    return sid;
+  } catch {
+    return null;
+  }
 }
 
 export function getStoreStats() {

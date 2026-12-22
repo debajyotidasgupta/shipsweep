@@ -160,6 +160,10 @@ async function getAuthHeaders(extra = {}) {
       if (token) headers.Authorization = `Bearer ${token}`;
     }
   } catch { /* ignore */ }
+  try {
+    const savedLic = (localStorage.getItem('shipsweep_license_key_v1') || '').trim();
+    if (savedLic) headers['x-shipsweep-license'] = savedLic;
+  } catch { /* ignore */ }
   return headers;
 }
 
@@ -447,7 +451,11 @@ async function startCheckout(plan, buttonEl = null) {
       if (buttonEl) { buttonEl.disabled = false; buttonEl.textContent = orig; }
       closeBillingModal();
       await refreshAccountBilling({ fresh: true });
-      setStatus(`Your ${data.tier?.name || ''} subscription already covers this plan.`.trim());
+      setStatus(
+        data.upgraded
+          ? `Plan upgraded cleanly to ${data.tier?.name || 'your new plan'} (prorated in-place, no duplicate billing).`
+          : `Your ${data.tier?.name || ''} subscription already covers this plan.`.trim()
+      );
       return;
     }
     window.location.href = data.url;
@@ -734,6 +742,36 @@ function getFilteredFindings() {
   return state.report.findings.filter((f) => state.sevFilter === 'all' || f.severity === state.sevFilter);
 }
 
+function buildCodeLinesHtml(finding) {
+  if (!finding.snippet) {
+    const fallback = finding.match
+      ? `// Flagged token in ${finding.file}\n${finding.match}`
+      : `// Reported at ${finding.file}:${finding.line}`;
+    return `<div class="sv-code-line sv-line-hot"><span class="sv-ln">${finding.line}</span><span class="sv-lc">${highlightCode(fallback)}</span></div>`;
+  }
+  const rawLines = finding.snippet.split('\n');
+  const parsed = rawLines.map((l) => {
+    const m = l.match(/^\s*(\d+)\s*\|\s?(.*)$/);
+    return m ? { num: Number(m[1]), text: m[2] } : { num: null, text: l };
+  });
+  const targetPos = parsed.findIndex((p) => p.num === finding.line);
+  const slice =
+    targetPos !== -1
+      ? parsed.slice(Math.max(0, targetPos - 4), Math.min(parsed.length, targetPos + 6))
+      : parsed.slice(0, 10);
+
+  return slice
+    .map((p) => {
+      const isHot = p.num === finding.line;
+      const display =
+        finding.category === 'secrets' && isHot && finding.match
+          ? p.text.replace(/(sk-(?:proj-|ant-)?|sk_live_|rk_live_|AKIA|ghp_|xox[baprs]-)[A-Za-z0-9_-]{8,}/g, '$1••••••••••••')
+          : p.text;
+      return `<div class="sv-code-line ${isHot ? 'sv-line-hot' : ''}"><span class="sv-ln">${p.num ?? ''}</span><span class="sv-lc">${highlightCode(display)}</span></div>`;
+    })
+    .join('');
+}
+
 function renderActiveFinding() {
   const list = getFilteredFindings();
   const stage = $('svInspector');
@@ -789,12 +827,7 @@ function renderActiveFinding() {
       startCheckout(planId, e.currentTarget);
     });
   } else {
-    const ctx = f.contextLines || [{ num: f.line, text: f.snippet || '', hot: true }];
-    const codeRows = ctx
-      .map(
-        (ln) => `<div class="sv-code-line ${ln.num === f.line || ln.hot ? 'sv-line-hot' : ''}"><span class="sv-ln">${ln.num}</span><span class="sv-lc">${highlightCode(ln.text)}</span></div>`
-      )
-      .join('');
+    const codeRows = buildCodeLinesHtml(f);
 
     stage.innerHTML = `
       <div class="sv-insp-head sv-animate">
@@ -802,10 +835,11 @@ function renderActiveFinding() {
           <span class="sev sev-${escapeHtml(f.severity)}">${escapeHtml(f.severity)}</span>
           <span class="sv-cat">${escapeHtml(f.category || 'check')}</span>
           ${f.isProofPreview ? '<span class="badge-proof">FREE PROOF PREVIEW</span>' : ''}
+          ${f.autoFixable ? '<span class="badge-subtle">Auto-fixed in clean ZIP</span>' : ''}
         </div>
         <span class="sv-insp-loc">${escapeHtml(f.file)}:${f.line}</span>
       </div>
-      <h4 class="sv-insp-title sv-animate">${escapeHtml(f.title)}</h4>
+      <h4 class="sv-insp-title sv-animate">${escapeHtml(f.title.replace(/`/g, ''))}</h4>
       <div class="sv-code-frame sv-animate">
         <div class="sv-code-head"><span>${escapeHtml(f.file)}</span><span>LINE ${f.line}</span></div>
         <div class="sv-code-body">${codeRows}</div>
@@ -816,8 +850,16 @@ function renderActiveFinding() {
       </div>`;
   }
 
+  const railEl = $('findingsList');
   document.querySelectorAll('#findingsList .sv-row').forEach((row, idx) => {
-    row.classList.toggle('active', idx === state.activeFindingIdx);
+    const isAct = idx === state.activeFindingIdx;
+    row.classList.toggle('active', isAct);
+    if (isAct && railEl) {
+      const rTop = row.offsetTop;
+      const rBot = rTop + row.offsetHeight;
+      if (rTop < railEl.scrollTop) railEl.scrollTop = rTop - 8;
+      else if (rBot > railEl.scrollTop + railEl.clientHeight) railEl.scrollTop = rBot - railEl.clientHeight + 8;
+    }
   });
 }
 
@@ -827,7 +869,7 @@ function renderFindingsViewer() {
   if (!list.length) {
     rail.innerHTML = `<div class="finding-empty">Clean</div>`;
     rail.scrollTop = 0;
-  renderActiveFinding();
+    renderActiveFinding();
     return;
   }
   rail.innerHTML = list
@@ -836,7 +878,7 @@ function renderFindingsViewer() {
       <button class="sv-row ${idx === state.activeFindingIdx ? 'active' : ''}" data-fidx="${idx}" type="button" role="option">
         <span class="sv-dot sv-dot-${escapeHtml(f.severity)}"></span>
         <span class="sv-row-main">
-          <strong>${escapeHtml(f.title)}</strong>
+          <strong>${escapeHtml(f.title.replace(/`/g, ''))}</strong>
           <small>${escapeHtml(f.file)}:${f.line}</small>
         </span>
       </button>`
@@ -845,8 +887,7 @@ function renderFindingsViewer() {
   rail.querySelectorAll('.sv-row').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.activeFindingIdx = Number(btn.dataset.fidx);
-      rail.scrollTop = 0;
-  renderActiveFinding();
+      renderActiveFinding();
     });
   });
   rail.scrollTop = 0;
@@ -857,14 +898,12 @@ $('svPrevBtn')?.addEventListener('click', () => {
   const list = getFilteredFindings();
   if (!list.length) return;
   state.activeFindingIdx = (state.activeFindingIdx - 1 + list.length) % list.length;
-  rail.scrollTop = 0;
   renderActiveFinding();
 });
 $('svNextBtn')?.addEventListener('click', () => {
   const list = getFilteredFindings();
   if (!list.length) return;
   state.activeFindingIdx = (state.activeFindingIdx + 1) % list.length;
-  rail.scrollTop = 0;
   renderActiveFinding();
 });
 
@@ -955,8 +994,9 @@ function renderSizes() {
 function renderAiResult(data) {
   const box = $('aiStructuredOutput');
   const rawOut = $('aiReviewOutput');
+  if (!box) return;
   if (data.structured && Array.isArray(data.structured.findings)) {
-    rawOut.hidden = true;
+    if (rawOut) rawOut.hidden = true;
     box.hidden = false;
     const { summary, findings } = data.structured;
     const usageText = data.usage ? `${data.usage.prompt_tokens || 0} in / ${data.usage.completion_tokens || 0} out tokens` : '';
@@ -1007,9 +1047,14 @@ function renderAiResult(data) {
     });
     return;
   }
-  box.hidden = true;
-  rawOut.hidden = false;
-  rawOut.textContent = data.raw || 'No output returned.';
+  if (rawOut) {
+    box.hidden = true;
+    rawOut.hidden = false;
+    rawOut.textContent = data.raw || 'No output returned.';
+  } else {
+    box.hidden = false;
+    box.innerHTML = `<pre class="ai-fix-code">${escapeHtml(data.raw || 'No output returned.')}</pre>`;
+  }
 }
 
 async function runAiReview() {
@@ -1036,11 +1081,7 @@ async function runAiReview() {
   }
 }
 
-$('runIncludedAiBtn')?.addEventListener('click', () => runAiReview(''));
-$('runAiBtn')?.addEventListener('click', () => {
-  const key = $('byokInput').value.trim();
-  if (key) runAiReview(key);
-});
+$('runIncludedAiBtn')?.addEventListener('click', () => runAiReview());
 $('aiUpsellBtn')?.addEventListener('click', () => {
   if (state.report?.requiresEnterprise) {
     window.location.href = 'mailto:support@reveolabs.com?subject=ShipSweep%20Enterprise%20Quota';
@@ -1189,13 +1230,10 @@ function renderReferralData(data) {
   }
 }
 
-async function refreshReferralStats({ fresh = false, overrideRef = '' } = {}) {
+async function refreshReferralStats({ fresh = false } = {}) {
   if (!state.clerkUser) return;
   try {
-    const qs = new URLSearchParams();
-    if (fresh) qs.set('fresh', '1');
-    if (overrideRef) qs.set('ref', overrideRef);
-    const url = `/api/affiliates/me${qs.toString() ? `?${qs.toString()}` : ''}`;
+    const url = `/api/affiliates/me${fresh ? '?fresh=1' : ''}`;
     const res = await fetch(url, { headers: await getAuthHeaders() });
     if (!res.ok) return;
     const data = await res.json();
@@ -1238,9 +1276,8 @@ $('dbRefSaveBtn')?.addEventListener('click', async () => {
 });
 
 $('dbRefRefreshBtn')?.addEventListener('click', async () => {
-  const raw = ($('dbRefInput')?.value || '').trim();
   setRefNotice('Refreshing referral stats from Polar...');
-  await refreshReferralStats({ fresh: true, overrideRef: raw });
+  await refreshReferralStats({ fresh: true });
   setRefNotice('Referral stats refreshed.');
 });
 

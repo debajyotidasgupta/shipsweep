@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ShipSweep by Reveo Labs | Clean code before you ship.</title>
   <link rel="canonical" href="https://shipsweep.reveolabs.com" />
-  <meta name="description" content="Deterministic pre-launch code sanitizer, security vulnerability scanner, comment cleaner, and esbuild minifier ($0 AI tokens). A product by Reveo Labs." />
+  <meta name="description" content="Deterministic pre-launch release gate for modern web & AI-built apps. Catch leaked keys, missing Supabase/Firebase RLS, client-bundle leaks, and wallet-drain routes with an AST-verified git patch and Launch Audit Certificate." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://shipsweep.reveolabs.com" />
   <meta property="og:site_name" content="ShipSweep by Reveo Labs" />
   <meta property="og:title" content="ShipSweep | Clean code before you ship." />
-  <meta property="og:description" content="Catch SQLi, RCE, leaked keys, and bloat before launch. Strip noisy comments safely, export a separate minified bundle, and cut AI review tokens by up to 95%+." />
+  <meta property="og:description" content="Catch SQLi, client-bundle leaks, missing RLS, and wallet-drain routes before launch. Export an AST-verified git patch, auto-quarantined .env.example, and Launch Audit Certificate." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="ShipSweep | Clean code before you ship." />
-  <meta name="twitter:description" content="Deterministic pre-launch code sanitizer, security scanner, comment cleaner & minifier." />
+  <meta name="twitter:description" content="Deterministic pre-launch release gate, AST-verified security patch, .env quarantine & Launch Audit Certificate." />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -61,8 +61,8 @@
 
       <div class="frame hero-inner">
         <div class="hero-top-meta">
-          <span><i class="v-dot"></i> 00 / PRE-LAUNCH CODE SANITIZER · BY <a href="https://reveolabs.com" target="_blank" rel="noopener" class="meta-brand-link">REVEO LABS</a></span>
-          <span>DETERMINISTIC ENGINE · $0 AI TOKENS</span>
+          <span><i class="v-dot"></i> 00 / PRE-LAUNCH RELEASE GATE · BY <a href="https://reveolabs.com" target="_blank" rel="noopener" class="meta-brand-link">REVEO LABS</a></span>
+          <span>AST-VERIFIED PATCH · ZERO SYNTAX REGRESSIONS</span>
         </div>
 
         <div class="hero-main">
@@ -73,8 +73,8 @@
 
           <div class="hero-sub-grid">
             <p class="hero-desc">
-              Catch leaked keys and security flaws, strip stale comments without breaking directives,
-              and export a separate minified production bundle in milliseconds, strictly in memory.
+              Catch leaked keys, missing Supabase/Firebase RLS, client-bundle secret leaks, and unprotected AI wallet-drain routes in seconds.
+              Export an AST-verified <code>shipsweep.patch</code>, quarantined <code>.env.example</code>, and signed Launch Audit Certificate.
             </p>
 
             <div class="hero-cta-block">
@@ -87,7 +87,7 @@
               </div>
               <div class="cli-strip">
                 <span class="cli-sig">$</span>
-                <code id="cliText">npx shipsweep scan ./app --minify</code>
+                <code id="cliText">git apply shipsweep.patch</code>
                 <button id="cliCopyBtn" type="button" class="cli-btn">Copy</button>
               </div>
             </div>
@@ -96,20 +96,20 @@
 
         <div class="hero-bottom-bar">
           <div class="hb-cell">
-            <span class="hb-k">TOKEN COST</span>
-            <span class="hb-v">$0.00</span>
+            <span class="hb-k">SYNTAX GATE</span>
+            <span class="hb-v">AST VERIFIED</span>
           </div>
           <div class="hb-cell">
-            <span class="hb-k">MINIFY DELTA</span>
-            <span class="hb-v v-text">-52%</span>
+            <span class="hb-k">LIVE .ENV</span>
+            <span class="hb-v v-text">QUARANTINED</span>
           </div>
           <div class="hb-cell">
             <span class="hb-k">RETENTION</span>
-            <span class="hb-v">0s ON DISK</span>
+            <span class="hb-v">AUTO-PURGED</span>
           </div>
           <div class="hb-cell">
-            <span class="hb-k">DIRECTIVES</span>
-            <span class="hb-v">100% KEPT</span>
+            <span class="hb-k">HANDOFF</span>
+            <span class="hb-v">SHA-256 CERT</span>
           </div>
         </div>
       </div>
@@ -152,11 +152,11 @@
                 <div class="beam-lines">
                   <div class="bl bl-rem"><span class="bl-g">−</span><span class="bl-n">01</span><span class="bl-c"><span class="cl-dim">// ============================================</span></span></div>
                   <div class="bl bl-rem"><span class="bl-g">−</span><span class="bl-n">02</span><span class="bl-c"><span class="cl-dim">// Express auth helper generated by AI assistant</span></span></div>
-                  <div class="bl bl-rem"><span class="bl-g">−</span><span class="bl-n">03</span><span class="bl-c"><span class="sy-kw-l">const</span> STRIPE_KEY = <span class="sy-str-l">"sk_live_DEMO••••90XYZ"</span>;</span></div>
-                  <div class="bl bl-rem"><span class="bl-g">−</span><span class="bl-n">04</span><span class="bl-c">app.<span class="sy-fn-l">use</span>(<span class="sy-fn-l">cors</span>({ origin: <span class="sy-str-l">"*"</span> }));</span></div>
+                  <div class="bl bl-rem"><span class="bl-g">−</span><span class="bl-n">03</span><span class="bl-c"><span class="sy-kw-l">const</span> agent = <span class="sy-kw-l">new</span> https.Agent({ rejectUnauthorized: <span class="sy-kw-l">false</span> });</span></div>
+                  <div class="bl bl-rem"><span class="bl-g">−</span><span class="bl-n">04</span><span class="bl-c">res.<span class="sy-fn-l">cookie</span>(<span class="sy-str-l">"sid"</span>, tok, { httpOnly: <span class="sy-kw-l">false</span>, secure: <span class="sy-kw-l">false</span> });</span></div>
                   <div class="bl"><span class="bl-g"> </span><span class="bl-n">05</span><span class="bl-c"><span class="sy-kw-l">export async function</span> <span class="sy-fn-l">getUser</span>(db: <span class="sy-ty-l">any</span>, id: <span class="sy-ty-l">string</span>) {</span></div>
                   <div class="bl bl-keep-l"><span class="bl-g"> </span><span class="bl-n">06</span><span class="bl-c">  <span class="cl-dim">// @ts-ignore - database wrapper</span></span></div>
-                  <div class="bl bl-rem"><span class="bl-g">−</span><span class="bl-n">07</span><span class="bl-c">  console.<span class="sy-fn-l">log</span>(<span class="sy-str-l">"DEBUG fetching:"</span>, id, STRIPE_KEY);</span></div>
+                  <div class="bl bl-rem"><span class="bl-g">−</span><span class="bl-n">07</span><span class="bl-c">  console.<span class="sy-fn-l">log</span>(<span class="sy-str-l">"DEBUG fetching:"</span>, id, token);</span></div>
                   <div class="bl bl-rem"><span class="bl-g">−</span><span class="bl-n">08</span><span class="bl-c">  <span class="sy-kw-l">debugger</span>;</span></div>
                   <div class="bl bl-rem"><span class="bl-g">−</span><span class="bl-n">09</span><span class="bl-c">  <span class="sy-kw-l">const</span> claims = jwt.<span class="sy-fn-l">decode</span>(token);</span></div>
                   <div class="bl bl-rem"><span class="bl-g">−</span><span class="bl-n">10</span><span class="bl-c">  <span class="sy-kw-l">return</span> db.<span class="sy-fn-l">execute</span>(<span class="sy-str-l">`SELECT * FROM users WHERE id='${id}'`</span>);</span></div>
@@ -167,20 +167,20 @@
               <!-- Swept Layer: CLEAN & FIXED CODE (revealed left -> right as beam sweeps 0% -> 100%) -->
               <div class="beam-layer beam-clean" id="beamCleanLayer">
                 <div class="beam-bar">
-                  <span class="bb-tag bb-clean">+ SWEPT &amp; SANITIZED · SHIP-READY</span>
-                  <span>src/api/users.ts · 1,634 B (-52%)</span>
+                  <span class="bb-tag bb-clean">+ AUTO-PATCHED + AI VERDICT READY</span>
+                  <span>src/api/users.ts · AST-verified</span>
                 </div>
                 <div class="beam-lines">
-                  <div class="bl bl-gone"><span class="bl-g">✓</span><span class="bl-n">01</span><span class="bl-c">// stripped banner comment</span></div>
-                  <div class="bl bl-gone"><span class="bl-g">✓</span><span class="bl-n">02</span><span class="bl-c">// stripped redundant AI comment</span></div>
-                  <div class="bl bl-add"><span class="bl-g">+</span><span class="bl-n">03</span><span class="bl-c"><span class="sy-kw">const</span> STRIPE_KEY = process.env.<span class="sy-fn">STRIPE_SECRET</span>;</span></div>
-                  <div class="bl bl-add"><span class="bl-g">+</span><span class="bl-n">04</span><span class="bl-c">app.<span class="sy-fn">use</span>(<span class="sy-fn">cors</span>({ origin: process.env.<span class="sy-fn">APP_ORIGIN</span> }));</span></div>
+                  <div class="bl bl-gone"><span class="bl-g">✓</span><span class="bl-n">01</span><span class="bl-c">// auto-stripped banner comment in shipsweep.patch</span></div>
+                  <div class="bl bl-gone"><span class="bl-g">✓</span><span class="bl-n">02</span><span class="bl-c">// auto-stripped redundant AI comment in shipsweep.patch</span></div>
+                  <div class="bl bl-add"><span class="bl-g">+</span><span class="bl-n">03</span><span class="bl-c"><span class="sy-kw">const</span> agent = <span class="sy-kw">new</span> https.Agent({ rejectUnauthorized: <span class="sy-kw">true</span> });</span></div>
+                  <div class="bl bl-add"><span class="bl-g">+</span><span class="bl-n">04</span><span class="bl-c">res.<span class="sy-fn">cookie</span>(<span class="sy-str">"sid"</span>, tok, { httpOnly: <span class="sy-kw">true</span>, secure: <span class="sy-kw">true</span> });</span></div>
                   <div class="bl"><span class="bl-g"> </span><span class="bl-n">05</span><span class="bl-c"><span class="sy-kw">export async function</span> <span class="sy-fn">getUser</span>(db: <span class="sy-ty">any</span>, id: <span class="sy-ty">string</span>) {</span></div>
                   <div class="bl bl-keep-d"><span class="bl-g">●</span><span class="bl-n">06</span><span class="bl-c">  <span class="cl-keep">// @ts-ignore - database wrapper  ← preserved</span></span></div>
-                  <div class="bl bl-gone"><span class="bl-g">✓</span><span class="bl-n">07</span><span class="bl-c">// stripped console.log debug statement</span></div>
-                  <div class="bl bl-gone"><span class="bl-g">✓</span><span class="bl-n">08</span><span class="bl-c">// stripped debugger statement</span></div>
-                  <div class="bl bl-add"><span class="bl-g">+</span><span class="bl-n">09</span><span class="bl-c"><span class="sy-kw">const</span> claims = jwt.<span class="sy-fn">verify</span>(token, process.env.<span class="sy-fn">JWT_SECRET</span>);</span></div>
-                  <div class="bl bl-add"><span class="bl-g">+</span><span class="bl-n">10</span><span class="bl-c"><span class="sy-kw">return</span> db.<span class="sy-fn">execute</span>(<span class="sy-str">"SELECT * FROM users WHERE id = $1"</span>, [id]);</span></div>
+                  <div class="bl bl-gone"><span class="bl-g">✓</span><span class="bl-n">07</span><span class="bl-c">// auto-stripped standalone console.log safely</span></div>
+                  <div class="bl bl-gone"><span class="bl-g">✓</span><span class="bl-n">08</span><span class="bl-c">// auto-stripped debugger statement</span></div>
+                  <div class="bl bl-add"><span class="bl-g">★</span><span class="bl-n">09</span><span class="bl-c"><span class="sy-kw">const</span> claims = jwt.<span class="sy-fn">verify</span>(token, process.env.<span class="sy-fn">JWT_SECRET</span>); <span class="cl-keep">// AI fix</span></span></div>
+                  <div class="bl bl-add"><span class="bl-g">★</span><span class="bl-n">10</span><span class="bl-c"><span class="sy-kw">return</span> db.<span class="sy-fn">execute</span>(<span class="sy-str">"SELECT * FROM users WHERE id = $1"</span>, [id]); <span class="cl-keep">// AI fix</span></span></div>
                   <div class="bl"><span class="bl-g"> </span><span class="bl-n">11</span><span class="bl-c">}</span></div>
                 </div>
               </div>
@@ -214,34 +214,34 @@
               <button class="arch-step active" type="button">
                 <span class="as-idx">01</span>
                 <div class="as-body">
-                  <strong>Triage &amp; Exclusion</strong>
-                  <span>Drops build artifacts, binaries, lockfiles &amp; counts source LOC</span>
+                  <strong>Triage &amp; Source LOC Gate</strong>
+                  <span>Drops vendor noise, binaries &amp; lockfiles; counts real source LOC</span>
                 </div>
-                <span class="as-tag">$0</span>
+                <span class="as-tag">FAST</span>
               </button>
               <button class="arch-step" type="button">
                 <span class="as-idx">02</span>
                 <div class="as-body">
-                  <strong>Secrets &amp; Static SAST</strong>
-                  <span>Detects keys, tracked .env, SQL injection, eval, XSS &amp; CORS</span>
+                  <strong>Modern SaaS &amp; Vibe-Code SAST</strong>
+                  <span>Secrets, Next.js client leaks, Supabase/Firebase RLS &amp; wallet-drain routes</span>
                 </div>
-                <span class="as-tag">$0</span>
+                <span class="as-tag">NOVEL</span>
               </button>
               <button class="arch-step" type="button">
                 <span class="as-idx">03</span>
                 <div class="as-body">
-                  <strong>Comment Clean &amp; Minify</strong>
-                  <span>Tokenizer preserves directives; esbuild minifies a separate copy</span>
+                  <strong>AST-Verified Patch &amp; Quarantine</strong>
+                  <span>Auto-hardens flags, quarantines .env → .env.example &amp; mints Launch Cert</span>
                 </div>
-                <span class="as-tag">$0</span>
+                <span class="as-tag">VERIFIED</span>
               </button>
               <button class="arch-step" type="button">
                 <span class="as-idx">04</span>
                 <div class="as-body">
-                  <strong>Detailed AI Review</strong>
-                  <span>Deduplicated high-risk slices only, included in paid plans</span>
+                  <strong>Secret-Redacted Detailed AI Review</strong>
+                  <span>Credentials masked server-side before AI verdicts &amp; copy-ready fixes</span>
                 </div>
-                <span class="as-tag as-v">CAPPED</span>
+                <span class="as-tag as-v">SAFE AI</span>
               </button>
             </div>
 
@@ -249,44 +249,44 @@
               <div class="arch-panel active">
                 <div class="ap-meta"><span>STAGE 01 / TRIAGE</span><span>DURATION ~4ms</span></div>
                 <h3>Never scan what you never wrote.</h3>
-                <p>Instantly strips <code>node_modules</code>, <code>.next</code>, <code>dist</code>, lockfiles, images, and already-minified files before running a single check.</p>
+                <p>Instantly strips <code>node_modules</code>, <code>.next</code>, <code>dist</code>, lockfiles, images, and already-minified files before running a single check, with ZIP-bomb and path-traversal protection built in.</p>
                 <div class="ap-trace">
                   <div><span>EXCLUDED</span><b>14,218 vendor &amp; build files</b></div>
-                  <div><span>DETECTED</span><b>Next.js · TypeScript · Python</b></div>
-                  <div><span>SOURCE LOC</span><b>4,180 lines across 42 files</b></div>
+                  <div><span>DETECTED</span><b>Next.js · TypeScript · Supabase · Python</b></div>
+                  <div><span>SOURCE LOC</span><b>Real non-blank code lines only</b></div>
                 </div>
               </div>
 
               <div class="arch-panel">
-                <div class="ap-meta"><span>STAGE 02 / SECRETS &amp; SAST</span><span>HIGH SIGNAL</span></div>
-                <h3>Catch launch-ending mistakes first.</h3>
-                <p>Pattern-matches OpenAI, Anthropic, Stripe, AWS, GitHub, and private keys, flags committed <code>.env</code> files, and identifies unused <code>package.json</code> dependencies.</p>
+                <div class="ap-meta"><span>STAGE 02 / LAUNCH-GATE SAST</span><span>BEYOND ESLINT &amp; GITHUB</span></div>
+                <h3>Catch launch-ending modern stack bugs first.</h3>
+                <p>Goes beyond generic linters: catches <code>NEXT_PUBLIC_</code>/<code>VITE_</code> server secret leaks, <code>use client</code> admin SDK imports, Postgres tables missing RLS, open Firestore rules, unprotected AI/payment wallet-drain routes, and unverified webhooks.</p>
                 <div class="ap-trace">
-                  <div><span class="v-text">CRITICAL</span><b>.env committed + 2 live API keys</b></div>
-                  <div><span class="v-text">HIGH</span><b>SQL interpolation &amp; eval() sink</b></div>
-                  <div><span>HYGIENE</span><b>2 unused dependencies flagged</b></div>
+                  <div><span class="v-text">CRITICAL</span><b>.env leaked + missing RLS + unverified webhook</b></div>
+                  <div><span class="v-text">HIGH</span><b>Unprotected LLM route + SQLi / RCE sinks</b></div>
+                  <div><span>REDACTED</span><b>All keys masked server-side before reports</b></div>
                 </div>
               </div>
 
               <div class="arch-panel">
-                <div class="ap-meta"><span>STAGE 03 / CLEAN &amp; MINIFY</span><span>TWO ARTIFACTS</span></div>
-                <h3>Clean source stays readable. Always.</h3>
-                <p>Our string- and URL-aware tokenizer strips noisy AI comments while preserving <code>@ts-ignore</code>, <code># noqa</code>, licenses, and docstrings. Minification runs strictly on a separate copy.</p>
+                <div class="ap-meta"><span>STAGE 03 / AST-VERIFIED PATCH</span><span>0 SYNTAX BREAKS</span></div>
+                <h3>Clean source you can actually deploy.</h3>
+                <p>Quarantines live <code>.env</code> files into a redacted <code>.env.example</code>, auto-hardens insecure cookie/TLS/YAML flags, strips noisy AI comments while preserving regexes, JSX, and directives, and runs an <code>esbuild</code> AST parse gate on every modified file.</p>
                 <div class="ap-trace">
-                  <div><span>SWEPT</span><b>27 stale comments · 4 debuggers</b></div>
-                  <div><span>PRESERVED</span><b>4 directives · 2 docstrings · 2 TODOs</b></div>
-                  <div><span>MINIFIED</span><b>3,436 B → 1,634 B (-52%)</b></div>
+                  <div><span>AUTO-FIXED</span><b>.env quarantined · httpOnly/secure/TLS hardened</b></div>
+                  <div><span>VERIFIED</span><b>esbuild AST gate guarantees 0 syntax breaks</b></div>
+                  <div><span>CERTIFICATE</span><b>SHA-256 SHIPSWEEP-CERTIFICATE.md included</b></div>
                 </div>
               </div>
 
               <div class="arch-panel">
-                <div class="ap-meta"><span>04 / DETAILED AI REVIEW</span><span>95%+ SAVED</span></div>
-                <h3>Only send what needs deeper context.</h3>
-                <p>Instead of dumping your full repository into an LLM, ShipSweep evaluates only the critical risk slices in one structured pass, returning verified verdicts and drop-in remediation code.</p>
+                <div class="ap-meta"><span>04 / DETAILED AI REVIEW</span><span>SECRET-REDACTED</span></div>
+                <h3>Deep verdicts without leaking your keys to an LLM.</h3>
+                <p>Unlike pasting your repo into ChatGPT, ShipSweep strips and redacts every detected credential and <code>.env</code> value server-side first, then evaluates only the high-risk slices to return structured Real Risk vs. False Positive verdicts with drop-in fixes.</p>
                 <div class="ap-trace">
-                  <div><span>FULL REPO</span><b>~41,800 input tokens</b></div>
-                  <div><span class="v-text">SCOPED PASS</span><b>~1,240 input tokens (97% cut)</b></div>
-                  <div><span>OUTPUT</span><b>Verdict cards + copy-ready fixes</b></div>
+                  <div><span>PRIVACY</span><b>Raw secrets &amp; .env values stripped before AI</b></div>
+                  <div><span class="v-text">VERDICTS</span><b>Real Risk / False Positive / Needs Review</b></div>
+                  <div><span>OUTPUT</span><b>Copy-ready drop-in remediation code</b></div>
                 </div>
               </div>
 
@@ -585,8 +585,8 @@
             </div>
             <ul class="pt-list">
               <li>Unlimited sweeps up to 10,000 source LOC</li>
-              <li>clean-source.zip + unified .patch</li>
-              <li>Separate esbuild minified.zip</li>
+              <li>AST-verified clean ZIP + unified .patch</li>
+              <li>Auto .env quarantine + Launch Audit Cert</li>
               <li>25 Detailed AI Reviews / month</li>
               <li>Automatic account unlock &amp; in-app billing</li>
             </ul>
@@ -610,8 +610,8 @@
             <ul class="pt-list">
               <li>Unlimited sweeps up to 75,000 source LOC</li>
               <li>150 Detailed AI Reviews / month</li>
-              <li>Full JSON report &amp; unified diffs</li>
-              <li>Isolated production minify export</li>
+              <li>Client-ready SHA-256 Launch Audit Cert</li>
+              <li>AST-verified patch + separate minified.zip</li>
               <li>Automatic account unlock &amp; in-app billing</li>
             </ul>
             <button type="button" class="btn-line btn-full subscribe-plan-btn" data-plan="studio">Subscribe to Studio →</button>
@@ -634,9 +634,9 @@
             <ul class="pt-list">
               <li>Unlimited sweeps up to 250,000 source LOC</li>
               <li>500 Detailed AI Reviews / month</li>
-              <li>Full JSON report &amp; unified diffs</li>
-              <li>Isolated production minify export</li>
-              <li>Automatic account unlock &amp; CLI license key</li>
+              <li>Full JSON report, AST patch &amp; Audit Cert</li>
+              <li>Separate runnable minified JS bundle</li>
+              <li>Automatic account unlock &amp; license key</li>
             </ul>
             <button type="button" class="btn-line btn-full subscribe-plan-btn" data-plan="scale">Subscribe to Scale →</button>
           </div>
@@ -665,20 +665,29 @@
         <div class="acc-list">
           <div class="acc-item open">
             <button class="acc-trigger" type="button" aria-expanded="true">
-              <span>Do you store my source code or API keys?</span>
+              <span>Why ShipSweep instead of pasting into ChatGPT or relying on GitHub?</span>
               <span class="px-icon" aria-hidden="true"><i></i><i></i></span>
             </button>
             <div class="acc-body">
-              <p>Never permanently. Ephemeral scan artifacts expire automatically (60 minutes for free previews, 24 hours for unlocked sessions) and are never sent to any AI model unless you explicitly run Detailed AI Review.</p>
+              <p>Pasting code into ChatGPT exposes raw secrets, truncates large repos, and regularly hallucinates broken syntax. GitHub Secret Scanning only catches keys after you push and misses modern launch killers like <code>NEXT_PUBLIC_</code> bundle leaks, Postgres tables missing RLS, open Firestore rules, and unprotected AI wallet-drain routes. ShipSweep runs a deterministic pre-launch gate before you push, redacts secrets server-side before Detailed AI Review, emits an AST-verified <code>shipsweep.patch</code> guaranteed to parse cleanly, quarantines live <code>.env</code> files into <code>.env.example</code>, and bundles a SHA-256 <code>SHIPSWEEP-CERTIFICATE.md</code> for launch or client handoff.</p>
             </div>
           </div>
           <div class="acc-item">
             <button class="acc-trigger" type="button" aria-expanded="false">
-              <span>Will comment cleanup break TypeScript or Python?</span>
+              <span>Do you store my source code or API keys?</span>
               <span class="px-icon" aria-hidden="true"><i></i><i></i></span>
             </button>
             <div class="acc-body">
-              <p>No. Our state-machine tokenizer skips string literals, template strings, and URLs while preserving <code>@ts-ignore</code>, <code>eslint-disable</code>, <code># noqa</code>, <code># type: ignore</code>, license headers, and optional docstrings.</p>
+              <p>Never permanently. Ephemeral scan artifacts auto-purge automatically (60 minutes for free previews, 24 hours for unlocked sessions), detected credentials are masked server-side before report storage or Detailed AI Review, and your code is never used to train models.</p>
+            </div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-trigger" type="button" aria-expanded="false">
+              <span>Will comment cleanup break TypeScript, JSX, regexes, or Python?</span>
+              <span class="px-icon" aria-hidden="true"><i></i><i></i></span>
+            </button>
+            <div class="acc-body">
+              <p>No. Our lexer-aware cleaner tracks strings, template literals, regex literals, JSX comments, and CSS URLs while preserving <code>@ts-ignore</code>, <code>eslint-disable</code>, <code># noqa</code>, <code># type: ignore</code>, license headers, and docstrings. Every modified JS/TS/JSX/TSX/CSS file also passes an <code>esbuild</code> AST parse gate before export, automatically reverting any file that would cause a syntax error.</p>
             </div>
           </div>
           <div class="acc-item">

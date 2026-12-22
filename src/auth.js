@@ -78,28 +78,59 @@ export async function resolveRequestUser(req) {
 
   try {
     const u = await clerkClient.users.getUser(userId);
+    const verifiedEmails = (u.emailAddresses || []).filter((e) => e.verification?.status === 'verified');
     const primaryEmail =
+      verifiedEmails.find((e) => e.id === u.primaryEmailAddressId)?.emailAddress ||
+      verifiedEmails[0]?.emailAddress ||
+      '';
+    const displayEmail =
       u.emailAddresses?.find((e) => e.id === u.primaryEmailAddressId)?.emailAddress ||
       u.emailAddresses?.[0]?.emailAddress ||
       '';
-    const name = [u.firstName, u.lastName].filter(Boolean).join(' ') || primaryEmail.split('@')[0] || 'Account';
-    const refCode = typeof u.publicMetadata?.refCode === 'string' ? u.publicMetadata.refCode : '';
-    const user = { userId, email: primaryEmail, name, refCode };
+    const name = [u.firstName, u.lastName].filter(Boolean).join(' ') || displayEmail.split('@')[0] || 'Account';
+    const refCode = typeof u.publicMetadata?.refCode === 'string' ? u.publicMetadata.refCode.toLowerCase() : '';
+    const user = { userId, email: primaryEmail, displayEmail, name, refCode };
     userCache.set(userId, { user, expiresAt: Date.now() + USER_CACHE_TTL_MS });
     return user;
   } catch {
     // Still honor verified JWT userId even if profile fetch hiccups
-    return { userId, email: '', name: 'Account', refCode: '' };
+    return { userId, email: '', displayEmail: '', name: 'Account', refCode: '' };
   }
 }
 
-export async function saveUserReferralCode(userId, refCode) {
+export async function saveUserReferralCode(userId, rawRefCode) {
   if (!userId) throw new Error('Sign in required.');
+  const refCode = String(rawRefCode || '').toLowerCase().trim();
   // Controlled test hook for automated E2E tests
   if (process.env.TEST_AUTH_TOKEN && userId === (process.env.TEST_AUTH_USER_ID || 'user_test_e2e_001')) {
     return refCode;
   }
   if (!isClerkEnabled()) throw new Error('Authentication is not configured.');
+
+  // Enforce case-insensitive handle uniqueness across Clerk accounts to prevent handle hijacking
+  try {
+    let offset = 0;
+    const limit = 100;
+    for (let page = 0; page < 10; page++) {
+      const list = await clerkClient.users.getUserList({ limit, offset });
+      const users = Array.isArray(list) ? list : list?.data || [];
+      for (const other of users) {
+        if (other.id === userId) continue;
+        const otherCode = String(other.publicMetadata?.refCode || '').toLowerCase().trim();
+        if (otherCode && otherCode === refCode) {
+          const err = new Error(`Referral code "${refCode}" is already claimed by another partner. Choose a different handle.`);
+          err.statusCode = 409;
+          throw err;
+        }
+      }
+      if (users.length < limit) break;
+      offset += limit;
+    }
+  } catch (err) {
+    if (err?.statusCode === 409) throw err;
+    // Non-fatal if list query transiently fails; proceed safely
+  }
+
   await clerkClient.users.updateUserMetadata(userId, {
     publicMetadata: { refCode },
   });
