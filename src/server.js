@@ -23,6 +23,8 @@ import {
   isBillingEnabled,
   normalizeInterval,
   normalizePlanId,
+  planRank,
+  sanitizeRefCode,
   tierCoversLoc,
   updateUserSubscriptionCancellation,
   validateLicenseKey,
@@ -158,7 +160,7 @@ function sanitizeReportForClient(report, { unlocked = false, isSample = false } 
     proofPreviewCount: proofIdx === -1 ? 0 : 1,
     lockedCritHighCount,
     critHighCount,
-    requiresEnterprise: (rest.meta?.totalLoc || 0) > TIERS.studio.maxLoc,
+    requiresEnterprise: (rest.meta?.totalLoc || 0) > TIERS.scale.maxLoc,
     aiBudget: safeAiBudget,
   };
 }
@@ -316,6 +318,9 @@ app.use(express.json({ limit: '2mb' }));
 attachClerkMiddleware(app);
 app.get('/dashboard', (_req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'dashboard.html'));
+});
+app.get('/affiliates', (_req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'affiliates.html'));
 });
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
@@ -513,11 +518,12 @@ app.post('/api/checkout', rateLimit(20), async (req, res) => {
     // Double-purchase guard: do not open duplicate checkout if user already has an active covering plan
     if (user?.userId) {
       const sub = await getUserSubscriptionState({ userId: user.userId, email: user.email });
-      if (sub.active && (sub.planId === 'studio' || plan === 'pro')) {
+      if (sub.active && planRank(sub.planId) >= planRank(plan)) {
         return res.json({ alreadyUnlocked: true, alreadySubscribed: true, tier: sub.tier });
       }
     }
 
+    const ref = sanitizeRefCode(req.body?.ref || req.headers['x-shipsweep-ref']);
     const session = await createCheckoutSession({
       scanId: entry && !entry.isSample ? entry.id : '',
       projectName: entry?.report?.meta?.projectName || '',
@@ -526,6 +532,7 @@ app.post('/api/checkout', rateLimit(20), async (req, res) => {
       interval,
       customerId: user?.userId || '',
       customerEmail: user?.email || '',
+      ref,
       origin,
     });
     if (entry && !entry.isSample && session.sessionId) {
@@ -705,12 +712,13 @@ app.post('/api/scan/:id/checkout', async (req, res) => {
 
     if (user?.userId) {
       const sub = await getUserSubscriptionState({ userId: user.userId, email: user.email });
-      if (sub.active && (sub.planId === 'studio' || plan === 'pro')) {
+      if (sub.active && planRank(sub.planId) >= planRank(plan)) {
         unlockScanEntry(entry.id, `acct_${user.userId}`);
         return res.json({ alreadyUnlocked: true, alreadySubscribed: true, tier: sub.tier });
       }
     }
 
+    const ref = sanitizeRefCode(req.body?.ref || req.headers['x-shipsweep-ref']);
     const session = await createCheckoutSession({
       scanId: req.params.id,
       projectName: entry.report.meta.projectName,
@@ -719,6 +727,7 @@ app.post('/api/scan/:id/checkout', async (req, res) => {
       interval,
       customerId: user?.userId || '',
       customerEmail: user?.email || '',
+      ref,
       origin,
     });
     if (session.sessionId) attachCheckoutId(req.params.id, session.sessionId);
@@ -917,7 +926,7 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
   try {
     const result = await runStructuredAiReview({
       promptPack,
-      maxOutputTokens: quotaTier.id === 'studio' ? 8000 : 6000,
+      maxOutputTokens: quotaTier.id === 'scale' ? 10000 : quotaTier.id === 'studio' ? 8000 : 6000,
     });
     const publicResult = {
       structured: result.structured,

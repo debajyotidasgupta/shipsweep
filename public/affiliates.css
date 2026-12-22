@@ -1,0 +1,155 @@
+/* ── ShipSweep Affiliate Program (Swiss Monochrome White + Indigo + Vermilion) ─ */
+.af-body { background: var(--paper); min-height: 100vh; }
+.af-main { padding-top: 64px; }
+.af-frame { border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+.af-nav-active { color: var(--ink) !important; font-weight: 600; }
+
+.af-hero { background: var(--w); border-bottom: 1px solid var(--line); }
+.af-hero .af-frame { padding-top: 68px; padding-bottom: 0; }
+.af-hero h1 {
+  font-size: clamp(42px, 6vw, 72px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  margin: 14px 0 18px;
+}
+.af-lead { font-size: 16.5px; color: var(--ink-2); max-width: 600px; line-height: 1.6; }
+
+.af-hero-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--line-dark);
+  margin: 44px -32px 0;
+}
+.af-stat {
+  padding: 22px 28px;
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.af-stat:last-child { border-right: none; }
+.af-stat-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; color: var(--ink-3); }
+.af-stat strong { font-family: var(--mono); font-size: 28px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); }
+.af-stat small { font-size: 12px; color: var(--ink-3); }
+
+.af-section .af-frame { padding-top: 56px; padding-bottom: 12px; }
+.af-last .af-frame { padding-bottom: 72px; }
+.af-sec-head h2, .af-calc-left h2, .af-link-box h2 {
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  margin: 8px 0 10px;
+}
+
+/* Interactive Calculator */
+.af-calc-card {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  border: 1px solid var(--line-dark);
+  background: var(--w);
+}
+.af-calc-left { padding: 34px 32px; border-right: 1px solid var(--line-dark); }
+.af-toggle { margin: 18px 0 26px; background: var(--paper); }
+.af-sliders { display: flex; flex-direction: column; gap: 22px; }
+.af-sl-head { display: flex; justify-content: space-between; font-size: 13.5px; margin-bottom: 8px; }
+.af-sl-val { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--indigo-600); }
+.af-slider-row input[type="range"] {
+  width: 100%;
+  accent-color: var(--v);
+  cursor: pointer;
+}
+
+.af-calc-right {
+  background: var(--indigo-950);
+  color: var(--w);
+  padding: 34px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+.af-r-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; color: var(--indigo-200); }
+.af-r-total { font-family: var(--mono); font-size: clamp(38px, 4.5vw, 54px); font-weight: 600; letter-spacing: -0.045em; line-height: 1; }
+.af-r-status { font-family: var(--mono); font-size: 11.5px; color: rgba(255, 255, 255, 0.72); }
+.af-r-status.ok { color: #34d399; }
+.af-r-breakdown {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 14px 0;
+  margin: 6px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.af-r-breakdown div { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; color: rgba(255, 255, 255, 0.75); }
+.af-r-breakdown strong { color: var(--w); }
+.af-r-note { font-size: 11.5px; color: rgba(255, 255, 255, 0.52); text-align: center; }
+
+/* Commission Table */
+.af-table { border: 1px solid var(--line-dark); background: var(--w); margin-top: 18px; }
+.af-row {
+  display: grid;
+  grid-template-columns: 1.3fr 1.2fr 1fr 1fr 1fr;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--line);
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  gap: 12px;
+}
+.af-row:last-child { border-bottom: none; }
+.af-row-head { background: var(--paper); font-size: 10px; letter-spacing: 0.1em; color: var(--ink-3); font-weight: 600; }
+.af-row strong { font-family: var(--sans); font-size: 14px; font-weight: 600; color: var(--ink); }
+.af-row-hot { background: var(--indigo-50); }
+.af-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  background: var(--v);
+  color: var(--w);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  width: fit-content;
+}
+
+/* Referral Link Builder */
+.af-link-box {
+  border: 1px solid var(--line-dark);
+  background: var(--w);
+  padding: 32px;
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 28px;
+  align-items: center;
+}
+.af-link-controls { display: flex; flex-direction: column; gap: 12px; }
+.af-input-group label { display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
+.af-generated {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  background: var(--indigo-950);
+  color: #e0e7ff;
+  flex-wrap: wrap;
+}
+.af-generated code { font-family: var(--mono); font-size: 12px; word-break: break-all; }
+
+/* Steps */
+.af-steps { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line-dark); background: var(--w); }
+.af-step { padding: 28px; border-right: 1px solid var(--line); }
+.af-step:last-child { border-right: none; }
+.af-step-num { font-family: var(--mono); font-size: 11px; color: var(--v); font-weight: 700; letter-spacing: 0.08em; }
+.af-step h3 { font-size: 18px; font-weight: 600; margin: 8px 0; letter-spacing: -0.02em; }
+.af-step p { font-size: 13.5px; color: var(--ink-2); line-height: 1.6; }
+.af-step a { color: var(--indigo-600); text-decoration: none; border-bottom: 1px solid var(--indigo-200); }
+
+@media (max-width: 960px) {
+  .af-hero-stats { margin-left: -20px; margin-right: -20px; grid-template-columns: repeat(2, 1fr); }
+  .af-calc-card, .af-link-box, .af-steps { grid-template-columns: 1fr; }
+  .af-calc-left, .af-step { border-right: none; border-bottom: 1px solid var(--line-dark); }
+  .af-table { overflow-x: auto; }
+  .af-row { min-width: 600px; }
+}

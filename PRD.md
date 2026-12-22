@@ -6,7 +6,9 @@ See the full PRD, Mermaid sequence flows, paywall rules, and scale/failure-case 
 - **Free Triage (`$0`):** Unlimited intake, launch score (`0–100`), full severity counts, bundle savings, **1 real unblurred Critical/High proof finding**. Remaining Critical/High findings redacted server-side and blurred. Diffs and all 4 downloads (`clean-source.zip`, `minified.zip`, `shipsweep.patch`, `report.json`) locked (`HTTP 402`).
 - **Pro (`$15/mo` or `$11.58/mo` billed `$139/yr`, 22% off):** Up to **10,000 source LOC**, **25 Detailed AI Reviews/month**, unlimited sweeps, full exports, CLI license key.
 - **Studio (`$35/mo` or `$27.42/mo` billed `$329/yr`, 22% off):** Up to **75,000 source LOC**, **150 Detailed AI Reviews/month**, unlimited sweeps, full exports, CLI license key.
-- **Enterprise / Higher Quota (`Custom`):** 75,000+ source LOC and custom quotas. Contact `support@reveolabs.com`.
+- **Scale (`$99/mo` or `$77.42/mo` billed `$929/yr`, 22% off):** Up to **250,000 source LOC**, **500 Detailed AI Reviews/month**, unlimited sweeps, full exports, CLI license key.
+- **Enterprise / Higher Quota (`Custom`):** 250,000+ source LOC and custom quotas. Contact `support@reveolabs.com`.
+- **Affiliates (`/affiliates`):** 30% recurring commission for 12 months (`$250` minimum payout, Net-30 batch via Wise/PayPal). `?ref=CODE` attached to Polar Checkout `metadata.ref`.
 
 ## Security & IP Protection Rules
 1. `aiBudget.promptPack` is strictly server-side only (never returned in any API response or download).

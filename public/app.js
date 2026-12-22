@@ -36,7 +36,29 @@ const PLAN_PRICING = {
     annualTotal: '$329',
     savingsPct: '22% OFF',
   },
+  scale: {
+    name: 'Scale',
+    monthly: '$99',
+    annualPerMonth: '$77.42',
+    annualTotal: '$929',
+    savingsPct: '22% OFF',
+  },
 };
+
+const LS_REF = 'shipsweep_ref_v1';
+function captureRefFromUrl() {
+  try {
+    const r = new URLSearchParams(window.location.search).get('ref');
+    if (r) {
+      const clean = r.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+      if (clean) localStorage.setItem(LS_REF, clean);
+    }
+  } catch { /* ignore */ }
+}
+function getSavedRef() {
+  try { return localStorage.getItem(LS_REF) || ''; } catch { return ''; }
+}
+captureRefFromUrl();
 
 const $ = (id) => document.getElementById(id);
 
@@ -791,7 +813,7 @@ function setBillingInterval(interval) {
   if (btA) btA.classList.toggle('active', isAnnual);
   if (table) table.dataset.interval = state.billingInterval;
 
-  for (const planId of ['pro', 'studio']) {
+  for (const planId of ['pro', 'studio', 'scale']) {
     const p = PLAN_PRICING[planId];
     const strikeEl = document.querySelector(`[data-plan-strike="${planId}"]`);
     const amountEl = document.querySelector(`[data-plan-amount="${planId}"]`);
@@ -838,6 +860,11 @@ function setBillingInterval(interval) {
       ? 'Upgrade to Studio ($27.42/mo · Billed $329/yr · 22% off)'
       : 'Upgrade to Studio ($35/mo · Cancel anytime)';
   }
+  if ($('bmUpgradeScaleBtn')) {
+    $('bmUpgradeScaleBtn').textContent = isAnnual
+      ? 'Upgrade to Scale ($77.42/mo · Billed $929/yr · 22% off)'
+      : 'Upgrade to Scale ($99/mo · Cancel anytime)';
+  }
 }
 
 $('billingSwitch')?.addEventListener('click', () => {
@@ -869,7 +896,7 @@ async function startSubscriptionCheckout({ plan, interval, scanId = '', buttonEl
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ plan, interval: interval || state.billingInterval, scanId }),
+      body: JSON.stringify({ plan, interval: interval || state.billingInterval, scanId, ref: getSavedRef() }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Checkout error');
@@ -1547,7 +1574,7 @@ function updateExportGate(unlocked, tier) {
   const gated = [$('dlClean'), $('dlMin'), $('dlPatch'), $('dlReport')];
   if (!unlocked) {
     if (unlockBtn) {
-      const planId = tier?.id === 'studio' || tier?.id === 'agency' ? 'studio' : 'pro';
+      const planId = tier?.id === 'scale' ? 'scale' : tier?.id === 'studio' || tier?.id === 'agency' ? 'studio' : 'pro';
       const p = PLAN_PRICING[planId];
       const isAnnual = state.billingInterval !== 'monthly';
       unlockBtn.hidden = false;

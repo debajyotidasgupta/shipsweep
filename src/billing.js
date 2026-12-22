@@ -47,10 +47,36 @@ export const TIERS = {
     monthlyAiQuota: 150,
     label: '$27.42/mo',
   },
+  scale: {
+    id: 'scale',
+    name: 'Scale',
+    maxLoc: 250_000,
+    monthlyPriceCents: 9900, // $99/mo
+    annualPriceCents: 92900, // $929/yr ($77.42/mo, 22% off)
+    monthlyLabel: '$99',
+    annualLabel: '$929',
+    annualMonthlyLabel: '$77.42',
+    annualSavingsPct: 22,
+    monthlyAiQuota: 500,
+    label: '$77.42/mo',
+  },
 };
+
+export function planRank(planId) {
+  const p = normalizePlanId(planId);
+  if (p === 'scale') return 3;
+  if (p === 'studio') return 2;
+  return 1;
+}
+
+export function sanitizeRefCode(raw) {
+  const clean = String(raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  return clean || '';
+}
 
 export function normalizePlanId(plan) {
   const p = String(plan || '').toLowerCase().trim();
+  if (p === 'scale' || p === 'enterprise') return 'scale';
   if (p === 'studio' || p === 'agency') return 'studio';
   return 'pro';
 }
@@ -77,11 +103,13 @@ export function getPolarPortalUrl() {
 
 export function determineTier(totalLoc) {
   if (totalLoc <= TIERS.pro.maxLoc) return TIERS.pro;
-  return TIERS.studio;
+  if (totalLoc <= TIERS.studio.maxLoc) return TIERS.studio;
+  return TIERS.scale;
 }
 
 export function tierCoversLoc(planId, totalLoc) {
   const normalized = normalizePlanId(planId);
+  if (normalized === 'scale') return totalLoc <= TIERS.scale.maxLoc;
   if (normalized === 'studio') return totalLoc <= TIERS.studio.maxLoc;
   return totalLoc <= TIERS.pro.maxLoc;
 }
@@ -105,6 +133,11 @@ function getDodoBaseUrl() {
 export function resolvePolarProductId(planId, interval = 'annual') {
   const plan = normalizePlanId(planId);
   const period = normalizeInterval(interval);
+  if (plan === 'scale') {
+    return period === 'monthly'
+      ? process.env.POLAR_PRODUCT_ID_SCALE_MONTHLY
+      : process.env.POLAR_PRODUCT_ID_SCALE_ANNUAL || process.env.POLAR_PRODUCT_ID_SCALE_MONTHLY;
+  }
   if (plan === 'studio') {
     return period === 'monthly'
       ? process.env.POLAR_PRODUCT_ID_STUDIO_MONTHLY || process.env.POLAR_PRODUCT_ID_AGENCY
@@ -120,11 +153,23 @@ export function arePolarSubscriptionProductsConfigured() {
     process.env.POLAR_PRODUCT_ID_PRO_MONTHLY &&
       process.env.POLAR_PRODUCT_ID_PRO_ANNUAL &&
       process.env.POLAR_PRODUCT_ID_STUDIO_MONTHLY &&
-      process.env.POLAR_PRODUCT_ID_STUDIO_ANNUAL
+      process.env.POLAR_PRODUCT_ID_STUDIO_ANNUAL &&
+      process.env.POLAR_PRODUCT_ID_SCALE_MONTHLY &&
+      process.env.POLAR_PRODUCT_ID_SCALE_ANNUAL
   );
 }
 
 function mapPolarProductToPlan(productId, recurringInterval = '', amount = 0) {
+  if (
+    productId &&
+    (productId === process.env.POLAR_PRODUCT_ID_SCALE_ANNUAL ||
+      productId === process.env.POLAR_PRODUCT_ID_SCALE_MONTHLY)
+  ) {
+    return {
+      planId: 'scale',
+      interval: productId === process.env.POLAR_PRODUCT_ID_SCALE_MONTHLY ? 'monthly' : 'annual',
+    };
+  }
   if (
     productId &&
     (productId === process.env.POLAR_PRODUCT_ID_STUDIO_ANNUAL ||
@@ -146,17 +191,18 @@ function mapPolarProductToPlan(productId, recurringInterval = '', amount = 0) {
     };
   }
   // Strict product-ID matching when ANY ShipSweep product ID env var is set
-  // (never accidentally match unrelated products in the same Polar org)
   const anyProductConfigured = Boolean(
     process.env.POLAR_PRODUCT_ID_PRO_MONTHLY ||
       process.env.POLAR_PRODUCT_ID_PRO_ANNUAL ||
       process.env.POLAR_PRODUCT_ID_STUDIO_MONTHLY ||
-      process.env.POLAR_PRODUCT_ID_STUDIO_ANNUAL
+      process.env.POLAR_PRODUCT_ID_STUDIO_ANNUAL ||
+      process.env.POLAR_PRODUCT_ID_SCALE_MONTHLY ||
+      process.env.POLAR_PRODUCT_ID_SCALE_ANNUAL
   );
   if (anyProductConfigured) return null;
 
   const interval = recurringInterval === 'month' ? 'monthly' : 'annual';
-  const planId = amount >= 3000 ? 'studio' : 'pro';
+  const planId = amount >= 8000 ? 'scale' : amount >= 3000 ? 'studio' : 'pro';
   return { planId, interval };
 }
 
@@ -168,6 +214,7 @@ export async function createCheckoutSession({
   interval = 'annual',
   customerId = '',
   customerEmail = '',
+  ref = '',
   origin = '',
 }) {
   const provider = getBillingProvider();
@@ -193,11 +240,13 @@ export async function createCheckoutSession({
       throw new Error(`Missing Polar product ID for ${tier.id} (${billingInterval}).`);
     }
 
+    const cleanRef = sanitizeRefCode(ref);
     const metadata = {
       tier: tier.id,
       interval: billingInterval,
       ...(scanId ? { scanId } : {}),
       ...(customerId ? { userId: customerId } : {}),
+      ...(cleanRef ? { ref: cleanRef } : {}),
       ...(projectName ? { projectName: String(projectName).slice(0, 100) } : {}),
     };
 
@@ -412,7 +461,7 @@ export async function getUserSubscriptionState({ userId, email = '', skipCache =
       const mapping = mapPolarProductToPlan(sub.product_id, sub.recurring_interval, sub.amount);
       if (mapping) matched.push({ sub, ...mapping });
     }
-    matched.sort((a, b) => (a.planId === 'studio' ? -1 : b.planId === 'studio' ? 1 : 0));
+    matched.sort((a, b) => planRank(b.planId) - planRank(a.planId));
     const best = matched[0] || null;
 
     const result = best
@@ -572,6 +621,16 @@ export async function validateLicenseKey(rawKey, { skipCache = false } = {}) {
     };
   }
 
+  if (process.env.TEST_LICENSE_SCALE && key === process.env.TEST_LICENSE_SCALE) {
+    return {
+      valid: true,
+      keyId: `test_scale_${keyHash}`,
+      displayKey: `${key.slice(0, 10)}••••`,
+      status: 'granted',
+      tier: TIERS.scale,
+      expiresAt: null,
+    };
+  }
   const orgId = process.env.POLAR_ORGANIZATION_ID;
   if (!orgId) {
     return { valid: false, reason: 'unconfigured', error: 'License validation is not configured on this server.' };
@@ -611,14 +670,18 @@ export async function validateLicenseKey(rawKey, { skipCache = false } = {}) {
 
     const proBenefitId = process.env.POLAR_BENEFIT_ID_PRO || '';
     const studioBenefitId = process.env.POLAR_BENEFIT_ID_STUDIO || '';
+    const scaleBenefitId = process.env.POLAR_BENEFIT_ID_SCALE || '';
     let tier = null;
 
-    if (studioBenefitId && data.benefit_id === studioBenefitId) {
+    if (scaleBenefitId && data.benefit_id === scaleBenefitId) {
+      tier = TIERS.scale;
+    } else if (studioBenefitId && data.benefit_id === studioBenefitId) {
       tier = TIERS.studio;
     } else if (proBenefitId && data.benefit_id === proBenefitId) {
       tier = TIERS.pro;
-    } else if (!proBenefitId && !studioBenefitId) {
-      tier = key.toUpperCase().startsWith('SWEEPSTD') ? TIERS.studio : TIERS.pro;
+    } else if (!proBenefitId && !studioBenefitId && !scaleBenefitId) {
+      const upper = key.toUpperCase();
+      tier = upper.startsWith('SWEEPSCALE') ? TIERS.scale : upper.startsWith('SWEEPSTD') ? TIERS.studio : TIERS.pro;
     }
 
     if (!tier) {

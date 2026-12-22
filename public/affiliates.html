@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Affiliate Program | ShipSweep by Reveo Labs</title>
+  <meta name="description" content="Earn 30% recurring commission referring developers, startups, and agencies to ShipSweep. Up to $278.70 per annual Scale sale. $250 minimum payout via Wise or PayPal." />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/affiliates.css" />
+</head>
+<body class="af-body">
+  <header class="hdr" id="siteHeader">
+    <div class="hdr-inner">
+      <a href="/" class="brand">
+        <span class="brand-sq" aria-hidden="true"></span>
+        <span class="brand-word">ShipSweep</span>
+        <span class="brand-ver">AFFILIATES</span>
+      </a>
+      <nav class="hdr-nav" aria-label="Primary">
+        <a href="/#pricing">Pricing</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/affiliates" class="af-nav-active">Affiliates</a>
+        <a href="/status.html">Status</a>
+      </nav>
+      <div class="hdr-right">
+        <a href="mailto:support@reveolabs.com?subject=ShipSweep%20Affiliate%20Application" class="btn-vermilion btn-sm">Apply Now →</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="af-main">
+    <!-- Hero -->
+    <section class="af-hero">
+      <div class="frame af-frame">
+        <span class="kicker"><i class="v-sq">■</i> PARTNER PROGRAM · 30% RECURRING</span>
+        <h1>Earn <span class="serif-it">30% recurring</span><br />on every launch<span class="v-mark">.</span></h1>
+        <p class="af-lead">Refer builders, startups, and dev agencies to ShipSweep. Earn up to <strong>$278.70 upfront</strong> on a single annual Scale referral. Clean Net-30 batch payouts via Wise or PayPal once you hit $250.</p>
+
+        <div class="af-hero-stats">
+          <div class="af-stat">
+            <span class="af-stat-label">COMMISSION</span>
+            <strong>30%</strong>
+            <small>Recurring for 12 months</small>
+          </div>
+          <div class="af-stat">
+            <span class="af-stat-label">TOP SINGLE SALE</span>
+            <strong class="v-text">$278.70</strong>
+            <small>1 annual Scale referral</small>
+          </div>
+          <div class="af-stat">
+            <span class="af-stat-label">PAYOUT MINIMUM</span>
+            <strong>$250</strong>
+            <small>Avoids transfer fee drag</small>
+          </div>
+          <div class="af-stat">
+            <span class="af-stat-label">PAYOUT SCHEDULE</span>
+            <strong>Net-30</strong>
+            <small>Wise or PayPal on the 1st</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Earnings Calculator -->
+    <section class="af-section">
+      <div class="frame af-frame">
+        <div class="af-calc-card">
+          <div class="af-calc-left">
+            <span class="kicker"><i class="v-sq">■</i> EARNINGS CALCULATOR</span>
+            <h2>Model your payouts.</h2>
+            <p class="muted">Adjust your referrals per tier to see your commission and how fast you cross the $250 payout threshold.</p>
+
+            <div class="billing-toggle-bar af-toggle" role="group" aria-label="Billing cycle">
+              <button type="button" class="bt-opt" id="afMonthlyBtn">Monthly Plans</button>
+              <button type="button" class="bt-switch annual" id="afCycleSwitch" role="switch" aria-checked="true" aria-label="Toggle annual plans">
+                <span class="bt-knob"></span>
+              </button>
+              <button type="button" class="bt-opt active" id="afAnnualBtn">Annual Plans</button>
+            </div>
+
+            <div class="af-sliders">
+              <div class="af-slider-row">
+                <div class="af-sl-head">
+                  <span><strong>Pro</strong> ($15/mo · $139/yr)</span>
+                  <span class="af-sl-val" id="valPro">3 referrals</span>
+                </div>
+                <input type="range" id="rangePro" min="0" max="50" value="3" />
+              </div>
+
+              <div class="af-slider-row">
+                <div class="af-sl-head">
+                  <span><strong>Studio</strong> ($35/mo · $329/yr)</span>
+                  <span class="af-sl-val" id="valStudio">2 referrals</span>
+                </div>
+                <input type="range" id="rangeStudio" min="0" max="30" value="2" />
+              </div>
+
+              <div class="af-slider-row">
+                <div class="af-sl-head">
+                  <span><strong>Scale</strong> ($99/mo · $929/yr)</span>
+                  <span class="af-sl-val" id="valScale">1 referral</span>
+                </div>
+                <input type="range" id="rangeScale" min="0" max="20" value="1" />
+              </div>
+            </div>
+          </div>
+
+          <div class="af-calc-right">
+            <span class="af-r-label" id="afResultLabel">YOUR ESTIMATED UPFRONT COMMISSION (30%)</span>
+            <div class="af-r-total" id="afTotalOut">$601.20</div>
+            <div class="af-r-status" id="afThresholdStatus">Clears the $250 minimum payout threshold</div>
+
+            <div class="af-r-breakdown">
+              <div><span>Pro cut</span><strong id="outPro">$125.10</strong></div>
+              <div><span>Studio cut</span><strong id="outStudio">$197.40</strong></div>
+              <div><span>Scale cut</span><strong id="outScale">$278.70</strong></div>
+            </div>
+
+            <a href="mailto:support@reveolabs.com?subject=ShipSweep%20Affiliate%20Application" class="btn-vermilion btn-full">Request Your Affiliate Code →</a>
+            <small class="af-r-note">Tracked directly via checkout metadata + optional custom discount code.</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Commission Table -->
+    <section class="af-section">
+      <div class="frame af-frame">
+        <div class="af-sec-head">
+          <span class="kicker"><i class="v-sq">■</i> COMMISSION TIERS</span>
+          <h2>High-ticket payouts per sale.</h2>
+        </div>
+
+        <div class="af-table">
+          <div class="af-row af-row-head">
+            <span>PLAN</span>
+            <span>PRICE</span>
+            <span>30% MONTHLY</span>
+            <span>30% ANNUAL</span>
+            <span>TO HIT $250</span>
+          </div>
+          <div class="af-row">
+            <strong>Pro (10k LOC)</strong>
+            <span>$15/mo · $139/yr</span>
+            <span>$4.50/mo</span>
+            <span>$41.70</span>
+            <span>6 annual sales</span>
+          </div>
+          <div class="af-row">
+            <strong>Studio (75k LOC)</strong>
+            <span>$35/mo · $329/yr</span>
+            <span>$10.50/mo</span>
+            <span>$98.70</span>
+            <span>3 annual sales</span>
+          </div>
+          <div class="af-row af-row-hot">
+            <strong>Scale (250k LOC)</strong>
+            <span>$99/mo · $929/yr</span>
+            <span>$29.70/mo</span>
+            <span class="v-text">$278.70</span>
+            <span class="af-badge">1 ANNUAL SALE</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Referral Link Builder -->
+    <section class="af-section">
+      <div class="frame af-frame">
+        <div class="af-link-box">
+          <div>
+            <span class="kicker"><i class="v-sq">■</i> INSTANT LINK PREVIEW</span>
+            <h2>Preview your referral link.</h2>
+            <p class="muted">When a visitor opens your link, we save your referral code in their browser and attach it to Polar Checkout automatically.</p>
+          </div>
+          <div class="af-link-controls">
+            <div class="af-input-group">
+              <label for="afHandleInput">Your handle / code</label>
+              <input type="text" id="afHandleInput" class="text-input" value="yourhandle" maxlength="40" placeholder="e.g. alexdev" />
+            </div>
+            <div class="af-generated">
+              <code id="afLinkOut">https://shipsweep.reveolabs.com/?ref=yourhandle</code>
+              <button type="button" id="afCopyBtn" class="btn-solid btn-sm">Copy Link</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Payout Process -->
+    <section class="af-section af-last">
+      <div class="frame af-frame">
+        <div class="af-steps">
+          <div class="af-step">
+            <span class="af-step-num">01</span>
+            <h3>Get approved</h3>
+            <p>Email <a href="mailto:support@reveolabs.com?subject=ShipSweep%20Affiliate%20Application">support@reveolabs.com</a> with your channel or audience and receive your unique code (plus optional buyer discount).</p>
+          </div>
+          <div class="af-step">
+            <span class="af-step-num">02</span>
+            <h3>Share your link</h3>
+            <p>Post your <code>?ref=CODE</code> link in videos, newsletters, X threads, or agency handoffs. Attribution stays attached through checkout.</p>
+          </div>
+          <div class="af-step">
+            <span class="af-step-num">03</span>
+            <h3>Cash out at $250</h3>
+            <p>Once your cleared Net-30 balance hits <strong>$250</strong>, we send one batch payout on the 1st of the month via <strong>Wise</strong> or <strong>PayPal</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ftr" data-theme="dark">
+    <div class="frame ftr-inner">
+      <div class="ftr-bottom">
+        <span>© 2026 ShipSweep by <a href="https://reveolabs.com" target="_blank" rel="noopener" class="ftr-parent-link">Reveo Labs</a></span>
+        <div class="ftr-links">
+          <a href="/">Home</a>
+          <a href="/dashboard">Dashboard</a>
+          <a href="/terms.html">Terms</a>
+          <a href="/privacy.html">Privacy</a>
+          <a href="/refunds.html">Refunds</a>
+          <a href="mailto:support@reveolabs.com">support@reveolabs.com</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const RATES = {
+      annual: { pro: 139 * 0.3, studio: 329 * 0.3, scale: 929 * 0.3 },
+      monthly: { pro: 15 * 0.3, studio: 35 * 0.3, scale: 99 * 0.3 },
+    };
+    let isAnnual = true;
+
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function updateCalc() {
+      const nPro = Number($('rangePro').value);
+      const nStu = Number($('rangeStudio').value);
+      const nSca = Number($('rangeScale').value);
+      $('valPro').textContent = `${nPro} referral${nPro === 1 ? '' : 's'}`;
+      $('valStudio').textContent = `${nStu} referral${nStu === 1 ? '' : 's'}`;
+      $('valScale').textContent = `${nSca} referral${nSca === 1 ? '' : 's'}`;
+
+      const r = isAnnual ? RATES.annual : RATES.monthly;
+      const cPro = nPro * r.pro;
+      const cStu = nStu * r.studio;
+      const cSca = nSca * r.scale;
+      const total = cPro + cStu + cSca;
+
+      $('afResultLabel').textContent = isAnnual
+        ? 'YOUR ESTIMATED UPFRONT COMMISSION (30%)'
+        : 'YOUR RECURRING MONTHLY COMMISSION (30%)';
+      $('outPro').textContent = fmt(cPro);
+      $('outStudio').textContent = fmt(cStu);
+      $('outScale').textContent = fmt(cSca);
+      $('afTotalOut').textContent = isAnnual ? fmt(total) : `${fmt(total)}/mo`;
+
+      const status = $('afThresholdStatus');
+      if (total >= 250) {
+        status.textContent = 'Clears the $250 minimum payout threshold';
+        status.className = 'af-r-status ok';
+      } else {
+        const diff = fmt(250 - total);
+        status.textContent = `${diff} away from the $250 payout minimum`;
+        status.className = 'af-r-status';
+      }
+    }
+
+    function setCycle(annual) {
+      isAnnual = annual;
+      $('afCycleSwitch').classList.toggle('annual', annual);
+      $('afCycleSwitch').setAttribute('aria-checked', String(annual));
+      $('afAnnualBtn').classList.toggle('active', annual);
+      $('afMonthlyBtn').classList.toggle('active', !annual);
+      updateCalc();
+    }
+
+    $('afCycleSwitch').addEventListener('click', () => setCycle(!isAnnual));
+    $('afAnnualBtn').addEventListener('click', () => setCycle(true));
+    $('afMonthlyBtn').addEventListener('click', () => setCycle(false));
+    ['rangePro', 'rangeStudio', 'rangeScale'].forEach((id) => $(id).addEventListener('input', updateCalc));
+
+    function updateLink() {
+      const clean = ($('afHandleInput').value || 'yourhandle').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'yourhandle';
+      $('afLinkOut').textContent = `https://shipsweep.reveolabs.com/?ref=${clean}`;
+    }
+    $('afHandleInput').addEventListener('input', updateLink);
+    $('afCopyBtn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText($('afLinkOut').textContent);
+        $('afCopyBtn').textContent = 'Copied';
+        setTimeout(() => ($('afCopyBtn').textContent = 'Copy Link'), 1400);
+      } catch { /* ignore */ }
+    });
+
+    updateCalc();
+    updateLink();
+  </script>
+</body>
+</html>

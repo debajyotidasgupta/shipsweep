@@ -820,8 +820,13 @@ button:disabled { opacity: 0.38; cursor: not-allowed; }
 
 .price-table {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   border: 1px solid var(--line-dark);
+}
+@media (max-width: 1120px) {
+  .price-table { grid-template-columns: repeat(2, 1fr); }
+  .pt-col:nth-child(2) { border-right: none; }
+  .pt-col:nth-child(1), .pt-col:nth-child(2) { border-bottom: 1px solid var(--line-dark); }
 }
 .pt-col {
   padding: 32px 28px;

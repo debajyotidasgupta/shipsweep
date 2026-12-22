@@ -8,7 +8,7 @@ import AdmZip from 'adm-zip';
 import { cleanCStyleComments, cleanPythonComments } from '../src/commentCleaner.js';
 import { runPipeline } from '../src/pipeline.js';
 import { SAMPLE_REPO_FILES } from '../src/sampleRepo.js';
-import { resolvePolarProductId, verifyStandardWebhookSignature, verifyStripeWebhookSignature } from '../src/billing.js';
+import { determineTier, resolvePolarProductId, sanitizeRefCode, verifyStandardWebhookSignature, verifyStripeWebhookSignature } from '../src/billing.js';
 import { signReceiptToken } from '../src/store.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -364,16 +364,25 @@ await test('E2E subscription handover & license keys: ZIP -> 402 -> webhook -> d
   }
 });
 
-await test('Polar subscription product ID resolver maps all 4 plan/interval SKUs cleanly', () => {
+await test('Polar subscription product ID resolver maps all 6 plan/interval SKUs and affiliate refs cleanly', () => {
   process.env.POLAR_PRODUCT_ID_PRO_MONTHLY = 'pm_1';
   process.env.POLAR_PRODUCT_ID_PRO_ANNUAL = 'py_1';
   process.env.POLAR_PRODUCT_ID_STUDIO_MONTHLY = 'sm_1';
   process.env.POLAR_PRODUCT_ID_STUDIO_ANNUAL = 'sy_1';
+  process.env.POLAR_PRODUCT_ID_SCALE_MONTHLY = 'scm_1';
+  process.env.POLAR_PRODUCT_ID_SCALE_ANNUAL = 'scy_1';
   assert.equal(resolvePolarProductId('pro', 'monthly'), 'pm_1');
   assert.equal(resolvePolarProductId('pro', 'annual'), 'py_1');
   assert.equal(resolvePolarProductId('studio', 'monthly'), 'sm_1');
   assert.equal(resolvePolarProductId('studio', 'annual'), 'sy_1');
+  assert.equal(resolvePolarProductId('scale', 'monthly'), 'scm_1');
+  assert.equal(resolvePolarProductId('scale', 'annual'), 'scy_1');
   assert.equal(resolvePolarProductId('pro'), 'py_1'); // annual default
+  assert.equal(determineTier(5_000).id, 'pro');
+  assert.equal(determineTier(40_000).id, 'studio');
+  assert.equal(determineTier(150_000).id, 'scale');
+  assert.equal(sanitizeRefCode('alex_dev!@#'), 'alex_dev');
+  assert.equal(sanitizeRefCode(''), '');
 });
 
 await test('E2E authenticated Clerk + Polar in-app billing: auto-unlock, billing/me, cancel, resume & portal session', async () => {
