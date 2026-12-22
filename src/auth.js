@@ -83,11 +83,26 @@ export async function resolveRequestUser(req) {
       u.emailAddresses?.[0]?.emailAddress ||
       '';
     const name = [u.firstName, u.lastName].filter(Boolean).join(' ') || primaryEmail.split('@')[0] || 'Account';
-    const user = { userId, email: primaryEmail, name };
+    const refCode = typeof u.publicMetadata?.refCode === 'string' ? u.publicMetadata.refCode : '';
+    const user = { userId, email: primaryEmail, name, refCode };
     userCache.set(userId, { user, expiresAt: Date.now() + USER_CACHE_TTL_MS });
     return user;
   } catch {
     // Still honor verified JWT userId even if profile fetch hiccups
-    return { userId, email: '', name: 'Account' };
+    return { userId, email: '', name: 'Account', refCode: '' };
   }
+}
+
+export async function saveUserReferralCode(userId, refCode) {
+  if (!userId) throw new Error('Sign in required.');
+  // Controlled test hook for automated E2E tests
+  if (process.env.TEST_AUTH_TOKEN && userId === (process.env.TEST_AUTH_USER_ID || 'user_test_e2e_001')) {
+    return refCode;
+  }
+  if (!isClerkEnabled()) throw new Error('Authentication is not configured.');
+  await clerkClient.users.updateUserMetadata(userId, {
+    publicMetadata: { refCode },
+  });
+  userCache.delete(userId);
+  return refCode;
 }

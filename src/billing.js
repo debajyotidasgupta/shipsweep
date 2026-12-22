@@ -747,6 +747,125 @@ export function verifyStandardWebhookSignature(rawBody, headers, secret) {
   return false;
 }
 
+export const AFFILIATE_COMMISSION_RATE = 0.2;
+export const AFFILIATE_PAYOUT_THRESHOLD_USD = 250;
+
+const refStatsCache = new Map();
+const REF_STATS_TTL_MS = 20_000;
+
+function estimatePlanCents(planId, interval) {
+  const tier = TIERS[normalizePlanId(planId)];
+  return normalizeInterval(interval) === 'monthly' ? tier.monthlyPriceCents : tier.annualPriceCents;
+}
+
+export async function getReferralStats(rawRefCode, { skipCache = false } = {}) {
+  const refCode = sanitizeRefCode(rawRefCode);
+  const empty = {
+    refCode,
+    commissionRate: AFFILIATE_COMMISSION_RATE,
+    payoutThresholdUsd: AFFILIATE_PAYOUT_THRESHOLD_USD,
+    totalCheckouts: 0,
+    openCount: 0,
+    paidCount: 0,
+    earnedUsd: 0,
+    pendingPotentialUsd: 0,
+    remainingToThresholdUsd: AFFILIATE_PAYOUT_THRESHOLD_USD,
+    progressPct: 0,
+    thresholdMet: false,
+    recent: [],
+  };
+  if (!refCode || getBillingProvider() !== 'polar') return empty;
+
+  if (!skipCache) {
+    const cached = refStatsCache.get(refCode);
+    if (cached && Date.now() < cached.expiresAt) return cached.stats;
+  }
+
+  try {
+    const res = await fetch(`${getPolarBaseUrl()}/checkouts/?limit=100`, {
+      headers: { Authorization: `Bearer ${process.env.POLAR_ACCESS_TOKEN}` },
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!res.ok) return empty;
+    const data = await res.json();
+    const items = (data?.items || []).filter(
+      (item) => sanitizeRefCode(item?.metadata?.ref) === refCode
+    );
+
+    let openCount = 0;
+    let paidCount = 0;
+    let earnedCents = 0;
+    let pendingPotentialCents = 0;
+
+    const recent = items.slice(0, 8).map((item) => {
+      const planId = normalizePlanId(item?.metadata?.tier || 'pro');
+      const interval = normalizeInterval(item?.metadata?.interval || 'annual');
+      const isPaid = item.status === 'succeeded';
+      const isOpen = item.status === 'open' || item.status === 'confirmed';
+      const amountCents =
+        typeof item.net_amount === 'number' && item.net_amount > 0
+          ? item.net_amount
+          : typeof item.amount === 'number' && item.amount > 0
+            ? item.amount
+            : estimatePlanCents(planId, interval);
+      const commCents = Math.round(amountCents * AFFILIATE_COMMISSION_RATE);
+
+      return {
+        id: String(item.id || '').slice(0, 8),
+        status: isPaid ? 'paid' : isOpen ? 'pending' : 'expired',
+        plan: TIERS[planId].name,
+        interval,
+        commissionUsd: Number((commCents / 100).toFixed(2)),
+        createdAt: item.created_at || null,
+      };
+    });
+
+    for (const item of items) {
+      const planId = normalizePlanId(item?.metadata?.tier || 'pro');
+      const interval = normalizeInterval(item?.metadata?.interval || 'annual');
+      const amountCents =
+        typeof item.net_amount === 'number' && item.net_amount > 0
+          ? item.net_amount
+          : typeof item.amount === 'number' && item.amount > 0
+            ? item.amount
+            : estimatePlanCents(planId, interval);
+      const commCents = Math.round(amountCents * AFFILIATE_COMMISSION_RATE);
+
+      if (item.status === 'succeeded') {
+        paidCount++;
+        earnedCents += commCents;
+      } else if (item.status === 'open' || item.status === 'confirmed') {
+        openCount++;
+        pendingPotentialCents += commCents;
+      }
+    }
+
+    const earnedUsd = Number((earnedCents / 100).toFixed(2));
+    const pendingPotentialUsd = Number((pendingPotentialCents / 100).toFixed(2));
+    const remainingToThresholdUsd = Number(Math.max(0, AFFILIATE_PAYOUT_THRESHOLD_USD - earnedUsd).toFixed(2));
+    const progressPct = Math.min(100, Math.round((earnedUsd / AFFILIATE_PAYOUT_THRESHOLD_USD) * 100));
+
+    const stats = {
+      refCode,
+      commissionRate: AFFILIATE_COMMISSION_RATE,
+      payoutThresholdUsd: AFFILIATE_PAYOUT_THRESHOLD_USD,
+      totalCheckouts: items.length,
+      openCount,
+      paidCount,
+      earnedUsd,
+      pendingPotentialUsd,
+      remainingToThresholdUsd,
+      progressPct,
+      thresholdMet: earnedUsd >= AFFILIATE_PAYOUT_THRESHOLD_USD,
+      recent,
+    };
+    refStatsCache.set(refCode, { stats, expiresAt: Date.now() + REF_STATS_TTL_MS });
+    return stats;
+  } catch {
+    return empty;
+  }
+}
+
 export function verifyStripeWebhookSignature(rawBody, sigHeader) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
   if (!secret || !sigHeader) return false;

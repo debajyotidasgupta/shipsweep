@@ -10,6 +10,7 @@ import {
   getClerkPublishableKey,
   isClerkEnabled,
   resolveRequestUser,
+  saveUserReferralCode,
 } from './auth.js';
 import {
   TIERS,
@@ -19,6 +20,7 @@ import {
   determineTier,
   getBillingProvider,
   getPolarPortalUrl,
+  getReferralStats,
   getUserSubscriptionState,
   isBillingEnabled,
   normalizeInterval,
@@ -484,6 +486,48 @@ app.post('/api/billing/portal', rateLimit(20), async (req, res) => {
 
   const session = await createCustomerPortalSession({ userId: user.userId, email: user.email });
   return res.json(session);
+});
+
+// ── Authenticated Affiliate Referral Tracking (backed by Polar metadata.ref) ─
+app.get('/api/affiliates/me', rateLimit(60), async (req, res) => {
+  const user = await resolveRequestUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign in required.' });
+
+  const fresh = req.query.fresh === '1' || req.query.fresh === 'true';
+  const queryRef = sanitizeRefCode(req.query.ref);
+  const refCode = queryRef || sanitizeRefCode(user.refCode);
+  const baseUrl = (process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+  const stats = await getReferralStats(refCode, { skipCache: fresh });
+  return res.json({
+    refCode,
+    savedRefCode: sanitizeRefCode(user.refCode),
+    referralUrl: refCode ? `${baseUrl}/?ref=${refCode}` : '',
+    stats,
+  });
+});
+
+app.post('/api/affiliates/me', rateLimit(20), async (req, res) => {
+  const user = await resolveRequestUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign in required.' });
+
+  const refCode = sanitizeRefCode(req.body?.refCode);
+  if (!refCode || refCode.length < 2) {
+    return res.status(400).json({ error: 'Enter a referral code (at least 2 letters, numbers, _ or -).' });
+  }
+  try {
+    await saveUserReferralCode(user.userId, refCode);
+    const baseUrl = (process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+    const stats = await getReferralStats(refCode, { skipCache: true });
+    return res.json({
+      ok: true,
+      refCode,
+      savedRefCode: refCode,
+      referralUrl: `${baseUrl}/?ref=${refCode}`,
+      stats,
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Unable to save referral code.' });
+  }
 });
 
 // ── Optional License Key Validation (CLI / Manual Fallback) & Direct Checkout ─

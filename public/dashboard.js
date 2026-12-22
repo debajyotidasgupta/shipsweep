@@ -1126,6 +1126,134 @@ function renderResults(scanId, report, { scroll = false, unlocked = true, tier =
   if (scroll) setTimeout(() => $('results').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
 }
 
+// ── Affiliate & Referral Progress Widget ─────────────────────────────────────
+function setRefNotice(msg, isError = false) {
+  const el = $('dbRefNotice');
+  if (!el) return;
+  if (!msg) { el.hidden = true; return; }
+  el.hidden = false;
+  el.textContent = msg;
+  el.className = isError ? 'db-ref-notice error' : 'db-ref-notice';
+}
+
+function fmtUsd(val) {
+  return '$' + Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function renderReferralData(data) {
+  if (!data) return;
+  const code = data.refCode || '';
+  const stats = data.stats || {};
+  if ($('dbRefInput') && !$('dbRefInput').matches(':focus') && code) {
+    $('dbRefInput').value = code;
+  }
+  const linkWrap = $('dbRefLinkWrap');
+  if (code && data.referralUrl && linkWrap) {
+    linkWrap.hidden = false;
+    $('dbRefLinkText').textContent = data.referralUrl;
+  } else if (linkWrap) {
+    linkWrap.hidden = true;
+  }
+
+  $('dbRefTotal').textContent = String(stats.totalCheckouts || 0);
+  $('dbRefPendingSub').textContent = `${stats.openCount || 0} pending`;
+  $('dbRefPaid').textContent = String(stats.paidCount || 0);
+  $('dbRefEarned').textContent = fmtUsd(stats.earnedUsd);
+  $('dbRefPotentialSub').textContent = `${fmtUsd(stats.pendingPotentialUsd)} in open checkouts`;
+  $('dbRefThreshold').textContent = fmtUsd(stats.payoutThresholdUsd || 250);
+  $('dbRefRemaining').textContent = stats.thresholdMet
+    ? 'Ready for next Net-30 payout'
+    : `${fmtUsd(stats.remainingToThresholdUsd ?? 250)} to unlock payout`;
+  const pct = Math.max(0, Math.min(100, Number(stats.progressPct || 0)));
+  $('dbRefProgressPct').textContent = `${pct}%`;
+  $('dbRefProgressFill').style.width = `${pct}%`;
+
+  const list = Array.isArray(stats.recent) ? stats.recent : [];
+  const wrap = $('dbRefActivityWrap');
+  const box = $('dbRefList');
+  if (list.length && wrap && box) {
+    wrap.hidden = false;
+    box.innerHTML = list
+      .map(
+        (r) => `
+        <div class="db-ref-row">
+          <span class="db-ref-pill st-${escapeHtml(r.status)}">${escapeHtml(r.status)}</span>
+          <span>${escapeHtml(r.plan)} (${escapeHtml(r.interval)})</span>
+          <span class="db-ref-amt">${fmtUsd(r.commissionUsd)}</span>
+          <span class="db-ref-date">${escapeHtml(fmtDateShort(r.createdAt))}</span>
+        </div>`
+      )
+      .join('');
+  } else if (wrap) {
+    wrap.hidden = true;
+  }
+}
+
+async function refreshReferralStats({ fresh = false, overrideRef = '' } = {}) {
+  if (!state.clerkUser) return;
+  try {
+    const qs = new URLSearchParams();
+    if (fresh) qs.set('fresh', '1');
+    if (overrideRef) qs.set('ref', overrideRef);
+    const url = `/api/affiliates/me${qs.toString() ? `?${qs.toString()}` : ''}`;
+    const res = await fetch(url, { headers: await getAuthHeaders() });
+    if (!res.ok) return;
+    const data = await res.json();
+    renderReferralData(data);
+  } catch { /* ignore */ }
+}
+
+$('dbRefSaveBtn')?.addEventListener('click', async () => {
+  const raw = ($('dbRefInput')?.value || '').trim();
+  const btn = $('dbRefSaveBtn');
+  if (!raw) {
+    setRefNotice('Enter a referral handle first (e.g. little_panda).', true);
+    return;
+  }
+  if (!state.clerkUser) {
+    openClerkSignIn();
+    return;
+  }
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+  setRefNotice('');
+  try {
+    const res = await fetch('/api/affiliates/me', {
+      method: 'POST',
+      headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ refCode: raw }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not save referral code.');
+    $('dbRefInput').value = data.refCode;
+    renderReferralData(data);
+    setRefNotice(`Saved "${data.refCode}" to your account. Stats loaded from Polar.`);
+  } catch (err) {
+    setRefNotice(err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+});
+
+$('dbRefRefreshBtn')?.addEventListener('click', async () => {
+  const raw = ($('dbRefInput')?.value || '').trim();
+  setRefNotice('Refreshing referral stats from Polar...');
+  await refreshReferralStats({ fresh: true, overrideRef: raw });
+  setRefNotice('Referral stats refreshed.');
+});
+
+$('dbRefCopyBtn')?.addEventListener('click', async () => {
+  const link = $('dbRefLinkText')?.textContent || '';
+  if (!link) return;
+  try {
+    await navigator.clipboard.writeText(link);
+    $('dbRefCopyBtn').textContent = 'Copied';
+    setTimeout(() => { $('dbRefCopyBtn').textContent = 'Copy Link'; }, 1400);
+  } catch { /* ignore */ }
+});
+
 // ── Boot Clerk Core 3 (@clerk/clerk-js@6 + @clerk/ui@1) ──────────────────────
 async function initClerk() {
   try {
@@ -1169,7 +1297,10 @@ async function initClerk() {
       renderRecentSweeps();
       if (uid && uid !== lastUid) {
         lastUid = uid;
-        await refreshAccountBilling({ fresh: true });
+        await Promise.all([
+          refreshAccountBilling({ fresh: true }),
+          refreshReferralStats({ fresh: true }),
+        ]);
       } else if (!uid) {
         lastUid = null;
         state.accountBilling = null;

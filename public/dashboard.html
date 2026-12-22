@@ -144,6 +144,78 @@
           <div class="db-recent-grid" id="dbRecentGrid"></div>
         </section>
 
+        <!-- Affiliate & Referral Progress (live from Polar metadata.ref) -->
+        <section class="db-ref-card" id="dbRefSection">
+          <div class="db-ref-head">
+            <div>
+              <span class="db-uh-tag">AFFILIATE &amp; REFERRALS · 20% RECURRING</span>
+              <h2>Your referral progress</h2>
+            </div>
+            <div class="db-ref-head-actions">
+              <button type="button" id="dbRefRefreshBtn" class="btn-line btn-sm">Refresh Stats</button>
+              <a href="/affiliates" class="btn-line btn-sm">Program Details ↗</a>
+            </div>
+          </div>
+
+          <div class="db-ref-body">
+            <div class="db-ref-code-row">
+              <div class="db-ref-input-wrap">
+                <label for="dbRefInput">Your referral code (saved to your account)</label>
+                <div class="db-ref-form">
+                  <input type="text" id="dbRefInput" class="sgh-input" maxlength="40" placeholder="e.g. little_panda" />
+                  <button type="button" id="dbRefSaveBtn" class="btn-solid btn-sm">Save Code</button>
+                </div>
+              </div>
+              <div class="db-ref-link-wrap" id="dbRefLinkWrap" hidden>
+                <span class="db-ref-link-label">Shareable link</span>
+                <div class="db-ref-link-box">
+                  <code id="dbRefLinkText">https://shipsweep.reveolabs.com/?ref=</code>
+                  <button type="button" id="dbRefCopyBtn" class="btn-vermilion btn-sm">Copy Link</button>
+                </div>
+              </div>
+            </div>
+            <div class="db-ref-notice" id="dbRefNotice" hidden></div>
+
+            <div class="db-ref-kpis">
+              <div class="db-ref-kpi">
+                <span class="db-kpi-label">CHECKOUTS STARTED</span>
+                <strong id="dbRefTotal">0</strong>
+                <small id="dbRefPendingSub">0 pending</small>
+              </div>
+              <div class="db-ref-kpi">
+                <span class="db-kpi-label">PAID REFERRALS</span>
+                <strong id="dbRefPaid">0</strong>
+                <small>Completed subscriptions</small>
+              </div>
+              <div class="db-ref-kpi">
+                <span class="db-kpi-label">EARNED (20%)</span>
+                <strong id="dbRefEarned">$0.00</strong>
+                <small id="dbRefPotentialSub">$0.00 in open checkouts</small>
+              </div>
+              <div class="db-ref-kpi">
+                <span class="db-kpi-label">PAYOUT MINIMUM</span>
+                <strong id="dbRefThreshold">$250.00</strong>
+                <small id="dbRefRemaining">$250.00 to unlock payout</small>
+              </div>
+            </div>
+
+            <div class="db-ref-progress-wrap">
+              <div class="db-ref-progress-meta">
+                <span>PROGRESS TO $250 NET-30 PAYOUT</span>
+                <strong id="dbRefProgressPct">0%</strong>
+              </div>
+              <div class="db-ref-progress-track">
+                <div class="db-ref-progress-fill" id="dbRefProgressFill" style="width:0%"></div>
+              </div>
+            </div>
+
+            <div class="db-ref-activity" id="dbRefActivityWrap" hidden>
+              <span class="db-ref-link-label">Recent referral checkouts</span>
+              <div class="db-ref-list" id="dbRefList"></div>
+            </div>
+          </div>
+        </section>
+
         <!-- Live Audit Results -->
         <section id="results" class="results db-results" hidden>
           <div class="res-summary">
