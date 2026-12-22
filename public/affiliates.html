@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Affiliate Program | ShipSweep by Reveo Labs</title>
-  <meta name="description" content="Earn 30% recurring commission referring developers, startups, and agencies to ShipSweep. Up to $278.70 per annual Scale sale. $250 minimum payout via Wise or PayPal." />
+  <meta name="description" content="Earn 20% recurring commission referring developers, startups, and agencies to ShipSweep. Up to $185.80 per annual Scale sale. $250 minimum payout via Wise or PayPal." />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -36,19 +36,19 @@
     <!-- Hero -->
     <section class="af-hero">
       <div class="frame af-frame">
-        <span class="kicker"><i class="v-sq">■</i> PARTNER PROGRAM · 30% RECURRING</span>
-        <h1>Earn <span class="serif-it">30% recurring</span><br />on every launch<span class="v-mark">.</span></h1>
-        <p class="af-lead">Refer builders, startups, and dev agencies to ShipSweep. Earn up to <strong>$278.70 upfront</strong> on a single annual Scale referral. Clean Net-30 batch payouts via Wise or PayPal once you hit $250.</p>
+        <span class="kicker"><i class="v-sq">■</i> PARTNER PROGRAM · 20% RECURRING</span>
+        <h1>Earn <span class="serif-it">20% recurring</span><br />on every launch<span class="v-mark">.</span></h1>
+        <p class="af-lead">Refer builders, startups, and dev agencies to ShipSweep. Earn up to <strong>$185.80 upfront</strong> on a single annual Scale referral. Clean Net-30 batch payouts via Wise or PayPal once you hit $250.</p>
 
         <div class="af-hero-stats">
           <div class="af-stat">
             <span class="af-stat-label">COMMISSION</span>
-            <strong>30%</strong>
+            <strong>20%</strong>
             <small>Recurring for 12 months</small>
           </div>
           <div class="af-stat">
             <span class="af-stat-label">TOP SINGLE SALE</span>
-            <strong class="v-text">$278.70</strong>
+            <strong class="v-text">$185.80</strong>
             <small>1 annual Scale referral</small>
           </div>
           <div class="af-stat">
@@ -110,14 +110,14 @@
           </div>
 
           <div class="af-calc-right">
-            <span class="af-r-label" id="afResultLabel">YOUR ESTIMATED UPFRONT COMMISSION (30%)</span>
-            <div class="af-r-total" id="afTotalOut">$601.20</div>
+            <span class="af-r-label" id="afResultLabel">YOUR ESTIMATED UPFRONT COMMISSION (20%)</span>
+            <div class="af-r-total" id="afTotalOut">$400.80</div>
             <div class="af-r-status" id="afThresholdStatus">Clears the $250 minimum payout threshold</div>
 
             <div class="af-r-breakdown">
-              <div><span>Pro cut</span><strong id="outPro">$125.10</strong></div>
-              <div><span>Studio cut</span><strong id="outStudio">$197.40</strong></div>
-              <div><span>Scale cut</span><strong id="outScale">$278.70</strong></div>
+              <div><span>Pro cut</span><strong id="outPro">$83.40</strong></div>
+              <div><span>Studio cut</span><strong id="outStudio">$131.60</strong></div>
+              <div><span>Scale cut</span><strong id="outScale">$185.80</strong></div>
             </div>
 
             <a href="mailto:support@reveolabs.com?subject=ShipSweep%20Affiliate%20Application" class="btn-vermilion btn-full">Request Your Affiliate Code →</a>
@@ -139,30 +139,30 @@
           <div class="af-row af-row-head">
             <span>PLAN</span>
             <span>PRICE</span>
-            <span>30% MONTHLY</span>
-            <span>30% ANNUAL</span>
+            <span>20% MONTHLY</span>
+            <span>20% ANNUAL</span>
             <span>TO HIT $250</span>
           </div>
           <div class="af-row">
             <strong>Pro (10k LOC)</strong>
             <span>$15/mo · $139/yr</span>
-            <span>$4.50/mo</span>
-            <span>$41.70</span>
-            <span>6 annual sales</span>
+            <span>$3.00/mo</span>
+            <span>$27.80</span>
+            <span>9 annual sales</span>
           </div>
           <div class="af-row">
             <strong>Studio (75k LOC)</strong>
             <span>$35/mo · $329/yr</span>
-            <span>$10.50/mo</span>
-            <span>$98.70</span>
-            <span>3 annual sales</span>
+            <span>$7.00/mo</span>
+            <span>$65.80</span>
+            <span>4 annual sales</span>
           </div>
           <div class="af-row af-row-hot">
             <strong>Scale (250k LOC)</strong>
             <span>$99/mo · $929/yr</span>
-            <span>$29.70/mo</span>
-            <span class="v-text">$278.70</span>
-            <span class="af-badge">1 ANNUAL SALE</span>
+            <span>$19.80/mo</span>
+            <span class="v-text">$185.80</span>
+            <span class="af-badge">2 ANNUAL SALES</span>
           </div>
         </div>
       </div>
@@ -233,8 +233,8 @@
 
   <script>
     const RATES = {
-      annual: { pro: 139 * 0.3, studio: 329 * 0.3, scale: 929 * 0.3 },
-      monthly: { pro: 15 * 0.3, studio: 35 * 0.3, scale: 99 * 0.3 },
+      annual: { pro: 139 * 0.2, studio: 329 * 0.2, scale: 929 * 0.2 },
+      monthly: { pro: 15 * 0.2, studio: 35 * 0.2, scale: 99 * 0.2 },
     };
     let isAnnual = true;
 
@@ -256,8 +256,8 @@
       const total = cPro + cStu + cSca;
 
       $('afResultLabel').textContent = isAnnual
-        ? 'YOUR ESTIMATED UPFRONT COMMISSION (30%)'
-        : 'YOUR RECURRING MONTHLY COMMISSION (30%)';
+        ? 'YOUR ESTIMATED UPFRONT COMMISSION (20%)'
+        : 'YOUR RECURRING MONTHLY COMMISSION (20%)';
       $('outPro').textContent = fmt(cPro);
       $('outStudio').textContent = fmt(cStu);
       $('outScale').textContent = fmt(cSca);

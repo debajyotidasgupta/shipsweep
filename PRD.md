@@ -8,7 +8,7 @@ See the full PRD, Mermaid sequence flows, paywall rules, and scale/failure-case 
 - **Studio (`$35/mo` or `$27.42/mo` billed `$329/yr`, 22% off):** Up to **75,000 source LOC**, **150 Detailed AI Reviews/month**, unlimited sweeps, full exports, CLI license key.
 - **Scale (`$99/mo` or `$77.42/mo` billed `$929/yr`, 22% off):** Up to **250,000 source LOC**, **500 Detailed AI Reviews/month**, unlimited sweeps, full exports, CLI license key.
 - **Enterprise / Higher Quota (`Custom`):** 250,000+ source LOC and custom quotas. Contact `support@reveolabs.com`.
-- **Affiliates (`/affiliates`):** 30% recurring commission for 12 months (`$250` minimum payout, Net-30 batch via Wise/PayPal). `?ref=CODE` attached to Polar Checkout `metadata.ref`.
+- **Affiliates (`/affiliates`):** 20% recurring commission for 12 months (`$250` minimum payout, Net-30 batch via Wise/PayPal). `?ref=CODE` attached to Polar Checkout `metadata.ref`.
 
 ## Security & IP Protection Rules
 1. `aiBudget.promptPack` is strictly server-side only (never returned in any API response or download).
