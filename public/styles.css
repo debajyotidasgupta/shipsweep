@@ -521,17 +521,16 @@ button:disabled { opacity: 0.38; cursor: not-allowed; }
 
 .arch-viewport {
   padding: 28px 0 20px 36px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr auto;
+  align-items: start;
   position: relative;
-  min-height: 350px;
+  min-height: 360px;
 }
 .arch-panel {
-  position: absolute;
-  top: 28px;
-  left: 36px;
-  right: 0;
+  grid-column: 1;
+  grid-row: 1;
   opacity: 0;
   transform: translateY(14px);
   pointer-events: none;
@@ -549,25 +548,27 @@ button:disabled { opacity: 0.38; cursor: not-allowed; }
   margin-bottom: 16px;
 }
 .arch-panel h3 { font-size: 24px; font-weight: 600; letter-spacing: -0.03em; margin-bottom: 10px; }
-.arch-panel p { font-size: 14px; color: rgba(255, 255, 255, 0.68); margin-bottom: 22px; max-width: 480px; }
+.arch-panel p { font-size: 14px; color: rgba(255, 255, 255, 0.68); margin-bottom: 22px; max-width: 520px; }
 .arch-panel code { background: rgba(255,255,255,0.08); color: var(--indigo-200); }
 
 .ap-trace { border-top: 1px solid rgba(255, 255, 255, 0.1); }
 .ap-trace > div {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: 16px;
   padding: 10px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   font-family: var(--mono);
   font-size: 11.5px;
 }
-.ap-trace span { color: rgba(255, 255, 255, 0.45); }
-.ap-trace b { font-weight: 500; color: var(--w); }
+.ap-trace span { color: rgba(255, 255, 255, 0.45); flex-shrink: 0; }
+.ap-trace b { font-weight: 500; color: var(--w); text-align: right; }
 
 .arch-progress {
-  margin-top: auto;
-  padding-top: 24px;
+  grid-column: 1;
+  grid-row: 2;
+  padding-top: 28px;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -955,8 +956,9 @@ button:disabled { opacity: 0.38; cursor: not-allowed; }
   .arch-wrap, .beam-wrap { height: auto; }
   .arch-sticky, .beam-sticky { position: static; height: auto; padding: 64px 0; }
   .arch-rail { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.12); }
-  .arch-viewport { padding: 24px 0 0; min-height: auto; }
-  .arch-panel { position: static; opacity: 1; transform: none; pointer-events: auto; margin-bottom: 24px; }
+  .arch-viewport { display: block; padding: 24px 0 0; min-height: auto; }
+  .arch-panel { grid-area: auto; position: static; opacity: 1; transform: none; pointer-events: auto; margin-bottom: 24px; }
+  .arch-progress { grid-area: auto; padding-top: 12px; }
   .studio-bar-actions { border-left: none; border-top: 1px solid var(--line); }
   .res-score-cell, .res-kpi, .pt-col { border-right: none; border-bottom: 1px solid var(--line); }
   .faq-left { position: static; }
