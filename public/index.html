@@ -4,23 +4,132 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ShipSweep by Reveo Labs | Clean code before you ship.</title>
-  <link rel="canonical" href="https://shipsweep.reveolabs.com" />
+  <link rel="canonical" href="https://shipsweep.reveolabs.com/" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <meta name="theme-color" content="#0b0d21" />
   <meta name="description" content="Deterministic pre-launch release gate for modern web & AI-built apps. Catch leaked keys, missing Supabase/Firebase RLS, client-bundle leaks, and wallet-drain routes with an AST-verified git patch and Launch Audit Certificate." />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://shipsweep.reveolabs.com" />
+  <meta property="og:url" content="https://shipsweep.reveolabs.com/" />
   <meta property="og:site_name" content="ShipSweep by Reveo Labs" />
   <meta property="og:title" content="ShipSweep | Clean code before you ship." />
   <meta property="og:description" content="Catch SQLi, client-bundle leaks, missing RLS, and wallet-drain routes before launch. Export an AST-verified git patch, auto-quarantined .env.example, and Launch Audit Certificate." />
+  <meta property="og:image" content="https://shipsweep.reveolabs.com/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="ShipSweep by Reveo Labs — Pre-Launch Release Gate, AST-Verified Patch, and Launch Audit Certificate" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="ShipSweep | Clean code before you ship." />
   <meta name="twitter:description" content="Deterministic pre-launch release gate, AST-verified security patch, .env quarantine & Launch Audit Certificate." />
+  <meta name="twitter:image" content="https://shipsweep.reveolabs.com/og-image.png" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="alternate" type="text/plain" title="LLMs Context" href="https://shipsweep.reveolabs.com/llms.txt" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://reveolabs.com/#organization",
+        "name": "Reveo Labs",
+        "url": "https://reveolabs.com",
+        "email": "support@reveolabs.com",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://shipsweep.reveolabs.com/og-image.png"
+        }
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://shipsweep.reveolabs.com/#website",
+        "url": "https://shipsweep.reveolabs.com/",
+        "name": "ShipSweep by Reveo Labs",
+        "publisher": { "@id": "https://reveolabs.com/#organization" }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://shipsweep.reveolabs.com/#software",
+        "name": "ShipSweep",
+        "applicationCategory": "DeveloperApplication",
+        "applicationSubCategory": "Security & Static Application Security Testing (SAST)",
+        "operatingSystem": "Web, Cross-Platform",
+        "url": "https://shipsweep.reveolabs.com/",
+        "image": "https://shipsweep.reveolabs.com/og-image.png",
+        "description": "Deterministic pre-launch release gate, security scanner, AST-verified code patcher, .env quarantine, and secret-redacted Detailed AI Review for Next.js, TypeScript, React, Python, Supabase, and Firebase applications.",
+        "creator": { "@id": "https://reveolabs.com/#organization" },
+        "featureList": [
+          "Hardcoded secret detection (OpenAI, Anthropic, Stripe, AWS, GitHub, Slack, PEM keys) with server-side redaction",
+          "Modern SaaS launch-gate checks: NEXT_PUBLIC_/VITE_ bundle leaks, use client SDK imports, Postgres/Supabase missing RLS, open Firestore rules, unprotected AI wallet-drain routes, and unverified payment webhooks",
+          "Automatic live .env quarantine replaced with a safe redacted .env.example",
+          "esbuild AST syntax-verification gate guaranteeing zero syntax regressions in clean-source.zip and shipsweep.patch",
+          "SHA-256 Pre-Launch Verification Certificate (SHIPSWEEP-CERTIFICATE.md) for agency handoffs",
+          "Secret-redacted Detailed AI Review with structured verdict cards and drop-in remediation snippets"
+        ],
+        "offers": [
+          { "@type": "Offer", "name": "Starter Triage", "price": "0", "priceCurrency": "USD", "description": "Free deterministic triage, Launch Score (0-100), severity counts, and 1 unblurred Critical/High proof finding." },
+          { "@type": "Offer", "name": "Pro (Monthly)", "price": "15", "priceCurrency": "USD", "description": "Unlimited sweeps up to 10,000 source LOC, AST-verified exports, Launch Audit Certificate, and 25 Detailed AI Reviews/month." },
+          { "@type": "Offer", "name": "Pro (Annual)", "price": "139", "priceCurrency": "USD", "description": "Annual Pro subscription (22% off, $11.58/mo effective)." },
+          { "@type": "Offer", "name": "Studio (Monthly)", "price": "35", "priceCurrency": "USD", "description": "Unlimited sweeps up to 75,000 source LOC, 150 Detailed AI Reviews/month, and client-ready Launch Audit Certificates." },
+          { "@type": "Offer", "name": "Studio (Annual)", "price": "329", "priceCurrency": "USD", "description": "Annual Studio subscription (22% off, $27.42/mo effective)." },
+          { "@type": "Offer", "name": "Scale (Monthly)", "price": "99", "priceCurrency": "USD", "description": "Unlimited sweeps up to 250,000 source LOC and 500 Detailed AI Reviews/month." },
+          { "@type": "Offer", "name": "Scale (Annual)", "price": "929", "priceCurrency": "USD", "description": "Annual Scale subscription (22% off, $77.42/mo effective)." }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Why ShipSweep instead of pasting into ChatGPT or relying on GitHub?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Pasting code into ChatGPT exposes raw secrets, truncates large repos, and regularly hallucinates broken syntax. GitHub Secret Scanning only catches keys after you push and misses modern launch killers like NEXT_PUBLIC_ bundle leaks, Postgres tables missing RLS, open Firestore rules, and unprotected AI wallet-drain routes. ShipSweep runs a deterministic pre-launch gate before you push, redacts secrets server-side before Detailed AI Review, emits an AST-verified shipsweep.patch guaranteed to parse cleanly, quarantines live .env files into .env.example, and bundles a SHA-256 SHIPSWEEP-CERTIFICATE.md."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do you store my source code or API keys?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Never permanently. Ephemeral scan artifacts auto-purge automatically (60 minutes for free previews, 24 hours for unlocked sessions), detected credentials are masked server-side before report storage or Detailed AI Review, and your code is never used to train models."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Will comment cleanup break TypeScript, JSX, regexes, or Python?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Our lexer-aware cleaner tracks strings, template literals, regex literals, JSX comments, and CSS URLs while preserving @ts-ignore, eslint-disable, # noqa, # type: ignore, license headers, and docstrings. Every modified JS/TS/JSX/TSX/CSS file also passes an esbuild AST parse gate before export, automatically reverting any file that would cause a syntax error."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does minification overwrite my readable source?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Never. You always receive two isolated outputs: a readable clean-source.zip (plus a reviewable .patch) alongside a separate minified.zip generated by esbuild."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do subscriptions work? Can I cancel right inside ShipSweep?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Sign in once and your Pro, Studio, or Scale plan unlocks every sweep automatically across devices. Open the Billing panel in the header anytime to view your renewal date, check monthly Detailed AI Review usage, upgrade in-place, download invoices, or cancel your subscription in one click while keeping access through the end of your paid period."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
   <!-- Architectural Top Navigation (Edge-to-edge 1px hairline, adapts over midnight indigo band) -->
   <header class="hdr" id="siteHeader">
     <div class="hdr-inner">
@@ -52,7 +161,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="main-content">
     <!-- 00 / FULL-BLEED ARCHITECTURAL HERO + LIVE 60FPS SWEEP CANVAS -->
     <section class="hero" data-theme="light">
       <div class="hero-canvas-wrap" aria-hidden="true">
@@ -734,8 +843,11 @@
           <a href="#architecture">Architecture</a>
           <a href="#studio">Studio</a>
           <a href="#pricing">Pricing</a>
+          <a href="/compare">Compare</a>
+          <a href="/checklist">Checklist</a>
           <a href="/affiliates">Affiliates</a>
           <a href="/status.html">Status</a>
+          <a href="/llms.txt">llms.txt</a>
           <a href="/terms.html">Terms</a>
           <a href="/privacy.html">Privacy</a>
           <a href="/refunds.html">Refunds</a>
@@ -838,8 +950,8 @@
     </div>
   </div>
 
-  <script src="/canvas.js"></script>
-  <script src="/app.js"></script>
-  <script src="/motion.js"></script>
+  <script src="/canvas.js" defer></script>
+  <script src="/app.js" defer></script>
+  <script src="/motion.js" defer></script>
 </body>
 </html>

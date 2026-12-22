@@ -1,0 +1,92 @@
+# ShipSweep by Reveo Labs — Full Technical & Product Reference
+
+URL: https://shipsweep.reveolabs.com
+Company: Reveo Labs (https://reveolabs.com)
+Support & Enterprise Sales: support@reveolabs.com
+Billing Merchant of Record: Polar (https://polar.sh)
+Authentication: Clerk
+Last Updated: 2026-12-22
+
+---
+
+## 1. What ShipSweep Is (Canonical Summary)
+
+ShipSweep is a deterministic pre-launch release gate, static application security scanner (SAST), AST-verified code sanitizer, and secret-redacted AI review tool built by Reveo Labs for indie founders, AI-assisted developers (Cursor, Bolt, Lovable, v0, Replit, Claude Code), and software agencies shipping production JavaScript, TypeScript, Next.js, React, Node.js, Python, Supabase, and Firebase applications.
+
+Unlike general-purpose AI chat tools (which ingest raw secrets, truncate large repositories, and can hallucinate broken syntax) or post-push GitHub secret alerts (which fire only after credentials are already pushed), ShipSweep inspects a local ZIP archive or public GitHub repository before release, quarantines live `.env` files, generates an AST-verified unified git patch (`shipsweep.patch`), bundles a SHA-256 Launch Verification Certificate (`SHIPSWEEP-CERTIFICATE.md`), and optionally runs a secret-redacted Detailed AI Review on only the high-risk code slices.
+
+---
+
+## 2. Deterministic Security & Launch-Gate Rules Catalog
+
+### Hardcoded Secrets & Credential Detection (Server-Side Redacted)
+- OpenAI API keys (`sk-...`, `sk-proj-...`)
+- Anthropic API keys (`sk-ant-...`)
+- Stripe live secret/restricted keys (`sk_live_...`, `rk_live_...`)
+- AWS Access Key IDs (`AKIA...`)
+- GitHub personal access tokens (`ghp_...`, `github_pat_...`)
+- Slack tokens (`xoxb-...`, `xoxp-...`, `xoxa-...`)
+- Google API keys (`AIza...`)
+- Embedded PEM private keys (`BEGIN RSA/EC/DSA/OPENSSH PRIVATE KEY`)
+- Hardcoded password/secret assignments (`password`, `db_pass`, `jwt_secret`, `secret_key`)
+- Committed `.env` files (`.env`, `.env.local`, `.env.production` — excluding `.env.example`, `.env.sample`, `.env.template`)
+
+### Modern SaaS & AI-Built App Launch Blockers
+- **Client-Bundle Secret Leaks:** Detects `NEXT_PUBLIC_*`, `VITE_*`, and `REACT_APP_*` environment variables containing `SECRET`, `PRIVATE`, `SERVICE_ROLE`, `API_KEY`, `DATABASE_URL`, `ACCESS_TOKEN`, or `ADMIN_KEY`.
+- **Server-Only SDKs in Client Components:** Detects `stripe`, `openai`, `@anthropic-ai/sdk`, `firebase-admin`, `@prisma/client`, `pg`, `ioredis`, or `node:fs` imported inside `'use client'` modules.
+- **Supabase / Postgres Missing RLS:** Detects `CREATE TABLE` statements in `.sql` migrations without `ENABLE ROW LEVEL SECURITY`, and flags overly permissive `USING (true)` / `WITH CHECK (true)` RLS policies.
+- **Open Firebase Firestore Rules:** Detects `allow read, write: if true` and `allow write: if true` in `firestore.rules`.
+- **Unprotected Wallet-Drain API Routes:** Detects API routes invoking paid LLM or billing SDKs (`openai.chat.completions`, `anthropic.messages`, `stripe.checkout.sessions.create`, `replicate.run`) without authentication or rate limiting.
+- **Unverified Payment/Auth Webhooks:** Detects `/webhook` handlers processing payment or auth events without HMAC signature verification (`constructEvent`, `verifyWebhook`, `createHmac`, `timingSafeEqual`, `svix`).
+
+### Classic SAST Vulnerabilities
+- SQL Injection (unparameterized `SELECT ... FROM`, `INSERT INTO`, `UPDATE ... SET`, `DELETE FROM` interpolation)
+- OS Command Injection (`subprocess.*(..., shell=True)`, `os.system(...)`, `child_process.exec`/`execSync` template interpolation)
+- Arbitrary File Read / Path Traversal (`fs.readFile*`, `fs.promises.readFile`, `res.sendFile`, Python `open` with request input)
+- Unverified JWT Decode (`jwt.decode()`, `verify_signature: False`, `algorithms: ["none"]`)
+- Remote Code Execution (`eval()`, `new Function()`)
+- Unsafe Deserialization (`pickle.loads()`, `yaml.load()` without `SafeLoader`)
+- Cross-Site Scripting Sinks (`dangerouslySetInnerHTML`, `.innerHTML =`, `document.write()`)
+- Server-Side Request Forgery (unvalidated outbound `fetch`/`axios`/`requests` with request input)
+- Disabled TLS Certificate Verification (`rejectUnauthorized: false`, `verify=False`)
+- Weak Hashing (`MD5`, `SHA1`)
+- Wildcard CORS (`origin: "*"`), Insecure Cookie Flags (`httpOnly: false`, `secure: false`), Raw Stack Trace Exposure (`err.stack`), Hardcoded `DEBUG = true`
+
+---
+
+## 3. AST-Verified Patching & Deliverables
+
+Every paid export includes four artifacts:
+1. **`clean-source.zip`:**
+   - Quarantines committed `.env` files out of the clean archive and generates a safe redacted `.env.example`.
+   - Auto-hardens `httpOnly: false -> true`, `secure: false -> true`, `rejectUnauthorized: false -> true`, and `yaml.load(x) -> yaml.safe_load(x)`.
+   - Appends missing `.env`, `.env.local`, `node_modules/`, `.next/`, `dist/`, `__pycache__/` rules to `.gitignore`.
+   - Strips noisy AI comments, `debugger`, and standalone `console.log`/`debug`/`info` statements while preserving JS/TS regex literals, JSX comments (`{/* ... */}` removed cleanly without leaving `{}`), CSS unquoted URLs, braceless `if` control flow, directives (`@ts-ignore`, `eslint-disable`, `# noqa`, `# type: ignore`), licenses (`/*!`), docstrings (`/**`, `"""`), and TODOs.
+   - Runs an `esbuild` AST parse gate on every modified JS/TS/JSX/TSX/CSS file — automatically reverting any file that would cause a syntax error.
+   - Includes `SHIPSWEEP-CERTIFICATE.md`: SHA-256 fingerprint, Launch Score, AST-verified file count, quarantined `.env` count, and severity summary.
+2. **`shipsweep.patch`:** Standard unified diff ready for `git apply shipsweep.patch`.
+3. **`minified.zip`:** Separate copy minified with `esbuild` (transpiled `.ts`/`.tsx`/`.jsx` emitted as runnable `.js` with automatic JSX runtime), leaving readable source untouched.
+4. **`report.json`:** Machine-readable JSON report with secret-redacted snippets and metadata.
+
+---
+
+## 4. Security, Privacy & Data Handling
+
+- **Ephemeral Auto-Purged Storage:** Free previews auto-purge within 60 minutes; unlocked sessions auto-purge within 24 hours via an automated disk TTL sweeper. No permanent source code retention.
+- **Zero Model Training & Server-Side Secret Redaction:** All detected API keys, private keys, database connection passwords, and `.env` values are redacted server-side before report storage, UI display, or Detailed AI Review.
+- **Zero-Trust Subprocessors:** Clerk (authentication), Polar (Merchant of Record billing), and OpenAI (zero-training API inference on secret-redacted high-risk code slices only when explicitly triggered by a paid user).
+
+---
+
+## 5. Plans, Limits & Affiliates
+
+| Tier | Monthly | Annual (22% Off) | Real Source LOC Cap | Detailed AI Reviews / Mo |
+|---|---|---|---|---|
+| Starter Triage | $0 | $0 | Unlimited triage (1 proof finding unblurred) | 0 |
+| Pro | $15/mo | $139/yr ($11.58/mo) | 10,000 source LOC | 25 |
+| Studio | $35/mo | $329/yr ($27.42/mo) | 75,000 source LOC | 150 |
+| Scale | $99/mo | $929/yr ($77.42/mo) | 250,000 source LOC | 500 |
+| Enterprise | Custom | Custom | >250,000 source LOC | Custom (support@reveolabs.com) |
+
+- Subscriptions can be upgraded in-place (prorated) or canceled in one click inside ShipSweep Billing.
+- **Affiliate Program (https://shipsweep.reveolabs.com/affiliates):** 20% recurring commission for 12 months ($27.80/annual Pro, $65.80/annual Studio, $185.80/annual Scale), $250 minimum Net-30 batch payout via Wise or PayPal, with live referral tracking inside `/dashboard`.

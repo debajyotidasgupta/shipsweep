@@ -1,3 +1,51 @@
+# ShipSweep by Reveo Labs — Search Engine & AI Crawler Policy
+# Public marketing, comparison, checklist, affiliate, status & legal pages are open to all search and AI answer engines.
+# Authenticated app workspaces (/dashboard) and dynamic API endpoints (/api/) are excluded from crawling.
+
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /dashboard
+
+# Explicitly allow major AI Search & Generative Engine crawlers (GEO)
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /dashboard
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /dashboard
+
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+Disallow: /dashboard
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /dashboard
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /dashboard
+
+User-agent: Claude-Web
+Allow: /
+Disallow: /api/
+Disallow: /dashboard
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /dashboard
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /api/
+Disallow: /dashboard
+
+Sitemap: https://shipsweep.reveolabs.com/sitemap.xml

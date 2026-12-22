@@ -1,5 +1,7 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import multer from 'multer';
@@ -79,6 +81,45 @@ app.use((req, res, next) => {
   if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
+  if (req.path.startsWith('/api/') || req.path === '/dashboard') {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  }
+  next();
+});
+
+// Zero-dependency Brotli / Gzip HTTP response compression for text, HTML, CSS, JS, JSON, SVG, XML
+const COMPRESSIBLE_RE = /^(?:text\/|application\/(?:javascript|json|xml|manifest\+json)|image\/svg\+xml)/i;
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'POST') return next();
+  const ae = String(req.headers['accept-encoding'] || '');
+  const enc = ae.includes('br') ? 'br' : ae.includes('gzip') ? 'gzip' : '';
+  if (!enc) return next();
+
+  const origSend = res.send.bind(res);
+  res.send = (body) => {
+    if (res.headersSent || res.getHeader('Content-Encoding')) return origSend(body);
+    const ct = String(res.getHeader('Content-Type') || '');
+    const buf = Buffer.isBuffer(body)
+      ? body
+      : typeof body === 'string'
+        ? Buffer.from(body, 'utf8')
+        : null;
+    if (!buf || buf.length < 1024 || (ct && !COMPRESSIBLE_RE.test(ct))) {
+      return origSend(body);
+    }
+    try {
+      const compressed =
+        enc === 'br'
+          ? zlib.brotliCompressSync(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } })
+          : zlib.gzipSync(buf, { level: 6 });
+      res.setHeader('Content-Encoding', enc);
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.removeHeader('Content-Length');
+      return origSend(compressed);
+    } catch {
+      return origSend(body);
+    }
+  };
   next();
 });
 
@@ -392,15 +433,62 @@ const upload = multer({
   limits: { fileSize: MAX_ZIP_BYTES },
 });
 
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const STATIC_CACHE_HEADERS = (res, filePath) => {
+  if (/\.(?:png|jpg|jpeg|webp|svg|ico)$/i.test(filePath)) {
+    res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+  } else if (/\.(?:css|js|webmanifest)$/i.test(filePath)) {
+    res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+  } else {
+    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+  }
+};
+
+function sendCompressedPublicFile(fileName, contentType = 'text/html; charset=utf-8') {
+  const fullPath = path.join(PUBLIC_DIR, fileName);
+  return (_req, res) => {
+    try {
+      const content = fs.readFileSync(fullPath, 'utf8');
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+      return res.send(content);
+    } catch {
+      return res.status(404).send('Not found');
+    }
+  };
+}
+
 app.use(express.json({ limit: '2mb' }));
 attachClerkMiddleware(app);
-app.get('/dashboard', (_req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'public', 'dashboard.html'));
+app.get('/', sendCompressedPublicFile('index.html'));
+app.get('/dashboard', sendCompressedPublicFile('dashboard.html'));
+app.get('/affiliates', sendCompressedPublicFile('affiliates.html'));
+app.get('/compare', sendCompressedPublicFile('compare.html'));
+app.get('/checklist', sendCompressedPublicFile('checklist.html'));
+app.get('/status', sendCompressedPublicFile('status.html'));
+app.get('/terms', sendCompressedPublicFile('terms.html'));
+app.get('/privacy', sendCompressedPublicFile('privacy.html'));
+app.get('/refunds', sendCompressedPublicFile('refunds.html'));
+app.get('/llms.txt', sendCompressedPublicFile('llms.txt', 'text/plain; charset=utf-8'));
+app.get('/llms-full.txt', sendCompressedPublicFile('llms-full.txt', 'text/plain; charset=utf-8'));
+app.get('/sitemap.xml', sendCompressedPublicFile('sitemap.xml', 'application/xml; charset=utf-8'));
+app.get('/robots.txt', sendCompressedPublicFile('robots.txt', 'text/plain; charset=utf-8'));
+app.get('/styles.css', (_req, res) => {
+  res.setHeader('Content-Type', 'text/css; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+  res.send(fs.readFileSync(path.join(PUBLIC_DIR, 'styles.css'), 'utf8'));
 });
-app.get('/affiliates', (_req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'public', 'affiliates.html'));
+app.get('/app.js', (_req, res) => {
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+  res.send(fs.readFileSync(path.join(PUBLIC_DIR, 'app.js'), 'utf8'));
 });
-app.use(express.static(path.join(__dirname, '..', 'public')));
+app.get('/dashboard.js', (_req, res) => {
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+  res.send(fs.readFileSync(path.join(PUBLIC_DIR, 'dashboard.js'), 'utf8'));
+});
+app.use(express.static(PUBLIC_DIR, { setHeaders: STATIC_CACHE_HEADERS }));
 
 function parseOptions(body = {}) {
   const toBool = (val, fallback) => {
@@ -1191,6 +1279,19 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
     return res.status(500).json({ error: err.message || 'Detailed AI Review request failed.' });
   } finally {
     inFlightAiReviews.delete(entry.id);
+  }
+});
+
+// Branded 404 fallback (clean JSON for /api/*, Swiss monochrome 404.html for browser routes)
+app.use((req, res) => {
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ error: 'API endpoint not found.' });
+  }
+  res.status(404).setHeader('Content-Type', 'text/html; charset=utf-8');
+  try {
+    return res.send(fs.readFileSync(path.join(PUBLIC_DIR, '404.html'), 'utf8'));
+  } catch {
+    return res.send('404 Not Found');
   }
 });
 

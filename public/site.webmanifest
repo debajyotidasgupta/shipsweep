@@ -1,0 +1,16 @@
+{
+  "name": "ShipSweep by Reveo Labs",
+  "short_name": "ShipSweep",
+  "description": "Deterministic pre-launch release gate, SAST security scanner, AST-verified code patcher, and Launch Audit Certificate.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f8fc",
+  "theme_color": "#0b0d21",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

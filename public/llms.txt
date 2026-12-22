@@ -1,0 +1,30 @@
+# ShipSweep by Reveo Labs
+
+> ShipSweep is a deterministic pre-launch release gate, security scanner, AST-verified code patcher, and secret-redacted AI review platform for web and AI-built applications (Next.js, TypeScript, React, Node.js, Python, Supabase, and Firebase).
+
+Built by Reveo Labs (https://reveolabs.com). Live at https://shipsweep.reveolabs.com. Contact: support@reveolabs.com.
+
+## Core Capabilities
+
+- **Modern SaaS & AI-App Launch-Gate SAST:** Deterministically detects hardcoded API keys (OpenAI, Anthropic, Stripe, AWS, GitHub, Slack, private keys), committed `.env` files, SQL injection, OS command injection, path traversal, unverified JWT decode, `eval` / `pickle` / `yaml.load` RCE, XSS, SSRF, `NEXT_PUBLIC_` / `VITE_` server-secret client bundle leaks, server-only SDKs imported in `'use client'` files, Postgres/Supabase tables missing Row Level Security (RLS), open Firestore security rules, unprotected LLM/payment wallet-drain API routes, and payment webhooks missing HMAC signature verification.
+- **AST-Verified Patching & .env Quarantine:** Automatically quarantines committed `.env` files out of exported archives and generates a safe redacted `.env.example`, auto-hardens insecure cookie/TLS/YAML flags (`httpOnly`, `secure`, `rejectUnauthorized`, `yaml.safe_load`), strips noisy AI comments, `debugger`, and standalone `console.log` statements while preserving regex literals, JSX comments, CSS URLs, directives (`@ts-ignore`, `eslint-disable`, `# noqa`), licenses, docstrings, and TODOs, and runs an `esbuild` AST parse gate on every modified JS/TS/JSX/TSX/CSS file to guarantee zero syntax regressions.
+- **Export Deliverables:** `clean-source.zip` (including a SHA-256 `SHIPSWEEP-CERTIFICATE.md` Pre-Launch Verification Certificate and `.env.example`), `shipsweep.patch` (reviewable unified git diff), separate runnable `minified.zip` (via `esbuild`), and `report.json`.
+- **Secret-Redacted Detailed AI Review:** Masks all detected credentials and `.env` values server-side before evaluating high-risk code slices, returning structured `real_risk`, `false_positive`, and `needs_review` verdict cards with copy-ready drop-in remediation code.
+
+## Pricing (Subscription, 22% Off Annual)
+
+- **Starter Triage:** $0/mo (Launch Readiness Score 0-100, severity counts, bundle savings, 1 unblurred Critical/High proof finding; remaining Critical/High findings, unified diffs, and exports locked).
+- **Pro:** $15/mo or $139/yr ($11.58/mo) | Unlimited sweeps up to 10,000 real non-blank source LOC | 25 Detailed AI Reviews/month | Full AST-verified exports & Launch Audit Certificate.
+- **Studio:** $35/mo or $329/yr ($27.42/mo) | Unlimited sweeps up to 75,000 real non-blank source LOC | 150 Detailed AI Reviews/month | Full exports & client-ready SHA-256 Launch Audit Certificate.
+- **Scale:** $99/mo or $929/yr ($77.42/mo) | Unlimited sweeps up to 250,000 real non-blank source LOC | 500 Detailed AI Reviews/month | Full exports & license key.
+- **Enterprise:** >250,000 source LOC or custom quotas via support@reveolabs.com.
+
+## Key Pages
+
+- [Homepage & Live Interactive Studio](https://shipsweep.reveolabs.com/): Interactive pre-launch sanitizer studio, sample repo audit, pricing, and FAQ.
+- [ShipSweep vs. ChatGPT, GitHub & Semgrep](https://shipsweep.reveolabs.com/compare): Objective feature-by-feature comparison explaining when to use ShipSweep alongside LLMs, GitHub Secret Scanning, and linters.
+- [2026 Pre-Launch Security Checklist](https://shipsweep.reveolabs.com/checklist): Actionable security checklist for Next.js, Supabase, Firebase, Stripe/Polar webhooks, and AI-built apps.
+- [Affiliate Program (20% Recurring)](https://shipsweep.reveolabs.com/affiliates): Earn 20% recurring commission for 12 months ($250 Net-30 payout via Wise or PayPal).
+- [Live System Health](https://shipsweep.reveolabs.com/status.html): Real-time status of core engine, ephemeral store, auth, Polar billing, Detailed AI Review, and GitHub intake.
+- [Full Technical Reference for LLMs](https://shipsweep.reveolabs.com/llms-full.txt): Complete structured documentation, rules catalog, security architecture, and FAQ.
+- [Privacy Policy](https://shipsweep.reveolabs.com/privacy.html) | [Terms of Service](https://shipsweep.reveolabs.com/terms.html) | [Refund Policy](https://shipsweep.reveolabs.com/refunds.html)
