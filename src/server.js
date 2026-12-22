@@ -218,13 +218,9 @@ function sanitizeReportForClient(report, { unlocked = false, isSample = false } 
     return { ...rest, findings, diffs, aiBudget: safeAiBudget };
   }
 
-  // Pick 1 real proof finding (prefer critical, then high)
-  let proofIdx = findings.findIndex((f) => f.severity === 'critical');
-  if (proofIdx === -1) proofIdx = findings.findIndex((f) => f.severity === 'high');
-
-  const safeFindings = findings.map((f, idx) => {
+  // Lock & redact 100% of Critical and High findings on Free Tier
+  const safeFindings = findings.map((f) => {
     if (f.severity !== 'critical' && f.severity !== 'high') return f;
-    if (idx === proofIdx) return { ...f, isProofPreview: true };
     return {
       ruleId: 'redacted',
       severity: f.severity,
@@ -256,7 +252,7 @@ function sanitizeReportForClient(report, { unlocked = false, isSample = false } 
     findings: safeFindings,
     diffs: [],
     diffsLocked: true,
-    proofPreviewCount: proofIdx === -1 ? 0 : 1,
+    proofPreviewCount: 0,
     lockedCritHighCount,
     critHighCount,
     requiresEnterprise: (rest.meta?.totalLoc || 0) > TIERS.scale.maxLoc,

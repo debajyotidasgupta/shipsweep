@@ -221,10 +221,10 @@ await test('E2E subscription handover & license keys: ZIP -> 402 -> webhook -> d
     assert.equal(scanData.report.diffsLocked, true, 'Unified diffs must be locked on free tier');
     assert.equal(scanData.report.diffs.length, 0, 'Diff contents must be empty on free tier');
     const lockedCritAll = scanData.report.findings.filter((f) => f.severity === 'critical' || f.severity === 'high');
-    const proofFindings = lockedCritAll.filter((f) => f.isProofPreview && !f.redacted);
     const redactedFindings = lockedCritAll.filter((f) => f.redacted === true);
-    assert.equal(proofFindings.length, 1, 'Exactly 1 real Critical/High proof finding must remain unblurred on free tier');
-    assert.equal(redactedFindings.length, lockedCritAll.length - 1, 'All remaining Critical/High findings must be redacted on free tier');
+    assert.ok(lockedCritAll.length > 0, 'Sample upload should contain Critical/High findings');
+    assert.equal(redactedFindings.length, lockedCritAll.length, '100% of Critical and High findings must be locked/redacted on free tier');
+    assert.equal(scanData.report.proofPreviewCount, 0, 'Free tier must not expose unblurred Critical/High proof previews');
     for (const rf of redactedFindings) {
       assert.equal(rf.snippet, '', 'Redacted findings must not leak source snippet');
     }

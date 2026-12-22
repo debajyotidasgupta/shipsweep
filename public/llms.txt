@@ -14,7 +14,7 @@ Built by Reveo Labs (https://reveolabs.com). Live at https://shipsweep.reveolabs
 
 ## Pricing (Subscription, 22% Off Annual)
 
-- **Starter Triage:** $0/mo (Launch Readiness Score 0-100, severity counts, bundle savings, 1 unblurred Critical/High proof finding; remaining Critical/High findings, unified diffs, and exports locked).
+- **Starter Triage:** $0/mo (Launch Readiness Score 0-100, severity counts, bundle savings, Medium/Low/Info findings; all Critical & High findings, unified diffs, and exports locked until upgrade).
 - **Pro:** $15/mo or $139/yr ($11.58/mo) | Unlimited sweeps up to 10,000 real non-blank source LOC | 25 surgical Detailed AI Reviews/month | Full syntax-verified exports, live CVE checks & optional live deployment exposure check.
 - **Studio:** $35/mo or $329/yr ($27.42/mo) | Unlimited sweeps up to 75,000 real non-blank source LOC | 150 surgical Detailed AI Reviews/month | Full exports & live CVE checks.
 - **Scale:** $99/mo or $929/yr ($77.42/mo) | Unlimited sweeps up to 250,000 real non-blank source LOC | 500 Detailed AI Reviews/month | Full exports & license key.
