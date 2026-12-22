@@ -438,8 +438,6 @@ const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const STATIC_CACHE_HEADERS = (res, filePath) => {
   if (/\.(?:png|jpg|jpeg|webp|svg|ico)$/i.test(filePath)) {
     res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
-  } else if (/\.(?:css|js|webmanifest)$/i.test(filePath)) {
-    res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
   } else {
     res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
   }
@@ -476,17 +474,17 @@ app.get('/sitemap.xml', sendCompressedPublicFile('sitemap.xml', 'application/xml
 app.get('/robots.txt', sendCompressedPublicFile('robots.txt', 'text/plain; charset=utf-8'));
 app.get('/styles.css', (_req, res) => {
   res.setHeader('Content-Type', 'text/css; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+  res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
   res.send(fs.readFileSync(path.join(PUBLIC_DIR, 'styles.css'), 'utf8'));
 });
 app.get('/app.js', (_req, res) => {
   res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+  res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
   res.send(fs.readFileSync(path.join(PUBLIC_DIR, 'app.js'), 'utf8'));
 });
 app.get('/dashboard.js', (_req, res) => {
   res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+  res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
   res.send(fs.readFileSync(path.join(PUBLIC_DIR, 'dashboard.js'), 'utf8'));
 });
 app.use(express.static(PUBLIC_DIR, { setHeaders: STATIC_CACHE_HEADERS }));
