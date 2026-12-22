@@ -1,7 +1,7 @@
 {
   "name": "ShipSweep by Reveo Labs",
   "short_name": "ShipSweep",
-  "description": "Deterministic pre-launch security gate, SAST scanner, live OSV.dev CVEs, surgical zero-leak AI review, and AST-verified code patcher.",
+  "description": "Deterministic pre-launch security gate, static security scanner, live dependency CVE checks, surgical zero-leak AI review, and syntax-verified code patcher.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f7f8fc",

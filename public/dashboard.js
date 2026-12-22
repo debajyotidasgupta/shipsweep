@@ -1300,7 +1300,7 @@ $('dbRefSaveBtn')?.addEventListener('click', async () => {
     if (!res.ok) throw new Error(data.error || 'Could not save referral code.');
     $('dbRefInput').value = data.refCode;
     renderReferralData(data);
-    setRefNotice(`Saved "${data.refCode}" to your account. Stats loaded from Polar.`);
+    setRefNotice(`Saved "${data.refCode}" to your account. Referral stats synced.`);
   } catch (err) {
     setRefNotice(err.message, true);
   } finally {
@@ -1310,7 +1310,7 @@ $('dbRefSaveBtn')?.addEventListener('click', async () => {
 });
 
 $('dbRefRefreshBtn')?.addEventListener('click', async () => {
-  setRefNotice('Refreshing referral stats from Polar...');
+  setRefNotice('Refreshing referral stats...');
   await refreshReferralStats({ fresh: true });
   setRefNotice('Referral stats refreshed.');
 });

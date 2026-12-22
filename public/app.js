@@ -450,7 +450,7 @@ function renderBillingModalContent() {
     statusPill.textContent = 'FREE';
     statusPill.className = 'bm-status-pill';
     if (billing?.scopeMissing) {
-      planMeta.textContent = 'In-app subscription sync is finishing setup. You can view or cancel your subscription anytime in the Polar Portal below.';
+      planMeta.textContent = 'In-app subscription sync is finishing setup. You can view or cancel your subscription anytime in the Customer Portal below.';
       if (activeActions) activeActions.hidden = false;
       if (cancelBtn) cancelBtn.hidden = true;
       if (resumeBtn) resumeBtn.hidden = true;
@@ -1781,7 +1781,7 @@ function renderResults(scanId, report, { scroll = false, unlocked = true, tier =
 async function pollVerifyPayment(scanId, sessionId) {
   const maxAttempts = 8;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    setStatus(`Confirming payment with Polar (${attempt}/${maxAttempts})…`);
+    setStatus(`Confirming payment (${attempt}/${maxAttempts})…`);
     try {
       const res = await fetch(`/api/scan/${encodeURIComponent(scanId)}/verify`, {
         method: 'POST',

@@ -3,17 +3,15 @@
 URL: https://shipsweep.reveolabs.com
 Company: Reveo Labs (https://reveolabs.com)
 Support & Enterprise Sales: support@reveolabs.com
-Billing Merchant of Record: Polar (https://polar.sh)
-Authentication: Clerk
 Last Updated: 2026-12-22
 
 ---
 
 ## 1. What ShipSweep Is (Canonical Summary)
 
-ShipSweep is a deterministic pre-launch release gate, static application security scanner (SAST), AST-verified code sanitizer, and secret-redacted AI review tool built by Reveo Labs for indie founders, AI-assisted developers (Cursor, Bolt, Lovable, v0, Replit, Claude Code), and software agencies shipping production JavaScript, TypeScript, Next.js, React, Node.js, Python, Supabase, and Firebase applications.
+ShipSweep is a deterministic pre-launch release gate, static security scanner, syntax-verified code sanitizer, and secret-redacted AI review platform built by Reveo Labs for founders, software teams, AI-assisted developers, and agencies shipping production web, backend, and full-stack applications.
 
-Unlike dumping your entire codebase into ChatGPT, Claude, or Gemini (which burns massive tokens, truncates large repos, hallucinates syntax, and risks exposing proprietary IP and raw secrets to AI training pipelines), ShipSweep inspects a ZIP archive or public GitHub repository deterministically first, runs real-time OSV.dev CVE checks, quarantines live `.env` files into `.env.example`, generates an AST-verified unified git patch (`shipsweep.patch`), isolates only secret-redacted vulnerable slices for Detailed AI Review (so 90%+ of your codebase never touches an LLM), and offers an optional live deployment check for exposed source maps, compiled JS secrets, and anonymous Supabase/Firebase RLS reads.
+Unlike dumping your entire codebase into ChatGPT, Claude, or Gemini (which burns massive tokens, truncates large repos, hallucinates syntax, and risks exposing proprietary IP and raw secrets to AI training pipelines), ShipSweep inspects a ZIP archive or public GitHub repository deterministically first, runs real-time dependency CVE checks, quarantines live `.env` files into `.env.example`, generates a syntax-verified unified git patch (`shipsweep.patch`), isolates only secret-redacted vulnerable slices for Detailed AI Review (so 90%+ of your codebase never touches an LLM), and offers an optional live deployment check for exposed source maps, compiled bundle secrets, and public database access.
 
 ---
 
@@ -54,27 +52,27 @@ Unlike dumping your entire codebase into ChatGPT, Claude, or Gemini (which burns
 
 ---
 
-## 3. AST-Verified Patching & Deliverables
+## 3. Syntax-Verified Patching & Deliverables
 
 Every paid export includes four artifacts:
 1. **`clean-source.zip`:**
    - Quarantines committed `.env` files out of the clean archive and generates a safe redacted `.env.example`.
-   - Auto-hardens `httpOnly: false -> true`, `secure: false -> true`, `rejectUnauthorized: false -> true`, and `yaml.load(x) -> yaml.safe_load(x)`.
-   - Appends missing `.env`, `.env.local`, `node_modules/`, `.next/`, `dist/`, `__pycache__/` rules to `.gitignore`.
-   - Strips noisy AI comments, `debugger`, and standalone `console.log`/`debug`/`info` statements while preserving JS/TS regex literals, JSX comments (`{/* ... */}` removed cleanly without leaving `{}`), CSS unquoted URLs, braceless `if` control flow, directives (`@ts-ignore`, `eslint-disable`, `# noqa`, `# type: ignore`), licenses (`/*!`), docstrings (`/**`, `"""`), and TODOs.
-   - Runs an `esbuild` AST parse gate on every modified JS/TS/JSX/TSX/CSS file, automatically reverting any file that would cause a syntax error.
-   - Queries real-time `OSV.dev` vulnerability advisories across `package-lock.json`, `package.json`, and `requirements.txt` (zero LLM training-cutoff hallucinations).
+   - Auto-hardens insecure cookie, TLS, and parser flags (`httpOnly`, `secure`, `rejectUnauthorized`, safe YAML loading).
+   - Appends missing environment and build-artifact ignore rules to `.gitignore`.
+   - Strips noisy comments, `debugger`, and standalone debug logging while preserving regular expressions, markup comments, URLs, compiler directives, license headers, docstrings, and TODOs.
+   - Runs an automatic syntax check on every modified file before export, automatically reverting any file that would cause a syntax error.
+   - Queries real-time dependency vulnerability (CVE) advisories across package manifests and lockfiles (zero LLM training-cutoff hallucinations).
 2. **`shipsweep.patch`:** Standard unified diff ready for `git apply shipsweep.patch`.
-3. **`minified.zip`:** Separate copy minified with `esbuild` (transpiled `.ts`/`.tsx`/`.jsx` emitted as runnable `.js` with automatic JSX runtime), leaving readable source untouched.
+3. **`minified.zip`:** Separate production-minified bundle, leaving readable source untouched.
 4. **`report.json`:** Machine-readable JSON report with secret-redacted snippets and metadata.
 
 ---
 
 ## 4. Security, Privacy & Data Handling
 
-- **Ephemeral Auto-Purged Storage:** Free previews auto-purge within 60 minutes; unlocked sessions auto-purge within 24 hours via an automated disk TTL sweeper. No permanent source code retention.
+- **Ephemeral Auto-Purged Storage:** Free previews auto-purge within 60 minutes; unlocked sessions auto-purge within 24 hours automatically. No permanent source code retention.
 - **Zero Model Training & Server-Side Secret Redaction:** All detected API keys, private keys, database connection passwords, and `.env` values are redacted server-side before report storage, UI display, or Detailed AI Review.
-- **Zero-Trust Subprocessors:** Clerk (authentication), Polar (Merchant of Record billing), and OpenAI (zero-training API inference on secret-redacted high-risk code slices only when explicitly triggered by a paid user).
+- **Privacy-First Processing:** Full details on authentication, billing, and zero-training AI inference subprocessors are published in our Privacy Policy (https://shipsweep.reveolabs.com/privacy.html).
 
 ---
 

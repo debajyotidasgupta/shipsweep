@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>System Status | ShipSweep by Reveo Labs</title>
   <link rel="canonical" href="https://shipsweep.reveolabs.com/status.html" />
-  <meta name="description" content="Real-time operational status and live diagnostics for ShipSweep Core Engine, Ephemeral Store, Clerk Auth, Polar Billing, Detailed AI Review, and GitHub Intake." />
+  <meta name="description" content="Real-time operational status and live diagnostics for ShipSweep Core Engine, Ephemeral Store, Account Auth, Billing Gateway, Detailed AI Review, and GitHub Intake." />
   <meta name="theme-color" content="#0b0d21" />
   <meta property="og:image" content="https://shipsweep.reveolabs.com/og-image.png" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -119,10 +119,10 @@
 
         const c = data.components || {};
         const rows = [
-          ['Core Engine', c.engine, (x) => `SAST + esbuild AST gate passed (${x.latencyMs ?? 0}ms)`],
-          ['Ephemeral Store', c.storage, (x) => `ephemeral TTL store=${x.diskWritable ? 'ready' : 'ram-only'}`],
-          ['Account Auth', c.auth, (x) => x.enabled ? 'Clerk authentication active' : 'Optional sign-in mode'],
-          ['Polar Billing', c.polar, (x) => x.ok ? `${x.provider || 'polar'} (${x.environment || 'live'}) · plans=${Boolean(x.productsConfigured)} · inAppBilling=${Boolean(x.subscriptionsScopeReady)} · webhook=${Boolean(x.webhookConfigured)} (${x.latencyMs ?? 0}ms)` : (x.error || 'Unavailable')],
+          ['Core Engine', c.engine, (x) => `Security & syntax verification passed (${x.latencyMs ?? 0}ms)`],
+          ['Ephemeral Store', c.storage, (x) => `ephemeral auto-purge store=${x.diskWritable ? 'ready' : 'ram-only'}`],
+          ['Account Auth', c.auth, (x) => x.enabled ? 'Account authentication active' : 'Optional sign-in mode'],
+          ['Billing Gateway', c.polar, (x) => x.ok ? `operational (${x.environment || 'live'}) · plans=${Boolean(x.productsConfigured)} · inAppBilling=${Boolean(x.subscriptionsScopeReady)} · webhooks=${Boolean(x.webhookConfigured)} (${x.latencyMs ?? 0}ms)` : (x.error || 'Unavailable')],
           ['Detailed AI Review', c.ai, (x) => x.ok ? `AI engine reachable (${x.latencyMs ?? 0}ms)` : (x.error || 'Unavailable')],
           ['GitHub Intake', c.github, (x) => x.ok ? `operational (${x.latencyMs ?? 0}ms)` : (x.error || 'Unavailable')],
         ];

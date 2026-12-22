@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261222" />
+  <link rel="stylesheet" href="/styles.css?v=20261222b" />
   <link rel="stylesheet" href="/dashboard.css" />
 </head>
 <body class="db-body">
@@ -122,7 +122,7 @@
 
           <div class="studio-gh-bar db-gh-bar">
             <span class="sgh-label">LIVE CHECK</span>
-            <input id="liveUrlInput" type="url" class="sgh-input" placeholder="Optional: check deployed URL for exposed *.js.map source maps, compiled keys &amp; live Supabase/Firebase RLS" />
+            <input id="liveUrlInput" type="url" class="sgh-input" placeholder="Optional: check deployed URL for exposed source maps, compiled bundle keys &amp; public database access" />
             <button id="scanUrlBtn" class="btn-line btn-sm" type="button">Check Live Bundle →</button>
           </div>
 
@@ -132,12 +132,12 @@
             <label class="opt-chip"><input type="checkbox" id="optKeepTodos" checked /><span>Keep &amp; flag TODOs</span></label>
             <label class="opt-chip"><input type="checkbox" id="optStripConsole" checked /><span>Strip console.log</span></label>
             <label class="opt-chip"><input type="checkbox" id="optFixGitignore" checked /><span>Fix .gitignore &amp; debugger</span></label>
-            <label class="opt-chip"><input type="checkbox" id="optMinify" checked /><span>Separate esbuild minify</span></label>
+            <label class="opt-chip"><input type="checkbox" id="optMinify" checked /><span>Separate minified bundle</span></label>
           </div>
 
           <div id="pipelineProgress" class="progress-rail" hidden>
             <div class="pr-step" data-pstep="0"><span>01</span> Triage</div>
-            <div class="pr-step" data-pstep="1"><span>02</span> Secrets &amp; SAST</div>
+            <div class="pr-step" data-pstep="1"><span>02</span> Security &amp; Secrets</div>
             <div class="pr-step" data-pstep="2"><span>03</span> Clean &amp; Minify</div>
             <div class="pr-step" data-pstep="3"><span>04</span> Diff &amp; Report</div>
           </div>
@@ -153,7 +153,7 @@
           <div class="db-recent-grid" id="dbRecentGrid"></div>
         </section>
 
-        <!-- Affiliate & Referral Progress (live from Polar metadata.ref) -->
+        <!-- Affiliate & Referral Progress -->
         <section class="db-ref-card" id="dbRefSection">
           <div class="db-ref-head">
             <div>
@@ -439,13 +439,13 @@
       <div class="bm-foot">
         <button id="bmRefreshBtn" class="slic-link-btn" type="button">Refresh Status</button>
         <div class="bm-foot-right">
-          <a id="portalManageLink" class="slic-portal" href="https://polar.sh/reveo-labs/portal" target="_blank" rel="noopener">Polar Portal ↗</a>
+          <a id="portalManageLink" class="slic-portal" href="https://polar.sh/reveo-labs/portal" target="_blank" rel="noopener">Customer Portal ↗</a>
           <button id="bmSignOutBtn" class="btn-line btn-sm" type="button">Sign Out</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="/dashboard.js?v=20261222" defer></script>
+  <script src="/dashboard.js?v=20261222b" defer></script>
 </body>
 </html>

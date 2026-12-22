@@ -7,19 +7,19 @@
   <link rel="canonical" href="https://shipsweep.reveolabs.com/" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="theme-color" content="#0b0d21" />
-  <meta name="description" content="Stop dumping your entire codebase into ChatGPT, Claude, or Gemini. ShipSweep runs deterministic pre-launch security checks, live OSV.dev CVEs, AST-verified patching, and surgical secret-redacted AI review on vulnerable segments only." />
+  <meta name="description" content="Stop dumping your entire codebase into ChatGPT, Claude, or Gemini. ShipSweep runs deterministic pre-launch security checks, live dependency CVE lookups, syntax-verified patching, and surgical secret-redacted AI review on vulnerable segments only." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://shipsweep.reveolabs.com/" />
   <meta property="og:site_name" content="ShipSweep by Reveo Labs" />
   <meta property="og:title" content="ShipSweep | Clean code before you ship." />
-  <meta property="og:description" content="Audit repos before launch without dumping your whole codebase to AI. Deterministic SAST, live OSV.dev CVEs, AST-verified patch, .env quarantine, and optional live bundle/RLS check." />
+  <meta property="og:description" content="Audit codebases before launch without dumping your whole repo to AI. Deterministic security checks, live CVE lookups, syntax-verified patch, .env quarantine, and optional live deployment check." />
   <meta property="og:image" content="https://shipsweep.reveolabs.com/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="ShipSweep by Reveo Labs | Pre-Launch Security Gate, Zero-Leak AI Slicing, and AST-Verified Patch" />
+  <meta property="og:image:alt" content="ShipSweep by Reveo Labs | Pre-Launch Security Gate, Zero-Leak AI Review, and Syntax-Verified Patch" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="ShipSweep | Clean code before you ship." />
-  <meta name="twitter:description" content="Pre-launch security gate without full-repo LLM dumps. Deterministic SAST, live OSV.dev CVEs, surgical redacted AI review & AST-verified patch." />
+  <meta name="twitter:description" content="Pre-launch security gate without full-repo LLM dumps. Deterministic security checks, live CVE lookups, surgical redacted AI review &amp; syntax-verified patch." />
   <meta name="twitter:image" content="https://shipsweep.reveolabs.com/og-image.png" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="manifest" href="/site.webmanifest" />
@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261222" />
+  <link rel="stylesheet" href="/styles.css?v=20261222b" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -55,26 +55,26 @@
         "@id": "https://shipsweep.reveolabs.com/#software",
         "name": "ShipSweep",
         "applicationCategory": "DeveloperApplication",
-        "applicationSubCategory": "Security & Static Application Security Testing (SAST)",
+        "applicationSubCategory": "Code Security & Pre-Launch Release Gate",
         "operatingSystem": "Web, Cross-Platform",
         "url": "https://shipsweep.reveolabs.com/",
         "image": "https://shipsweep.reveolabs.com/og-image.png",
-        "description": "Deterministic pre-launch security gate, SAST scanner, live OSV.dev CVE checker, AST-verified code patcher, .env quarantine, and surgical secret-redacted Detailed AI Review for Next.js, TypeScript, React, Python, Supabase, and Firebase repositories.",
+        "description": "Deterministic pre-launch security gate, static security scanner, live dependency CVE checker, syntax-verified code patcher, .env quarantine, and surgical secret-redacted Detailed AI Review for modern web, backend, and full-stack codebases.",
         "creator": { "@id": "https://reveolabs.com/#organization" },
         "featureList": [
-          "Hardcoded secret detection (OpenAI, Anthropic, Stripe, AWS, GitHub, Slack, PEM keys) with server-side redaction",
-          "Modern SaaS launch-gate checks: NEXT_PUBLIC_/VITE_ bundle leaks, use client SDK imports, Postgres/Supabase missing RLS, open Firestore rules, unprotected AI wallet-drain routes, and unverified payment webhooks",
-          "Real-time dependency CVE detection via OSV.dev across package-lock.json, package.json, and requirements.txt",
+          "Hardcoded secret and credential detection with automatic server-side redaction",
+          "Modern full-stack launch-gate checks: client-bundle secret leaks, server SDK misuse in frontend files, missing database row-level access controls, open cloud database rules, unprotected paid API routes, and unverified webhooks",
+          "Real-time dependency vulnerability (CVE) detection across package manifests and lockfiles",
           "Automatic live .env quarantine replaced with a safe redacted .env.example",
-          "esbuild AST syntax-verification gate guaranteeing zero syntax regressions in clean-source.zip and shipsweep.patch",
+          "Automatic syntax verification gate guaranteeing zero build or syntax regressions in clean-source.zip and shipsweep.patch",
           "Surgical secret-redacted Detailed AI Review that isolates only vulnerable code segments so 90%+ of your codebase never touches an LLM",
-          "Optional live deployment companion check for exposed production source maps, compiled JS keys, and live Supabase/Firebase anonymous RLS exposure"
+          "Optional live deployment companion check for exposed production source maps, compiled bundle secrets, and public database exposure"
         ],
         "offers": [
           { "@type": "Offer", "name": "Starter Triage", "price": "0", "priceCurrency": "USD", "description": "Free deterministic triage, Launch Score (0-100), severity counts, and 1 unblurred Critical/High proof finding." },
-          { "@type": "Offer", "name": "Pro (Monthly)", "price": "15", "priceCurrency": "USD", "description": "Unlimited sweeps up to 10,000 source LOC, AST-verified exports, live OSV.dev CVEs, and 25 Detailed AI Reviews/month." },
+          { "@type": "Offer", "name": "Pro (Monthly)", "price": "15", "priceCurrency": "USD", "description": "Unlimited sweeps up to 10,000 source LOC, syntax-verified exports, live CVE checks, and 25 Detailed AI Reviews/month." },
           { "@type": "Offer", "name": "Pro (Annual)", "price": "139", "priceCurrency": "USD", "description": "Annual Pro subscription (22% off, $11.58/mo effective)." },
-          { "@type": "Offer", "name": "Studio (Monthly)", "price": "35", "priceCurrency": "USD", "description": "Unlimited sweeps up to 75,000 source LOC, 150 Detailed AI Reviews/month, and AST-verified handoff exports." },
+          { "@type": "Offer", "name": "Studio (Monthly)", "price": "35", "priceCurrency": "USD", "description": "Unlimited sweeps up to 75,000 source LOC, 150 Detailed AI Reviews/month, and syntax-verified handoff exports." },
           { "@type": "Offer", "name": "Studio (Annual)", "price": "329", "priceCurrency": "USD", "description": "Annual Studio subscription (22% off, $27.42/mo effective)." },
           { "@type": "Offer", "name": "Scale (Monthly)", "price": "99", "priceCurrency": "USD", "description": "Unlimited sweeps up to 250,000 source LOC and 500 Detailed AI Reviews/month." },
           { "@type": "Offer", "name": "Scale (Annual)", "price": "929", "priceCurrency": "USD", "description": "Annual Scale subscription (22% off, $77.42/mo effective)." }
@@ -88,7 +88,7 @@
             "name": "Why ShipSweep instead of scanning with Claude Code, ChatGPT, or Gemini?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Shipping an entire codebase to Claude, ChatGPT, or Gemini burns massive token budgets and exposes proprietary IP and raw credentials to AI services that retain or train on user data. ShipSweep runs deterministic security patterns and real-time OSV.dev CVE lookups first, redacts every secret server-side, isolates only the narrow vulnerable segments for Detailed AI Review so 90%+ of your codebase never touches an LLM, outputs an AST-verified shipsweep.patch guaranteed to parse cleanly, quarantines live .env files into .env.example, and includes an optional live deployment check for exposed source maps and anonymous Supabase/Firebase exposure."
+              "text": "Shipping an entire codebase to Claude, ChatGPT, or Gemini burns massive token budgets and exposes proprietary IP and raw credentials to AI services that retain or train on user data. ShipSweep runs deterministic security patterns and real-time CVE lookups first, redacts every secret server-side, isolates only the narrow vulnerable segments for Detailed AI Review so 90%+ of your codebase never touches an LLM, outputs a syntax-verified shipsweep.patch guaranteed not to break builds, quarantines live .env files into .env.example, and includes an optional live deployment check for exposed source maps and public database exposure."
             }
           },
           {
@@ -104,7 +104,7 @@
             "name": "Will comment cleanup break TypeScript, JSX, regexes, or Python?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Our lexer-aware cleaner tracks strings, template literals, regex literals, JSX comments, and CSS URLs while preserving @ts-ignore, eslint-disable, # noqa, # type: ignore, license headers, and docstrings. Every modified JS/TS/JSX/TSX/CSS file also passes an esbuild AST parse gate before export, automatically reverting any file that would cause a syntax error."
+              "text": "No. Our syntax-aware cleaner tracks strings, template literals, regular expressions, markup comments, and URLs while preserving compiler directives, license headers, and docstrings. Every modified source file also passes an automatic syntax check before export, automatically reverting any file that would cause a syntax error."
             }
           },
           {
@@ -112,7 +112,7 @@
             "name": "Does minification overwrite my readable source?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Never. You always receive two isolated outputs: a readable clean-source.zip (plus a reviewable .patch) alongside a separate minified.zip generated by esbuild."
+              "text": "Never. You always receive two isolated outputs: a readable clean-source.zip (plus a reviewable .patch) alongside a separate production-ready minified.zip."
             }
           },
           {
@@ -173,7 +173,7 @@
       <div class="frame hero-inner">
         <div class="hero-top-meta">
           <span><i class="v-dot"></i> 00 / PRE-LAUNCH SECURITY GATE · BY <a href="https://reveolabs.com" target="_blank" rel="noopener" class="meta-brand-link">REVEO LABS</a></span>
-          <span>ZERO FULL-REPO AI DUMPS · AST-VERIFIED PATCH + OSV.DEV CVES</span>
+          <span>ZERO FULL-REPO AI DUMPS · SYNTAX-VERIFIED PATCH + LIVE CVE CHECKS</span>
         </div>
 
         <div class="hero-main">
@@ -185,7 +185,7 @@
           <div class="hero-sub-grid">
             <p class="hero-desc">
               Stop shipping your entire codebase to ChatGPT, Claude, or Gemini, burning massive tokens and exposing proprietary IP to AI training pipelines.
-              Drop a ZIP or GitHub repo: ShipSweep runs deterministic security patterns and live OSV.dev CVE checks first, isolates only secret-redacted vulnerable slices, and outputs an AST-verified <code>shipsweep.patch</code>.
+              Drop a ZIP or GitHub repo: ShipSweep runs deterministic security checks and live dependency CVE lookups first, isolates only secret-redacted vulnerable slices, and outputs a syntax-verified <code>shipsweep.patch</code>.
             </p>
 
             <div class="hero-cta-block">
@@ -211,12 +211,12 @@
             <span class="hb-v v-text">NO FULL-REPO AI</span>
           </div>
           <div class="hb-cell">
-            <span class="hb-k">SYNTAX GATE</span>
-            <span class="hb-v">AST VERIFIED</span>
+            <span class="hb-k">BUILD SAFETY</span>
+            <span class="hb-v">SYNTAX VERIFIED</span>
           </div>
           <div class="hb-cell">
-            <span class="hb-k">LIVE CVES</span>
-            <span class="hb-v">OSV.DEV REAL-TIME</span>
+            <span class="hb-k">DEPENDENCIES</span>
+            <span class="hb-v">LIVE CVE CHECKS</span>
           </div>
           <div class="hb-cell">
             <span class="hb-k">LIVE .ENV</span>
@@ -279,7 +279,7 @@
               <div class="beam-layer beam-clean" id="beamCleanLayer">
                 <div class="beam-bar">
                   <span class="bb-tag bb-clean">+ AUTO-PATCHED + AI VERDICT READY</span>
-                  <span>src/api/users.ts · AST-verified</span>
+                  <span>src/api/users.ts · syntax-verified</span>
                 </div>
                 <div class="beam-lines">
                   <div class="bl bl-gone"><span class="bl-g">✓</span><span class="bl-n">01</span><span class="bl-c">// auto-stripped banner comment in shipsweep.patch</span></div>
@@ -333,15 +333,15 @@
               <button class="arch-step" type="button">
                 <span class="as-idx">02</span>
                 <div class="as-body">
-                  <strong>Modern SaaS &amp; Vibe-Code SAST</strong>
-                  <span>Secrets, Next.js client leaks, Supabase/Firebase RLS &amp; wallet-drain routes</span>
+                  <strong>Full-Stack Launch Security</strong>
+                  <span>Secrets, frontend leaks, database access rules &amp; unprotected APIs</span>
                 </div>
-                <span class="as-tag">NOVEL</span>
+                <span class="as-tag">DEEP</span>
               </button>
               <button class="arch-step" type="button">
                 <span class="as-idx">03</span>
                 <div class="as-body">
-                  <strong>AST-Verified Patch &amp; Quarantine</strong>
+                  <strong>Syntax-Verified Patch &amp; Quarantine</strong>
                   <span>Auto-hardens flags, quarantines .env → .env.example &amp; verifies syntax</span>
                 </div>
                 <span class="as-tag">VERIFIED</span>
@@ -358,46 +358,46 @@
 
             <div class="arch-viewport">
               <div class="arch-panel active">
-                <div class="ap-meta"><span>STAGE 01 / TRIAGE</span><span>DURATION ~4ms</span></div>
+                <div class="ap-meta"><span>01 / TRIAGE</span><span>FAST &amp; DETERMINISTIC</span></div>
                 <h3>Never scan what you never wrote.</h3>
-                <p>Instantly strips <code>node_modules</code>, <code>.next</code>, <code>dist</code>, lockfiles, images, and already-minified files before running a single check, with ZIP-bomb and path-traversal protection built in.</p>
+                <p>Instantly strips vendor dependencies, build folders, lockfiles, images, and already-minified files before running a single check, with archive-bomb and path-traversal protection built in.</p>
                 <div class="ap-trace">
                   <div><span>EXCLUDED</span><b>14,218 vendor &amp; build files</b></div>
-                  <div><span>DETECTED</span><b>Next.js · TypeScript · Supabase · Python</b></div>
+                  <div><span>DETECTED</span><b>JS / TS · Python · SQL · Cloud Configs</b></div>
                   <div><span>SOURCE LOC</span><b>Real non-blank code lines only</b></div>
                 </div>
               </div>
 
               <div class="arch-panel">
-                <div class="ap-meta"><span>STAGE 02 / LAUNCH-GATE SAST</span><span>BEYOND ESLINT &amp; GITHUB</span></div>
-                <h3>Catch launch-ending modern stack bugs first.</h3>
-                <p>Goes beyond generic linters: catches <code>NEXT_PUBLIC_</code>/<code>VITE_</code> server secret leaks, <code>use client</code> admin SDK imports, Postgres tables missing RLS, open Firestore rules, unprotected AI/payment wallet-drain routes, and unverified webhooks.</p>
+                <div class="ap-meta"><span>02 / SECURITY SCAN</span><span>BEYOND GENERIC LINTERS</span></div>
+                <h3>Catch launch-ending security bugs first.</h3>
+                <p>Goes beyond basic linters: catches hardcoded credentials, server secrets leaking into client bundles, missing database access policies, overly permissive cloud rules, unprotected high-cost API routes, and unverified payment webhooks.</p>
                 <div class="ap-trace">
-                  <div><span class="v-text">CRITICAL</span><b>.env leaked + missing RLS + unverified webhook</b></div>
-                  <div><span class="v-text">HIGH</span><b>Unprotected LLM route + SQLi / RCE sinks</b></div>
+                  <div><span class="v-text">CRITICAL</span><b>Leaked .env + open DB rules + unverified webhook</b></div>
+                  <div><span class="v-text">HIGH</span><b>Unprotected paid API + injection / RCE sinks</b></div>
                   <div><span>REDACTED</span><b>All keys masked server-side before reports</b></div>
                 </div>
               </div>
 
               <div class="arch-panel">
-                <div class="ap-meta"><span>STAGE 03 / AST-VERIFIED PATCH</span><span>0 SYNTAX BREAKS</span></div>
+                <div class="ap-meta"><span>03 / SYNTAX-VERIFIED PATCH</span><span>0 BUILD BREAKS</span></div>
                 <h3>Clean source you can actually deploy.</h3>
-                <p>Quarantines live <code>.env</code> files into a redacted <code>.env.example</code>, auto-hardens insecure cookie/TLS/YAML flags, strips noisy AI comments while preserving regexes, JSX, and directives, and runs an <code>esbuild</code> AST parse gate on every modified file.</p>
+                <p>Quarantines live <code>.env</code> files into a redacted <code>.env.example</code>, auto-hardens insecure cookie, TLS, and parser flags, strips noisy comments safely, and automatically verifies syntax on every modified file before export.</p>
                 <div class="ap-trace">
-                  <div><span>AUTO-FIXED</span><b>.env quarantined · httpOnly/secure/TLS hardened</b></div>
-                  <div><span>VERIFIED</span><b>esbuild AST gate guarantees 0 syntax breaks</b></div>
-                  <div><span>LIVE CVES</span><b>Real-time OSV.dev lookup across lockfiles</b></div>
+                  <div><span>AUTO-FIXED</span><b>.env quarantined · cookie &amp; TLS flags hardened</b></div>
+                  <div><span>VERIFIED</span><b>Automatic syntax check guarantees 0 build breaks</b></div>
+                  <div><span>LIVE CVES</span><b>Real-time vulnerability lookup across dependencies</b></div>
                 </div>
               </div>
 
               <div class="arch-panel">
                 <div class="ap-meta"><span>04 / SURGICAL REDACTED AI REVIEW</span><span>NO FULL-REPO DUMPS</span></div>
                 <h3>Never hand your whole codebase to an LLM.</h3>
-                <p>Shipping your full repo to ChatGPT, Claude, or Gemini burns massive tokens and risks exposing proprietary IP and raw keys into AI training pipelines. ShipSweep runs deterministic security patterns and live OSV.dev CVE checks first, then isolates only the secret-redacted vulnerable slices for Detailed AI Review, plus an optional live bundle &amp; Supabase/Firebase RLS probe.</p>
+                <p>Shipping your full repo to ChatGPT, Claude, or Gemini burns massive tokens and risks exposing proprietary IP and raw keys into AI training pipelines. ShipSweep runs deterministic security checks and live CVE lookups first, then isolates only secret-redacted vulnerable slices for Detailed AI Review, plus an optional live deployment exposure check.</p>
                 <div class="ap-trace">
                   <div><span>IP PRIVACY</span><b>90%+ of your codebase never touches an AI model</b></div>
                   <div><span class="v-text">SECRETS</span><b>Raw keys &amp; .env values masked server-side first</b></div>
-                  <div><span>LIVE CHECK</span><b>Optional source-map &amp; live Supabase RLS probe</b></div>
+                  <div><span>LIVE CHECK</span><b>Optional source-map, bundle &amp; public DB probe</b></div>
                 </div>
               </div>
 
@@ -442,10 +442,10 @@
             <button id="scanGhBtn" class="btn-line btn-sm" type="button">Sweep GitHub Repo →</button>
           </div>
 
-          <!-- Optional Companion Check: Live Bundle & RLS Exposure Probe -->
+          <!-- Optional Companion Check: Live Deployment Exposure Probe -->
           <div class="studio-gh-bar">
             <span class="sgh-label">LIVE CHECK</span>
-            <input id="liveUrlInput" type="url" class="sgh-input" placeholder="Optional: verify deployed URL for exposed *.js.map source maps, compiled keys &amp; live Supabase/Firebase RLS" />
+            <input id="liveUrlInput" type="url" class="sgh-input" placeholder="Optional: verify deployed URL for exposed source maps, compiled bundle keys &amp; public database access" />
             <button id="scanUrlBtn" class="btn-line btn-sm" type="button">Check Live Bundle →</button>
           </div>
 
@@ -469,13 +469,13 @@
             <label class="opt-chip"><input type="checkbox" id="optKeepTodos" checked /><span>Keep &amp; flag TODOs</span></label>
             <label class="opt-chip"><input type="checkbox" id="optStripConsole" checked /><span>Strip console.log</span></label>
             <label class="opt-chip"><input type="checkbox" id="optFixGitignore" checked /><span>Fix .gitignore &amp; debugger</span></label>
-            <label class="opt-chip"><input type="checkbox" id="optMinify" checked /><span>Separate esbuild minify</span></label>
+            <label class="opt-chip"><input type="checkbox" id="optMinify" checked /><span>Separate minified bundle</span></label>
           </div>
 
           <!-- Progress + Status -->
           <div id="pipelineProgress" class="progress-rail" hidden>
             <div class="pr-step" data-pstep="0"><span>01</span> Triage</div>
-            <div class="pr-step" data-pstep="1"><span>02</span> Secrets &amp; SAST</div>
+            <div class="pr-step" data-pstep="1"><span>02</span> Security &amp; Secrets</div>
             <div class="pr-step" data-pstep="2"><span>03</span> Clean &amp; Minify</div>
             <div class="pr-step" data-pstep="3"><span>04</span> Diff &amp; Report</div>
           </div>
@@ -661,12 +661,12 @@
           <div class="vs-pillar">
             <span class="vs-p-num">02 / DETERMINISTIC + LIVE CVES</span>
             <h3>Same check every release. Zero hallucinations.</h3>
-            <p>Raw LLM audits give different results every run, suffer from training cutoffs, and invent CVE numbers. ShipSweep enforces repeatable security patterns, queries real-time <strong>OSV.dev</strong> vulnerability advisories, and runs an <code>esbuild</code> AST parse gate guaranteeing zero syntax breaks.</p>
+            <p>Raw LLM audits give different results every run, suffer from training cutoffs, and invent CVE numbers. ShipSweep enforces repeatable security checks, queries live vulnerability advisories in real time, and automatically verifies syntax on every modified file to guarantee zero build breaks.</p>
           </div>
           <div class="vs-pillar vs-pillar-dark">
             <span class="vs-p-num">03 / BEYOND LOCAL FILES</span>
             <h3>Checks what an editor agent cannot see.</h3>
-            <p>Local coding agents only read static files on your laptop. ShipSweep pairs your repo sweep with automatic live <code>.env</code> quarantine, hardened patches, and an optional live deployment check for exposed <code>*.js.map</code> source maps, compiled bundle secrets, and live Supabase/Firebase exposure.</p>
+            <p>Local coding agents only read static files on your laptop. ShipSweep pairs your repo sweep with automatic live <code>.env</code> quarantine, hardened patches, and an optional live deployment check for exposed source maps, compiled bundle secrets, and public database exposure.</p>
           </div>
         </div>
 
@@ -696,13 +696,13 @@
                 <td><span class="vs-no">✕ Non-deterministic</span> <small>Varies by prompt, context &amp; temperature</small></td>
               </tr>
               <tr>
-                <td><strong>Real-time live dependency CVE lookup (OSV.dev)</strong></td>
-                <td class="vs-col-ss"><span class="vs-yes">✓ Live OSV.dev API</span> <small>Catches zero-days published today</small></td>
+                <td><strong>Real-time live dependency CVE lookup</strong></td>
+                <td class="vs-col-ss"><span class="vs-yes">✓ Live CVE database</span> <small>Catches newly published vulnerabilities today</small></td>
                 <td><span class="vs-no">✕ Training cutoff</span> <small>Misses new CVEs &amp; hallucinates versions</small></td>
               </tr>
               <tr>
-                <td><strong>AST parse-verified <code>shipsweep.patch</code></strong></td>
-                <td class="vs-col-ss"><span class="vs-yes">✓ esbuild AST gate</span> <small>Auto-reverts any transform that fails parse</small></td>
+                <td><strong>Syntax-verified <code>shipsweep.patch</code></strong></td>
+                <td class="vs-col-ss"><span class="vs-yes">✓ Automatic syntax check</span> <small>Auto-reverts any edit that would break syntax</small></td>
                 <td><span class="vs-warn">~ Unverified</span> <small>Can truncate files or introduce syntax breaks</small></td>
               </tr>
               <tr>
@@ -711,7 +711,7 @@
                 <td><span class="vs-warn">~ Manual</span> <small>Requires ad-hoc prompting per repo</small></td>
               </tr>
               <tr>
-                <td><strong>Live deployed bundle, <code>*.js.map</code> &amp; Supabase RLS check</strong></td>
+                <td><strong>Live deployed bundle, source-map &amp; exposure check</strong></td>
                 <td class="vs-col-ss"><span class="vs-yes">✓ Built-in companion</span> <small>Probes live production assets externally</small></td>
                 <td><span class="vs-no">✕ Impossible locally</span> <small>Cannot inspect live deployed bundles</small></td>
               </tr>
@@ -793,10 +793,10 @@
             </div>
             <ul class="pt-list">
               <li>Unlimited sweeps up to 10,000 source LOC</li>
-              <li>AST-verified clean ZIP + unified .patch</li>
-              <li>Auto .env quarantine + live OSV.dev CVEs</li>
+              <li>Syntax-verified clean ZIP + unified .patch</li>
+              <li>Auto .env quarantine + live CVE checks</li>
               <li>25 surgical Detailed AI Reviews / month</li>
-              <li>Optional live bundle &amp; Supabase RLS check</li>
+              <li>Optional live deployment exposure check</li>
             </ul>
             <button type="button" class="btn-vermilion btn-full subscribe-plan-btn" data-plan="pro">Subscribe to Pro →</button>
           </div>
@@ -818,9 +818,9 @@
             <ul class="pt-list">
               <li>Unlimited sweeps up to 75,000 source LOC</li>
               <li>150 surgical Detailed AI Reviews / month</li>
-              <li>Live OSV.dev CVEs + full JSON report</li>
-              <li>AST-verified patch + separate minified.zip</li>
-              <li>Optional live bundle &amp; Supabase RLS check</li>
+              <li>Live CVE checks + full JSON report</li>
+              <li>Syntax-verified patch + separate minified.zip</li>
+              <li>Optional live deployment exposure check</li>
             </ul>
             <button type="button" class="btn-line btn-full subscribe-plan-btn" data-plan="studio">Subscribe to Studio →</button>
           </div>
@@ -842,8 +842,8 @@
             <ul class="pt-list">
               <li>Unlimited sweeps up to 250,000 source LOC</li>
               <li>500 surgical Detailed AI Reviews / month</li>
-              <li>Live OSV.dev CVEs, AST patch &amp; JSON report</li>
-              <li>Separate runnable minified JS bundle</li>
+              <li>Live CVE checks, verified patch &amp; JSON report</li>
+              <li>Separate production minified bundle</li>
               <li>Automatic account unlock &amp; license key</li>
             </ul>
             <button type="button" class="btn-line btn-full subscribe-plan-btn" data-plan="scale">Subscribe to Scale →</button>
@@ -877,7 +877,7 @@
               <span class="px-icon" aria-hidden="true"><i></i><i></i></span>
             </button>
             <div class="acc-body">
-              <p>Two hard reasons. First, shipping an entire codebase to Claude, ChatGPT, or Gemini burns massive token budgets and exposes your proprietary IP and raw credentials to AI services that retain and train on user data. ShipSweep runs deterministic security patterns and live OSV.dev CVE checks first, redacts every secret server-side, and isolates only the narrow vulnerable segments for Detailed AI Review so 90%+ of your codebase never touches an LLM. Second, ShipSweep pairs your repo scan with an AST-verified <code>shipsweep.patch</code> (0 syntax breaks), automatic <code>.env</code> quarantine into <code>.env.example</code>, and an optional live deployment check for exposed <code>*.js.map</code> source maps, compiled frontend secrets, and anonymous Supabase/Firebase RLS exposure.</p>
+              <p>Two hard reasons. First, shipping an entire codebase to Claude, ChatGPT, or Gemini burns massive token budgets and exposes your proprietary IP and raw credentials to AI services that retain and train on user data. ShipSweep runs deterministic security checks and live dependency CVE lookups first, redacts every secret server-side, and isolates only narrow vulnerable segments for Detailed AI Review so 90%+ of your codebase never touches an LLM. Second, ShipSweep pairs your repo scan with a syntax-verified <code>shipsweep.patch</code> (0 build breaks), automatic <code>.env</code> quarantine into <code>.env.example</code>, and an optional live deployment check for exposed source maps, compiled frontend secrets, and public database exposure.</p>
             </div>
           </div>
           <div class="acc-item">
@@ -895,7 +895,7 @@
               <span class="px-icon" aria-hidden="true"><i></i><i></i></span>
             </button>
             <div class="acc-body">
-              <p>No. Our lexer-aware cleaner tracks strings, template literals, regex literals, JSX comments, and CSS URLs while preserving <code>@ts-ignore</code>, <code>eslint-disable</code>, <code># noqa</code>, <code># type: ignore</code>, license headers, and docstrings. Every modified JS/TS/JSX/TSX/CSS file also passes an <code>esbuild</code> AST parse gate before export, automatically reverting any file that would cause a syntax error.</p>
+              <p>No. Our syntax-aware cleaner tracks strings, template literals, regular expressions, markup comments, and URLs while preserving compiler directives, license headers, and docstrings. Every modified source file also passes an automatic syntax check before export, automatically reverting any file that would cause a syntax error.</p>
             </div>
           </div>
           <div class="acc-item">
@@ -904,7 +904,7 @@
               <span class="px-icon" aria-hidden="true"><i></i><i></i></span>
             </button>
             <div class="acc-body">
-              <p>Never. You always receive two isolated outputs: a readable <code>clean-source.zip</code> (plus a reviewable <code>.patch</code>) alongside a separate <code>minified.zip</code> generated by <code>esbuild</code>.</p>
+              <p>Never. You always receive two isolated outputs: a readable <code>clean-source.zip</code> (plus a reviewable <code>.patch</code>) alongside a separate production-ready <code>minified.zip</code>.</p>
             </div>
           </div>
           <div class="acc-item">
@@ -1042,15 +1042,15 @@
       <div class="bm-foot">
         <button id="bmRefreshBtn" class="slic-link-btn" type="button">Refresh Status</button>
         <div class="bm-foot-right">
-          <a id="portalManageLink" class="slic-portal" href="https://polar.sh/reveo-labs/portal" target="_blank" rel="noopener">Polar Portal ↗</a>
+          <a id="portalManageLink" class="slic-portal" href="https://polar.sh/reveo-labs/portal" target="_blank" rel="noopener">Customer Portal ↗</a>
           <button id="bmSignOutBtn" class="btn-line btn-sm" type="button">Sign Out</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="/canvas.js?v=20261222" defer></script>
-  <script src="/app.js?v=20261222" defer></script>
-  <script src="/motion.js?v=20261222" defer></script>
+  <script src="/canvas.js?v=20261222b" defer></script>
+  <script src="/app.js?v=20261222b" defer></script>
+  <script src="/motion.js?v=20261222b" defer></script>
 </body>
 </html>

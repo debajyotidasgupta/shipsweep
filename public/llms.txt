@@ -1,22 +1,22 @@
 # ShipSweep by Reveo Labs
 
-> ShipSweep is a deterministic pre-launch release gate, security scanner, AST-verified code patcher, and secret-redacted AI review platform for web and AI-built applications (Next.js, TypeScript, React, Node.js, Python, Supabase, and Firebase).
+> ShipSweep is a deterministic pre-launch release gate, security scanner, syntax-verified code patcher, and secret-redacted AI review platform for modern web, backend, and AI-assisted applications.
 
 Built by Reveo Labs (https://reveolabs.com). Live at https://shipsweep.reveolabs.com. Contact: support@reveolabs.com.
 
 ## Core Capabilities
 
-- **Modern SaaS & AI-App Launch-Gate SAST:** Deterministically detects hardcoded API keys (OpenAI, Anthropic, Stripe, AWS, GitHub, Slack, private keys), committed `.env` files, SQL injection, OS command injection, path traversal, unverified JWT decode, `eval` / `pickle` / `yaml.load` RCE, XSS, SSRF, `NEXT_PUBLIC_` / `VITE_` server-secret client bundle leaks, server-only SDKs imported in `'use client'` files, Postgres/Supabase tables missing Row Level Security (RLS), open Firestore security rules, unprotected LLM/payment wallet-drain API routes, and payment webhooks missing HMAC signature verification.
-- **Zero-Full-Repo-AI-Dump Architecture (IP Privacy & Token Savings):** Shipping an entire repository to ChatGPT, Claude, or Gemini wastes massive tokens and exposes proprietary business logic and raw credentials to AI models that retain or train on user data. ShipSweep runs deterministic static patterns + real-time **OSV.dev CVE** checks first, masks every secret server-side, and isolates **only the surgical vulnerable segments** for Detailed AI Review (so 90%+ of your codebase never touches an LLM).
-- **AST-Verified Patching & .env Quarantine:** Automatically quarantines committed `.env` files out of exported archives and generates a safe redacted `.env.example`, auto-hardens insecure cookie/TLS/YAML flags (`httpOnly`, `secure`, `rejectUnauthorized`, `yaml.safe_load`), strips noisy AI comments, `debugger`, and standalone `console.log` statements while preserving regex literals, JSX comments, CSS URLs, directives (`@ts-ignore`, `eslint-disable`, `# noqa`), licenses, docstrings, and TODOs, and runs an `esbuild` AST parse gate on every modified JS/TS/JSX/TSX/CSS file to guarantee zero syntax regressions.
-- **Optional Live Bundle & RLS Companion Check:** Inspects a deployed URL for publicly exposed production `*.js.map` source maps, compiled frontend secrets/service_role JWTs, live Supabase PostgREST / Firebase RTDB anonymous read exposure, `/.env`, `/.git`, and live CORS origin reflection.
-- **Export Deliverables:** `clean-source.zip` (with quarantined `.env` replaced by `.env.example`), `shipsweep.patch` (reviewable unified git diff), separate runnable `minified.zip` (via `esbuild`), and `report.json`.
+- **Full-Stack Launch-Gate Security:** Deterministically detects hardcoded API keys and private credentials, committed `.env` files, SQL injection, OS command injection, path traversal, unverified JWT decode, remote code execution sinks, XSS, SSRF, client-bundle secret leaks, server-only SDKs imported in frontend components, missing database row-level security policies, overly permissive cloud database rules, unprotected paid AI/payment API routes, and webhooks missing signature verification.
+- **Zero-Full-Repo-AI-Dump Architecture (IP Privacy & Token Savings):** Shipping an entire repository to ChatGPT, Claude, or Gemini wastes massive tokens and exposes proprietary business logic and raw credentials to AI models that retain or train on user data. ShipSweep runs deterministic security checks and real-time dependency CVE lookups first, masks every secret server-side, and isolates **only the surgical vulnerable segments** for Detailed AI Review (so 90%+ of your codebase never touches an LLM).
+- **Syntax-Verified Patching & .env Quarantine:** Automatically quarantines committed `.env` files out of exported archives and generates a safe redacted `.env.example`, auto-hardens insecure cookie, TLS, and parser flags, strips noisy AI comments, `debugger`, and standalone `console.log` statements while preserving regular expressions, markup comments, compiler directives, licenses, docstrings, and TODOs, and runs an automatic syntax check on every modified file to guarantee zero build regressions.
+- **Optional Live Deployment Companion Check:** Inspects a deployed URL for publicly exposed production source maps, compiled frontend secrets, public cloud database read exposure, `/.env`, `/.git`, and live CORS origin reflection.
+- **Export Deliverables:** `clean-source.zip` (with quarantined `.env` replaced by `.env.example`), `shipsweep.patch` (reviewable unified git diff), separate production-ready `minified.zip`, and `report.json`.
 
 ## Pricing (Subscription, 22% Off Annual)
 
 - **Starter Triage:** $0/mo (Launch Readiness Score 0-100, severity counts, bundle savings, 1 unblurred Critical/High proof finding; remaining Critical/High findings, unified diffs, and exports locked).
-- **Pro:** $15/mo or $139/yr ($11.58/mo) | Unlimited sweeps up to 10,000 real non-blank source LOC | 25 surgical Detailed AI Reviews/month | Full AST-verified exports, live OSV.dev CVEs & optional live bundle/RLS check.
-- **Studio:** $35/mo or $329/yr ($27.42/mo) | Unlimited sweeps up to 75,000 real non-blank source LOC | 150 surgical Detailed AI Reviews/month | Full exports & live OSV.dev CVEs.
+- **Pro:** $15/mo or $139/yr ($11.58/mo) | Unlimited sweeps up to 10,000 real non-blank source LOC | 25 surgical Detailed AI Reviews/month | Full syntax-verified exports, live CVE checks & optional live deployment exposure check.
+- **Studio:** $35/mo or $329/yr ($27.42/mo) | Unlimited sweeps up to 75,000 real non-blank source LOC | 150 surgical Detailed AI Reviews/month | Full exports & live CVE checks.
 - **Scale:** $99/mo or $929/yr ($77.42/mo) | Unlimited sweeps up to 250,000 real non-blank source LOC | 500 Detailed AI Reviews/month | Full exports & license key.
 - **Enterprise:** >250,000 source LOC or custom quotas via support@reveolabs.com.
 
@@ -24,8 +24,8 @@ Built by Reveo Labs (https://reveolabs.com). Live at https://shipsweep.reveolabs
 
 - [Homepage & Live Interactive Studio](https://shipsweep.reveolabs.com/): Interactive pre-launch sanitizer studio, sample repo audit, pricing, and FAQ.
 - [ShipSweep vs. ChatGPT, GitHub & Semgrep](https://shipsweep.reveolabs.com/compare): Objective feature-by-feature comparison explaining when to use ShipSweep alongside LLMs, GitHub Secret Scanning, and linters.
-- [2026 Pre-Launch Security Checklist](https://shipsweep.reveolabs.com/checklist): Actionable security checklist for Next.js, Supabase, Firebase, Stripe/Polar webhooks, and AI-built apps.
+- [2026 Pre-Launch Security Checklist](https://shipsweep.reveolabs.com/checklist): Actionable security checklist for modern web, backend, and AI-assisted apps.
 - [Affiliate Program (20% Recurring)](https://shipsweep.reveolabs.com/affiliates): Earn 20% recurring commission for 12 months ($250 Net-30 payout via Wise or PayPal).
-- [Live System Health](https://shipsweep.reveolabs.com/status.html): Real-time status of core engine, ephemeral store, auth, Polar billing, Detailed AI Review, and GitHub intake.
+- [Live System Health](https://shipsweep.reveolabs.com/status.html): Real-time status of core engine, ephemeral store, account auth, billing gateway, Detailed AI Review, and GitHub intake.
 - [Full Technical Reference for LLMs](https://shipsweep.reveolabs.com/llms-full.txt): Complete structured documentation, rules catalog, security architecture, and FAQ.
 - [Privacy Policy](https://shipsweep.reveolabs.com/privacy.html) | [Terms of Service](https://shipsweep.reveolabs.com/terms.html) | [Refund Policy](https://shipsweep.reveolabs.com/refunds.html)
