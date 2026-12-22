@@ -135,7 +135,15 @@
   color: #e0e7ff;
   flex-wrap: wrap;
 }
-.af-generated code { font-family: var(--mono); font-size: 12px; word-break: break-all; }
+.af-generated code {
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: none;
+}
+.af-generated code::-webkit-scrollbar { display: none; }
 
 /* Steps */
 .af-steps { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line-dark); background: var(--w); }

@@ -60,7 +60,7 @@ export function isServerAiEnabled() {
 export async function runStructuredAiReview({ promptPack, apiKey, model = DEFAULT_OPENAI_MODEL, maxOutputTokens = 6000 }) {
   const key = (apiKey || process.env.OPENAI_API_KEY || '').trim();
   if (!key) {
-    throw new Error('Server AI engine is not configured. Provide your own API key or copy the prompt pack.');
+    throw new Error('Detailed AI Review is temporarily unavailable. Please try again later.');
   }
 
   const body = {

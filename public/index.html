@@ -238,8 +238,8 @@
               <button class="arch-step" type="button">
                 <span class="as-idx">04</span>
                 <div class="as-body">
-                  <strong>Targeted AI Context Pass</strong>
-                  <span>Deduplicated high-risk slices only, with optional BYO API key</span>
+                  <strong>Detailed AI Review</strong>
+                  <span>Deduplicated high-risk slices only, included in paid plans</span>
                 </div>
                 <span class="as-tag as-v">CAPPED</span>
               </button>
@@ -282,11 +282,11 @@
               <div class="arch-panel">
                 <div class="ap-meta"><span>04 / DETAILED AI REVIEW</span><span>95%+ SAVED</span></div>
                 <h3>Only send what needs deeper context.</h3>
-                <p>Instead of dumping your full repository into an LLM, ShipSweep extracts and merges only the critical risk slices into one compact prompt pack. Copy it free or run with your own API key.</p>
+                <p>Instead of dumping your full repository into an LLM, ShipSweep evaluates only the critical risk slices in one structured pass, returning verified verdicts and drop-in remediation code.</p>
                 <div class="ap-trace">
                   <div><span>FULL REPO</span><b>~41,800 input tokens</b></div>
-                  <div><span class="v-text">SCOPED PACK</span><b>~1,240 input tokens (97% cut)</b></div>
-                  <div><span>EST. COST</span><b>&lt; $0.002 per sweep</b></div>
+                  <div><span class="v-text">SCOPED PASS</span><b>~1,240 input tokens (97% cut)</b></div>
+                  <div><span>OUTPUT</span><b>Verdict cards + copy-ready fixes</b></div>
                 </div>
               </div>
 
@@ -334,7 +334,7 @@
           <div class="studio-acct-bar" id="studioAcctBar">
             <span class="sgh-label">ACCOUNT</span>
             <div class="slic-active-wrap" id="acctSignedOutWrap">
-              <span class="slic-meta">Sign in to automatically unlock Pro / Studio exports and manage billing in-app.</span>
+              <span class="slic-meta">Sign in to automatically unlock Pro, Studio, or Scale exports and manage billing in-app.</span>
               <button id="studioSignInBtn" class="btn-line btn-sm" type="button">Sign In</button>
             </div>
             <div class="slic-active-wrap" id="acctSignedInWrap" hidden>
@@ -359,7 +359,7 @@
             <div class="pr-step" data-pstep="0"><span>01</span> Triage</div>
             <div class="pr-step" data-pstep="1"><span>02</span> Secrets &amp; SAST</div>
             <div class="pr-step" data-pstep="2"><span>03</span> Clean &amp; Minify</div>
-            <div class="pr-step" data-pstep="3"><span>04</span> Diff &amp; Prompt</div>
+            <div class="pr-step" data-pstep="3"><span>04</span> Diff &amp; Report</div>
           </div>
           <div id="statusMsg" class="status-msg" hidden></div>
 
@@ -507,7 +507,7 @@
                   <div class="ai-upsell-copy">
                     <span class="ai-upsell-kicker">UNLOCK DETAILED AI REVIEW</span>
                     <h4>Turn flagged risks into verified fixes.</h4>
-                    <p>Upgrade to Pro or Studio to unblur every Critical and High vulnerability, download clean and minified ZIP exports, and get verdict cards with drop-in remediation code.</p>
+                    <p>Upgrade to Pro, Studio, or Scale to unblur every Critical and High vulnerability, download clean and minified ZIP exports, and get verdict cards with drop-in remediation code.</p>
                   </div>
                   <div class="ai-upsell-actions">
                     <button type="button" class="btn-vermilion btn-sm" id="aiUpsellBtn">Unlock Detailed AI Review →</button>
@@ -705,7 +705,7 @@
               <span class="px-icon" aria-hidden="true"><i></i><i></i></span>
             </button>
             <div class="acc-body">
-              <p>Yes. Sign in once and your Pro or Studio plan unlocks every sweep automatically across devices. Open the Billing panel in the header anytime to view your renewal date, check monthly Detailed AI Review usage, download invoices, or cancel your subscription in one click (keeping access through the end of your paid period).</p>
+              <p>Yes. Sign in once and your Pro, Studio, or Scale plan unlocks every sweep automatically across devices. Open the Billing panel in the header anytime to view your renewal date, check monthly Detailed AI Review usage, download invoices, or cancel your subscription in one click (keeping access through the end of your paid period).</p>
             </div>
           </div>
         </div>
@@ -768,7 +768,7 @@
           <div class="bm-quota-wrap" id="bmQuotaWrap" hidden>
             <div class="bm-quota-head">
               <span>MONTHLY DETAILED AI REVIEWS</span>
-              <strong id="bmQuotaNums">0 / 60 used</strong>
+              <strong id="bmQuotaNums">0 / 25 used</strong>
             </div>
             <div class="bm-quota-track"><div class="bm-quota-fill" id="bmQuotaFill" style="width:0%"></div></div>
           </div>
@@ -811,7 +811,7 @@
         <details class="bm-lic-details">
           <summary>Have a standalone license key? (Optional CLI / offline unlock)</summary>
           <div class="bm-lic-row">
-            <input id="licenseKeyInput" type="text" class="sgh-input" placeholder="SWEEPPRO-... or SWEEPSTD-..." />
+            <input id="licenseKeyInput" type="text" class="sgh-input" placeholder="SWEEPPRO-..., SWEEPSTD-..., or SWEEPSCALE-..." />
             <button id="activateLicBtn" class="btn-line btn-sm" type="button">Activate</button>
             <button id="clearLicBtn" class="slic-link-btn" type="button" hidden>Clear</button>
           </div>

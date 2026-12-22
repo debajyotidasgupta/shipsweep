@@ -143,8 +143,8 @@ function sanitizeReportForClient(report, { unlocked = false, isSample = false } 
         { num: 3, text: '  return executeProtectedOperation(input);', hot: false },
         { num: 4, text: '};', hot: false },
       ],
-      remediation: 'Subscribe to Pro or Studio to reveal this vulnerability, affected file and line, and run Detailed AI Review for a drop-in fix.',
-      advice: 'Subscribe to Pro or Studio to reveal this vulnerability, affected file and line, and run Detailed AI Review for a drop-in fix.',
+      remediation: 'Subscribe to Pro, Studio, or Scale to reveal this vulnerability, affected file and line, and run Detailed AI Review for a drop-in fix.',
+      advice: 'Subscribe to Pro, Studio, or Scale to reveal this vulnerability, affected file and line, and run Detailed AI Review for a drop-in fix.',
       redacted: true,
     };
   });
@@ -211,7 +211,7 @@ async function saveScanWithAccess(result, { isSample = false, user = null, credi
     const credit = verifyReceiptToken(creditToken);
     if (credit && !isCheckoutAlreadyRedeemed(credit.checkoutId)) {
       const creditPlan = normalizePlanId(credit.tierId);
-      const tierCovers = creditPlan === 'studio' || tier.id === 'pro';
+      const tierCovers = tierCoversLoc(creditPlan, result.report.meta.totalLoc);
       if (tierCovers) {
         unlocked = true;
         redeemedCredit = true;
@@ -562,7 +562,12 @@ app.post('/api/scan/zip', rateLimit(30), upload.single('repo'), async (req, res)
     if (!req.file.originalname.toLowerCase().endsWith('.zip')) {
       return res.status(400).json({ error: 'Only .zip files are supported.' });
     }
-    const files = extractFilesFromZip(req.file.buffer);
+    let files;
+    try {
+      files = extractFilesFromZip(req.file.buffer);
+    } catch (zipErr) {
+      return res.status(400).json({ error: zipErr.message || 'Invalid or unsupported ZIP archive.' });
+    }
     if (!files.length) return res.status(400).json({ error: 'No readable source files found inside that ZIP.' });
     const projectName = req.file.originalname.replace(/\.zip$/i, '');
     const opts = { ...parseOptions(req.body), projectName };
@@ -650,11 +655,15 @@ app.post('/api/scan/:id/unlock-with-account', rateLimit(30), async (req, res) =>
   }
   const totalLoc = entry.report?.meta?.totalLoc || 0;
   if (!tierCoversLoc(sub.planId, totalLoc)) {
+    const isEnterprise = totalLoc > TIERS.scale.maxLoc;
+    const neededTier = determineTier(totalLoc);
     return res.status(403).json({
       unlocked: false,
       upgradeRequired: true,
-      requiredTier: 'studio',
-      error: `This repository (${totalLoc.toLocaleString()} LOC) exceeds ${sub.tier.name}'s ${sub.tier.maxLoc.toLocaleString()} LOC cap. Upgrade to Studio to unlock.`,
+      requiredTier: isEnterprise ? 'enterprise' : neededTier.id,
+      error: isEnterprise
+        ? `This repository (${totalLoc.toLocaleString()} LOC) exceeds Scale's ${TIERS.scale.maxLoc.toLocaleString()} LOC cap. Contact support@reveolabs.com for an Enterprise quota.`
+        : `This repository (${totalLoc.toLocaleString()} LOC) exceeds ${sub.tier.name}'s ${sub.tier.maxLoc.toLocaleString()} LOC cap. Upgrade to ${neededTier.name} (${neededTier.maxLoc.toLocaleString()} LOC) to unlock.`,
     });
   }
   const unlockedEntry = unlockScanEntry(entry.id, `acct_${user.userId}`);
@@ -680,11 +689,15 @@ app.post('/api/scan/:id/unlock-with-license', rateLimit(30), async (req, res) =>
   }
   const totalLoc = entry.report?.meta?.totalLoc || 0;
   if (!tierCoversLoc(lic.tier.id, totalLoc)) {
+    const isEnterprise = totalLoc > TIERS.scale.maxLoc;
+    const neededTier = determineTier(totalLoc);
     return res.status(403).json({
       unlocked: false,
       upgradeRequired: true,
-      requiredTier: 'studio',
-      error: `This repository (${totalLoc.toLocaleString()} LOC) exceeds ${lic.tier.name}'s ${lic.tier.maxLoc.toLocaleString()} LOC cap. Upgrade to Studio to unlock.`,
+      requiredTier: isEnterprise ? 'enterprise' : neededTier.id,
+      error: isEnterprise
+        ? `This repository (${totalLoc.toLocaleString()} LOC) exceeds Scale's ${TIERS.scale.maxLoc.toLocaleString()} LOC cap. Contact support@reveolabs.com for an Enterprise quota.`
+        : `This repository (${totalLoc.toLocaleString()} LOC) exceeds ${lic.tier.name}'s ${lic.tier.maxLoc.toLocaleString()} LOC cap. Upgrade to ${neededTier.name} (${neededTier.maxLoc.toLocaleString()} LOC) to unlock.`,
     });
   }
   const unlockedEntry = unlockScanEntry(entry.id, `lic_${lic.keyId}`);
@@ -704,6 +717,11 @@ app.post('/api/scan/:id/checkout', async (req, res) => {
   const entry = getScanEntry(req.params.id);
   if (!entry) return res.status(404).json({ error: 'Scan expired or not found. Please re-run the scan first.' });
   if (entry.unlocked) return res.json({ alreadyUnlocked: true });
+  if ((entry.report?.meta?.totalLoc || 0) > TIERS.scale.maxLoc) {
+    return res.status(400).json({
+      error: `This repository (${entry.report.meta.totalLoc.toLocaleString()} source LOC) exceeds Scale's ${TIERS.scale.maxLoc.toLocaleString()} LOC cap. Contact support@reveolabs.com for an Enterprise quota.`,
+    });
+  }
   try {
     const user = await resolveRequestUser(req);
     const origin = `${req.protocol}://${req.get('host')}`;
@@ -892,7 +910,7 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
   if (isBillingEnabled() && (entry.isSample || !entry.unlocked)) {
     return res.status(402).json({
       error: entry.isSample
-        ? 'Detailed AI Review runs on your uploaded ZIP or GitHub scan with an active Pro or Studio plan.'
+        ? 'Detailed AI Review runs on your uploaded ZIP or GitHub scan with an active Pro, Studio, or Scale plan.'
         : `Subscribe to ${entry.tier.name} to unlock Detailed AI Review (verified verdicts and drop-in fixes).`,
       tier: entry.tier,
     });
@@ -911,16 +929,14 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
     });
   }
 
-  let aiUsage = null;
   if (isBillingEnabled() && quotaOwnerId) {
-    const quota = consumeLicenseAiUsage(quotaOwnerId, quotaTier.monthlyAiQuota);
-    if (!quota.allowed) {
+    const currentUsage = getLicenseAiUsage(quotaOwnerId, quotaTier.monthlyAiQuota);
+    if (currentUsage.remaining <= 0) {
       return res.status(429).json({
-        error: `Monthly Detailed AI Review quota reached (${quota.used}/${quota.limit} reviews this month). Need more? Contact support@reveolabs.com.`,
-        aiUsage: quota,
+        error: `Monthly Detailed AI Review quota reached (${currentUsage.used}/${currentUsage.limit} reviews this month). Need more? Contact support@reveolabs.com.`,
+        aiUsage: currentUsage,
       });
     }
-    aiUsage = quota;
   }
 
   try {
@@ -928,6 +944,9 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
       promptPack,
       maxOutputTokens: quotaTier.id === 'scale' ? 10000 : quotaTier.id === 'studio' ? 8000 : 6000,
     });
+    const aiUsage = isBillingEnabled() && quotaOwnerId
+      ? consumeLicenseAiUsage(quotaOwnerId, quotaTier.monthlyAiQuota)
+      : null;
     const publicResult = {
       structured: result.structured,
       raw: result.raw,

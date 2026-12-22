@@ -97,7 +97,7 @@ async function checkPolar() {
 
 async function checkAiStage() {
   if (!isServerAiEnabled()) {
-    return { status: 'disabled', note: 'BYO-key mode only' };
+    return { status: 'disabled', note: 'Detailed AI Review unavailable' };
   }
   const res = await fetch(`https://api.openai.com/v1/models/${encodeURIComponent(DEFAULT_OPENAI_MODEL)}`, {
     headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY.trim()}` },

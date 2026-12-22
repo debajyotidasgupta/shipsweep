@@ -46,6 +46,19 @@ const PLAN_PRICING = {
 };
 
 const LS_REF = 'shipsweep_ref_v1';
+function getPlanRank(planId) {
+  const p = String(planId || '').toLowerCase();
+  if (p === 'scale' || p === 'enterprise') return 3;
+  if (p === 'studio' || p === 'agency') return 2;
+  if (p === 'pro' || p === 'indie') return 1;
+  return 0;
+}
+function getRequiredPlanId(tier) {
+  const id = String(tier?.id || '').toLowerCase();
+  if (id === 'scale') return 'scale';
+  if (id === 'studio' || id === 'agency') return 'studio';
+  return 'pro';
+}
 function captureRefFromUrl() {
   try {
     const r = new URLSearchParams(window.location.search).get('ref');
@@ -400,20 +413,29 @@ function renderBillingModalContent() {
     if (sub.cancelAtPeriodEnd) {
       statusPill.textContent = 'CANCELING';
       statusPill.className = 'bm-status-pill st-canceling';
-      planMeta.textContent = `Auto-renewal is off. You keep full ${tierName} access (up to ${(billing.tier?.maxLoc || 35000).toLocaleString()} LOC) until ${fmtDateShort(sub.currentPeriodEnd) || 'the end of this billing period'}.`;
+      planMeta.textContent = `Auto-renewal is off. You keep full ${tierName} access (up to ${(billing.tier?.maxLoc || 10000).toLocaleString()} LOC) until ${fmtDateShort(sub.currentPeriodEnd) || 'the end of this billing period'}.`;
       if (cancelBtn) cancelBtn.hidden = true;
       if (resumeBtn) resumeBtn.hidden = false;
     } else {
       statusPill.textContent = 'ACTIVE';
       statusPill.className = 'bm-status-pill st-active';
-      planMeta.textContent = `${priceLabel} · Up to ${(billing.tier?.maxLoc || 35000).toLocaleString()} source LOC per sweep.${sub.currentPeriodEnd ? ` Renews ${fmtDateShort(sub.currentPeriodEnd)}.` : ''}`;
+      planMeta.textContent = `${priceLabel} · Up to ${(billing.tier?.maxLoc || 10000).toLocaleString()} source LOC per sweep.${sub.currentPeriodEnd ? ` Renews ${fmtDateShort(sub.currentPeriodEnd)}.` : ''}`;
       if (cancelBtn) cancelBtn.hidden = false;
       if (resumeBtn) resumeBtn.hidden = true;
     }
 
     if (confirmBox) confirmBox.hidden = true;
     if (activeActions) activeActions.hidden = false;
-    if (upgradeGrid) upgradeGrid.hidden = true;
+    if (upgradeGrid) {
+      const curRank = getPlanRank(billing.planId);
+      let hasHigherTier = false;
+      upgradeGrid.querySelectorAll('.bm-sub-btn').forEach((btn) => {
+        const higher = getPlanRank(btn.dataset.plan) > curRank;
+        btn.hidden = !higher;
+        if (higher) hasHigherTier = true;
+      });
+      upgradeGrid.hidden = !hasHigherTier;
+    }
 
     if (quotaWrap && usage && usage.limit > 0) {
       quotaWrap.hidden = false;
@@ -438,7 +460,10 @@ function renderBillingModalContent() {
     }
     if (quotaWrap) quotaWrap.hidden = true;
     if (confirmBox) confirmBox.hidden = true;
-    if (upgradeGrid) upgradeGrid.hidden = false;
+    if (upgradeGrid) {
+      upgradeGrid.querySelectorAll('.bm-sub-btn').forEach((btn) => { btn.hidden = false; });
+      upgradeGrid.hidden = false;
+    }
   }
 }
 
@@ -467,8 +492,12 @@ async function refreshAccountBilling({ fresh = false, unlockCurrent = false } = 
       });
       const uData = await uRes.json();
       if (uRes.ok && uData.unlocked) {
-        updateExportGate(true, uData.tier || state.tier);
         saveLastScanSession(state.scanId, { unlocked: true, isSample: false });
+        if (uData.report) {
+          renderResults(state.scanId, uData.report, { scroll: false, unlocked: true, tier: uData.tier || state.tier, isSample: false });
+        } else {
+          updateExportGate(true, uData.tier || state.tier);
+        }
         setStatus(`Welcome back! Your ${uData.tier?.name || 'Pro'} subscription unlocked this sweep automatically.`);
       }
     }
@@ -649,7 +678,7 @@ async function handleClerkStateChange() {
       state.pendingCheckout = null;
       const alreadyCovers =
         data?.billing?.active &&
-        (data.billing.planId === 'studio' || pending.plan === 'pro');
+        getPlanRank(data.billing.planId) >= getPlanRank(pending.plan);
       if (alreadyCovers) {
         setStatus(`You already have an active ${data.billing.tier?.name || 'Pro'} subscription! Exports are unlocked.`);
       } else {
@@ -754,8 +783,12 @@ async function validateAndApplyLicense(rawKey, { silent = false, unlockCurrentSc
       });
       const uData = await uRes.json();
       if (uRes.ok && uData.unlocked) {
-        updateExportGate(true, uData.tier || state.tier);
         saveLastScanSession(state.scanId, { unlocked: true, isSample: false });
+        if (uData.report) {
+          renderResults(state.scanId, uData.report, { scroll: false, unlocked: true, tier: uData.tier || state.tier, isSample: false });
+        } else {
+          updateExportGate(true, uData.tier || state.tier);
+        }
         if (!silent) setStatus(`${data.tier.name} license active! Full artifacts and Detailed AI Review unlocked.`);
         return true;
       }
@@ -901,7 +934,13 @@ async function startSubscriptionCheckout({ plan, interval, scanId = '', buttonEl
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Checkout error');
     if (data.alreadyUnlocked) {
-      updateExportGate(true, state.tier);
+      if (buttonEl) {
+        buttonEl.disabled = false;
+        buttonEl.textContent = origText;
+      }
+      closeBillingModal();
+      await refreshAccountBilling({ fresh: true, unlockCurrent: true });
+      setStatus(`Your ${data.tier?.name || ''} subscription already covers this plan.`.trim());
       return;
     }
     window.location.href = data.url;
@@ -973,7 +1012,10 @@ $('scanZipBtn').addEventListener('click', async () => {
     } else if (data.unlockedByLicense) {
       setStatus(`Swept & unlocked via license key in ${data.report.meta.durationMs} ms · $0.00 AI tokens spent.`);
     } else if (data.licenseUpgradeNeeded) {
-      setStatus(`Swept ${data.report.meta.projectName} (${data.report.meta.totalLoc.toLocaleString()} LOC). Exceeds Pro's 10,000 LOC cap; upgrade to Studio (75k LOC) or contact support@reveolabs.com.`, true);
+      const needed = data.report?.requiresEnterprise
+        ? 'Contact support@reveolabs.com for an Enterprise quota'
+        : `upgrade to ${data.tier?.name || 'a higher plan'} (${(data.tier?.maxLoc || 75000).toLocaleString()} LOC)`;
+      setStatus(`Swept ${data.report.meta.projectName} (${data.report.meta.totalLoc.toLocaleString()} LOC). Exceeds your current plan's LOC cap; ${needed}.`, true);
     } else if (data.redeemedCredit) {
       setPendingCredit('');
       setStatus(`Paid credit redeemed! ${data.report.meta.projectName} unlocked in ${data.report.meta.durationMs} ms.`);
@@ -1017,7 +1059,10 @@ async function triggerGithubScan() {
     } else if (data.unlockedByLicense) {
       setStatus(`Swept & unlocked ${data.report.meta.projectName} via license key in ${data.report.meta.durationMs} ms.`);
     } else if (data.licenseUpgradeNeeded) {
-      setStatus(`Swept ${data.report.meta.projectName} (${data.report.meta.totalLoc.toLocaleString()} LOC). Exceeds Pro's 10,000 LOC cap; upgrade to Studio (75k LOC) or contact support@reveolabs.com.`, true);
+      const needed = data.report?.requiresEnterprise
+        ? 'Contact support@reveolabs.com for an Enterprise quota'
+        : `upgrade to ${data.tier?.name || 'a higher plan'} (${(data.tier?.maxLoc || 75000).toLocaleString()} LOC)`;
+      setStatus(`Swept ${data.report.meta.projectName} (${data.report.meta.totalLoc.toLocaleString()} LOC). Exceeds your current plan's LOC cap; ${needed}.`, true);
     } else if (data.redeemedCredit) {
       setPendingCredit('');
       setStatus(`Paid credit redeemed! ${data.report.meta.projectName} unlocked in ${data.report.meta.durationMs} ms.`);
@@ -1039,7 +1084,11 @@ $('ghUrlInput')?.addEventListener('keydown', (e) => {
 // Subscription checkout unlock inside Studio
 $('unlockBtn')?.addEventListener('click', () => {
   if (!state.scanId) return;
-  const planId = state.tier?.id === 'studio' || state.tier?.id === 'agency' ? 'studio' : 'pro';
+  if (state.report?.requiresEnterprise) {
+    window.location.href = 'mailto:support@reveolabs.com?subject=ShipSweep%20Enterprise%20Quota';
+    return;
+  }
+  const planId = getRequiredPlanId(state.tier);
   startSubscriptionCheckout({
     plan: planId,
     interval: state.billingInterval,
@@ -1092,7 +1141,11 @@ if (cliCopyBtn) {
 }
 
 $('aiUpsellBtn')?.addEventListener('click', () => {
-  const planId = state.tier?.id === 'studio' || state.tier?.id === 'agency' ? 'studio' : 'pro';
+  if (state.report?.requiresEnterprise) {
+    window.location.href = 'mailto:support@reveolabs.com?subject=ShipSweep%20Enterprise%20Quota';
+    return;
+  }
+  const planId = getRequiredPlanId(state.tier);
   startSubscriptionCheckout({
     plan: planId,
     interval: state.billingInterval,
@@ -1300,7 +1353,8 @@ function renderActiveInspector(items) {
   stage.classList.remove('sv-animate');
   void stage.offsetWidth;
   if (f.redacted) {
-    const planLabel = state.tier?.id === 'studio' ? 'Studio' : 'Pro';
+    const planId = getRequiredPlanId(state.tier);
+    const planLabel = state.report?.requiresEnterprise ? 'Enterprise' : PLAN_PRICING[planId]?.name || 'Pro';
     stage.innerHTML = `
       <div class="sv-insp-head">
         <div class="sv-insp-badges">
@@ -1332,12 +1386,15 @@ function renderActiveInspector(items) {
         <div class="sv-blur-overlay">
           <strong>${f.severity.toUpperCase()} vulnerability hidden on Free Tier</strong>
           <p>Subscribe to ${planLabel} to reveal exact file paths, vulnerable code lines, clean ZIP downloads, and Detailed AI Review.</p>
-          <button type="button" class="btn-vermilion btn-sm sv-unlock-inline">Unlock Critical &amp; High Findings →</button>
+          <button type="button" class="btn-vermilion btn-sm sv-unlock-inline">${state.report?.requiresEnterprise ? 'Contact Sales (250k+ LOC) →' : 'Unlock Critical &amp; High Findings →'}</button>
         </div>
       </div>
     `;
     stage.querySelector('.sv-unlock-inline')?.addEventListener('click', (e) => {
-      const planId = state.tier?.id === 'studio' || state.tier?.id === 'agency' ? 'studio' : 'pro';
+      if (state.report?.requiresEnterprise) {
+        window.location.href = 'mailto:support@reveolabs.com?subject=ShipSweep%20Enterprise%20Quota';
+        return;
+      }
       startSubscriptionCheckout({ plan: planId, interval: state.billingInterval, scanId: state.scanId, buttonEl: e.currentTarget });
     });
   } else {
@@ -1381,7 +1438,8 @@ function renderFindingsViewer() {
   const rail = $('findingsList');
   if (!items.length) {
     rail.innerHTML = `<div class="finding-empty">Clean</div>`;
-    renderActiveInspector(items);
+    rail.scrollTop = 0;
+  renderActiveInspector(items);
     return;
   }
 
@@ -1406,6 +1464,7 @@ function renderFindingsViewer() {
     });
   });
 
+  rail.scrollTop = 0;
   renderActiveInspector(items);
 }
 
@@ -1438,7 +1497,8 @@ function startTour() {
     const items = getFilteredFindings();
     if (items.length <= 1) return;
     state.activeFindingIdx = (state.activeFindingIdx + 1) % items.length;
-    renderActiveInspector(items);
+    rail.scrollTop = 0;
+  renderActiveInspector(items);
   }, 3600);
 }
 
@@ -1451,6 +1511,7 @@ $('svPrevBtn')?.addEventListener('click', () => {
   const items = getFilteredFindings();
   if (!items.length) return;
   state.activeFindingIdx = (state.activeFindingIdx - 1 + items.length) % items.length;
+  rail.scrollTop = 0;
   renderActiveInspector(items);
 });
 $('svNextBtn')?.addEventListener('click', () => {
@@ -1458,6 +1519,7 @@ $('svNextBtn')?.addEventListener('click', () => {
   const items = getFilteredFindings();
   if (!items.length) return;
   state.activeFindingIdx = (state.activeFindingIdx + 1) % items.length;
+  rail.scrollTop = 0;
   renderActiveInspector(items);
 });
 $('findingsViewer')?.addEventListener('mouseenter', () => {
@@ -1479,11 +1541,15 @@ function renderActiveDiff() {
     container.innerHTML = `
       <div class="sv-diff-locked">
         <strong>Unified Diff &amp; Clean Exports Locked</strong>
-        <p>Subscribe to Pro or Studio to view line-by-line diffs and download clean-source.zip, minified.zip, and shipsweep.patch.</p>
-        <button type="button" class="btn-vermilion btn-sm sv-diff-unlock-btn">Unlock Clean Exports →</button>
+        <p>Subscribe to Pro, Studio, or Scale to view line-by-line diffs and download clean-source.zip, minified.zip, and shipsweep.patch.</p>
+        <button type="button" class="btn-vermilion btn-sm sv-diff-unlock-btn">${state.report?.requiresEnterprise ? 'Contact Sales (250k+ LOC) →' : 'Unlock Clean Exports →'}</button>
       </div>`;
     container.querySelector('.sv-diff-unlock-btn')?.addEventListener('click', (e) => {
-      const planId = state.tier?.id === 'studio' || state.tier?.id === 'agency' ? 'studio' : 'pro';
+      if (state.report?.requiresEnterprise) {
+        window.location.href = 'mailto:support@reveolabs.com?subject=ShipSweep%20Enterprise%20Quota';
+        return;
+      }
+      const planId = getRequiredPlanId(state.tier);
       startSubscriptionCheckout({ plan: planId, interval: state.billingInterval, scanId: state.scanId, buttonEl: e.currentTarget });
     });
     return;
@@ -1574,14 +1640,18 @@ function updateExportGate(unlocked, tier) {
   const gated = [$('dlClean'), $('dlMin'), $('dlPatch'), $('dlReport')];
   if (!unlocked) {
     if (unlockBtn) {
-      const planId = tier?.id === 'scale' ? 'scale' : tier?.id === 'studio' || tier?.id === 'agency' ? 'studio' : 'pro';
-      const p = PLAN_PRICING[planId];
-      const isAnnual = state.billingInterval !== 'monthly';
       unlockBtn.hidden = false;
       unlockBtn.disabled = false;
-      unlockBtn.textContent = isAnnual
-        ? `Subscribe ${p.name} (${p.annualPerMonth}/mo · 22% off)`
-        : `Subscribe ${p.name} (${p.monthly}/mo)`;
+      if (state.report?.requiresEnterprise) {
+        unlockBtn.textContent = 'Contact Sales (250k+ LOC) →';
+      } else {
+        const planId = getRequiredPlanId(tier);
+        const p = PLAN_PRICING[planId];
+        const isAnnual = state.billingInterval !== 'monthly';
+        unlockBtn.textContent = isAnnual
+          ? `Subscribe ${p.name} (${p.annualPerMonth}/mo · 22% off)`
+          : `Subscribe ${p.name} (${p.monthly}/mo)`;
+      }
     }
     gated.forEach((a) => {
       if (a) a.classList.add('dl-locked');
@@ -1648,6 +1718,7 @@ function renderResults(scanId, report, { scroll = false, unlocked = true, tier =
     `${ab.targetsCount} high-priority risk target${ab.targetsCount === 1 ? '' : 's'} queued for Detailed AI Review${savingsClause}.`;
   const upsellCard = $('aiUpsellCard');
   if (upsellCard) upsellCard.hidden = unlocked && !state.isSample;
+  if ($('runIncludedAiBtn')) $('runIncludedAiBtn').hidden = !unlocked || state.isSample;
   const aiStruct = $('aiStructuredOutput');
   if (aiStruct) { aiStruct.hidden = true; aiStruct.innerHTML = ''; }
   if ($('aiReviewOutput')) $('aiReviewOutput').hidden = true;
@@ -1769,6 +1840,8 @@ window.addEventListener('DOMContentLoaded', async () => {
           if (data.aiReview) renderAiResult(data.aiReview);
           return;
         }
+        // Clear expired scan ID so subsequent page loads do not trigger repeated 404 requests
+        localStorage.removeItem(LS_LAST_SCAN);
       }
     }
   } catch { /* ignore */ }
