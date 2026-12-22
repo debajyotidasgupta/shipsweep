@@ -2233,3 +2233,43 @@ button:disabled { opacity: 0.38; cursor: not-allowed; }
   color: rgba(255, 255, 255, 0.72);
   max-width: 380px;
 }
+
+
+/* ── Enterprise / Higher Quota Strip & Proof Badge ────────────────────────── */
+.enterprise-strip {
+  margin-top: 14px;
+  border: 1px solid var(--line-dark);
+  background: var(--paper);
+  padding: 18px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.enterprise-strip p {
+  font-size: 13.5px;
+  color: var(--ink-2);
+  margin-top: 4px;
+}
+.bm-sales-link {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--indigo-600);
+  text-decoration: none;
+  margin-top: 4px;
+  text-align: center;
+}
+.bm-sales-link:hover {
+  color: var(--v);
+  text-decoration: underline;
+}
+.badge-proof {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  background: #059669;
+  color: var(--w);
+}

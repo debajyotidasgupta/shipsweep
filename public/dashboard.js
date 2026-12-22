@@ -733,6 +733,7 @@ function renderActiveFinding() {
         <div class="sv-insp-badges">
           <span class="sev sev-${escapeHtml(f.severity)}">${escapeHtml(f.severity)}</span>
           <span class="sv-cat">${escapeHtml(f.category || 'check')}</span>
+          ${f.isProofPreview ? '<span class="badge-proof">FREE PROOF PREVIEW</span>' : ''}
         </div>
         <span class="sv-insp-loc">${escapeHtml(f.file)}:${f.line}</span>
       </div>
@@ -934,17 +935,17 @@ function renderAiResult(data) {
   rawOut.textContent = data.raw || 'No output returned.';
 }
 
-async function runAiReview(apiKey = '') {
+async function runAiReview() {
   if (!state.scanId) return;
   const box = $('aiStructuredOutput');
   box.hidden = false;
-  $('aiReviewOutput').hidden = true;
+  if ($('aiReviewOutput')) $('aiReviewOutput').hidden = true;
   box.innerHTML = '<div class="finding-empty">Running Detailed AI Review...</div>';
   try {
     const res = await fetch(`/api/scan/${state.scanId}/ai-review`, {
       method: 'POST',
-      headers: apiKey ? { 'Content-Type': 'application/json' } : await getAuthHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify(apiKey ? { apiKey } : {}),
+      headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({}),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'AI review failed');
@@ -977,7 +978,7 @@ function renderResults(scanId, report, { scroll = false, unlocked = true, tier =
   $('results').hidden = false;
 
   const unlockBtn = $('unlockBtn');
-  const gated = [$('dlClean'), $('dlMin'), $('dlPatch')];
+  const gated = [$('dlClean'), $('dlMin'), $('dlPatch'), $('dlReport')];
   if (!unlocked) {
     const isStudio = tier?.id === 'studio';
     const isAnnual = state.billingInterval !== 'monthly';
@@ -1030,7 +1031,7 @@ function renderResults(scanId, report, { scroll = false, unlocked = true, tier =
   const upsellCard = $('aiUpsellCard');
   if (upsellCard) upsellCard.hidden = unlocked && !state.isSample;
   $('aiStructuredOutput').hidden = true;
-  $('aiReviewOutput').hidden = true;
+  if ($('aiReviewOutput')) $('aiReviewOutput').hidden = true;
 
   renderFindingsViewer();
   renderDiffsViewer();

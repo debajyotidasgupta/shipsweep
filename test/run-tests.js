@@ -218,18 +218,28 @@ await test('E2E subscription handover & license keys: ZIP -> 402 -> webhook -> d
     assert.equal(scanData.report.aiBudget.promptPack, undefined, 'AI promptPack must never be exposed publicly');
     assert.equal(scanData.report.diffsLocked, true, 'Unified diffs must be locked on free tier');
     assert.equal(scanData.report.diffs.length, 0, 'Diff contents must be empty on free tier');
-    const lockedCrit = scanData.report.findings.find((f) => f.severity === 'critical');
-    assert.ok(lockedCrit && lockedCrit.redacted === true, 'Critical findings must be redacted on free tier');
-    assert.equal(lockedCrit.snippet, '', 'Redacted critical finding must not leak source snippet');
+    const lockedCritAll = scanData.report.findings.filter((f) => f.severity === 'critical' || f.severity === 'high');
+    const proofFindings = lockedCritAll.filter((f) => f.isProofPreview && !f.redacted);
+    const redactedFindings = lockedCritAll.filter((f) => f.redacted === true);
+    assert.equal(proofFindings.length, 1, 'Exactly 1 real Critical/High proof finding must remain unblurred on free tier');
+    assert.equal(redactedFindings.length, lockedCritAll.length - 1, 'All remaining Critical/High findings must be redacted on free tier');
+    for (const rf of redactedFindings) {
+      assert.equal(rf.snippet, '', 'Redacted findings must not leak source snippet');
+    }
 
-    // 2. Downloads are gated (402), while report.json is free (200) and redacted
-    const lockedDl = await fetch(`${base}/api/scan/${scanData.scanId}/download/clean-zip`);
-    assert.equal(lockedDl.status, 402);
-    const freeReport = await fetch(`${base}/api/scan/${scanData.scanId}/download/report`);
-    assert.equal(freeReport.status, 200);
-    const freeReportJson = await freeReport.json();
-    assert.equal(freeReportJson.aiBudget.promptPack, undefined, 'report.json must never expose promptPack');
-    assert.equal(freeReportJson.findings.find((f) => f.severity === 'critical').redacted, true, 'report.json redacts critical findings when locked');
+    // 2. ALL 4 downloads are gated (402) on free tier (including report.json)
+    for (const art of ['clean-zip', 'minified-zip', 'patch', 'report']) {
+      const lockedDl = await fetch(`${base}/api/scan/${scanData.scanId}/download/${art}`);
+      assert.equal(lockedDl.status, 402, `${art} must return 402 when locked`);
+    }
+
+    // 2b. Free BYO API key bypass must be blocked (402)
+    const bypassRes = await fetch(`${base}/api/scan/${scanData.scanId}/ai-review`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ apiKey: 'sk-fake-bypass-attempt' }),
+    });
+    assert.ok(bypassRes.status === 402 || bypassRes.status === 400, 'BYO key must not bypass paywall');
 
     // 3. Fire a real Standard-Webhooks signed Polar subscription.active event
     const payload = JSON.stringify({
@@ -288,7 +298,7 @@ await test('E2E subscription handover & license keys: ZIP -> 402 -> webhook -> d
     const licOk = await licOkRes.json();
     assert.equal(licOk.valid, true);
     assert.equal(licOk.tier.id, 'pro');
-    assert.equal(licOk.aiUsage.limit, 60);
+    assert.equal(licOk.aiUsage.limit, 25);
 
     const licBadRes = await fetch(`${base}/api/license/validate`, {
       method: 'POST',
@@ -450,7 +460,7 @@ await test('E2E authenticated Clerk + Polar in-app billing: auto-unlock, billing
     assert.equal(me.billing.planId, 'pro');
     assert.equal(me.billing.interval, 'annual');
     assert.equal(me.billing.subscription.cancelAtPeriodEnd, false);
-    assert.equal(me.aiUsage.limit, 60);
+    assert.equal(me.aiUsage.limit, 25);
 
     // 3. Authenticated ZIP upload auto-unlocks via Clerk + Polar without license keys!
     const zip = new AdmZip();

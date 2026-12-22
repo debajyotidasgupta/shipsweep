@@ -516,16 +516,6 @@
 
                 <!-- Structured verdict cards rendered here -->
                 <div id="aiStructuredOutput" class="ai-structured" hidden></div>
-
-                <div class="byok-box">
-                  <div class="sizes-head">Optional: Bring Your Own API Key</div>
-                  <p class="muted">Runs securely on our engine for this single request and is never logged or stored.</p>
-                  <div class="byok-row">
-                    <input id="byokInput" type="password" placeholder="sk-... (optional)" class="text-input" />
-                    <button id="runAiBtn" class="btn-line btn-sm" type="button">Run with BYO Key</button>
-                  </div>
-                  <pre id="aiReviewOutput" class="code-box" hidden></pre>
-                </div>
               </div>
             </div>
           </div>
@@ -568,10 +558,10 @@
             </div>
             <ul class="pt-list">
               <li>Launch readiness score (0–100)</li>
-              <li>Issue count &amp; severity preview</li>
-              <li>Stack &amp; LOC breakdown</li>
-              <li>Estimated AI token savings</li>
-              <li>JSON triage report export</li>
+              <li>Severity counts &amp; bundle savings</li>
+              <li>1 real Critical/High proof finding</li>
+              <li>Remaining findings blurred until upgrade</li>
+              <li>Exports locked on Free Tier</li>
             </ul>
             <a href="#studio" class="btn-line btn-full">Run Free Triage</a>
           </div>
@@ -594,10 +584,10 @@
               <p>For solo builders shipping clean production code.</p>
             </div>
             <ul class="pt-list">
-              <li>Unlimited sweeps up to 35,000 source LOC</li>
+              <li>Unlimited sweeps up to 10,000 source LOC</li>
               <li>clean-source.zip + unified .patch</li>
               <li>Separate esbuild minified.zip</li>
-              <li>60 Detailed AI Reviews / month</li>
+              <li>25 Detailed AI Reviews / month</li>
               <li>Automatic account unlock &amp; in-app billing</li>
             </ul>
             <button type="button" class="btn-vermilion btn-full subscribe-plan-btn" data-plan="pro">Subscribe to Pro →</button>
@@ -618,14 +608,22 @@
               <p>Large repos, dev shops &amp; client handoffs.</p>
             </div>
             <ul class="pt-list">
-              <li>Unlimited sweeps up to 250,000 source LOC</li>
-              <li>250 Detailed AI Reviews / month</li>
-              <li>Client-ready JSON &amp; diff reports</li>
+              <li>Unlimited sweeps up to 75,000 source LOC</li>
+              <li>150 Detailed AI Reviews / month</li>
+              <li>Full JSON report &amp; unified diffs</li>
               <li>Isolated production minify export</li>
               <li>Automatic account unlock &amp; in-app billing</li>
             </ul>
             <button type="button" class="btn-line btn-full subscribe-plan-btn" data-plan="studio">Subscribe to Studio →</button>
           </div>
+        </div>
+
+        <div class="enterprise-strip">
+          <div>
+            <span class="pt-tier">04 / ENTERPRISE &amp; HIGHER QUOTA</span>
+            <p>Need more than <strong>75,000 source LOC</strong>, higher Detailed AI Review quotas, or custom monorepo support?</p>
+          </div>
+          <a href="mailto:support@reveolabs.com?subject=ShipSweep%20Enterprise%20Quota" class="btn-solid btn-sm">Contact Sales →</a>
         </div>
       </div>
     </section>
@@ -779,6 +777,7 @@
             </div>
             <button type="button" class="btn-vermilion btn-sm bm-sub-btn" data-plan="pro" id="bmUpgradeProBtn">Upgrade to Pro ($11.58/mo · Billed $139/yr · 22% off)</button>
             <button type="button" class="btn-line btn-sm bm-sub-btn" data-plan="studio" id="bmUpgradeStudioBtn">Upgrade to Studio ($27.42/mo · Billed $329/yr · 22% off)</button>
+            <a href="mailto:support@reveolabs.com?subject=ShipSweep%20Enterprise%20Quota" class="bm-sales-link">Need &gt;75k LOC or higher quotas? Contact sales (support@reveolabs.com) →</a>
           </div>
         </div>
 

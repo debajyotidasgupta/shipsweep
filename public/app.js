@@ -946,7 +946,7 @@ $('scanZipBtn').addEventListener('click', async () => {
     } else if (data.unlockedByLicense) {
       setStatus(`Swept & unlocked via license key in ${data.report.meta.durationMs} ms · $0.00 AI tokens spent.`);
     } else if (data.licenseUpgradeNeeded) {
-      setStatus(`Swept ${data.report.meta.projectName} (${data.report.meta.totalLoc.toLocaleString()} LOC). Exceeds Pro's 35,000 LOC cap; upgrade to Studio to export.`, true);
+      setStatus(`Swept ${data.report.meta.projectName} (${data.report.meta.totalLoc.toLocaleString()} LOC). Exceeds Pro's 10,000 LOC cap; upgrade to Studio (75k LOC) or contact support@reveolabs.com.`, true);
     } else if (data.redeemedCredit) {
       setPendingCredit('');
       setStatus(`Paid credit redeemed! ${data.report.meta.projectName} unlocked in ${data.report.meta.durationMs} ms.`);
@@ -990,7 +990,7 @@ async function triggerGithubScan() {
     } else if (data.unlockedByLicense) {
       setStatus(`Swept & unlocked ${data.report.meta.projectName} via license key in ${data.report.meta.durationMs} ms.`);
     } else if (data.licenseUpgradeNeeded) {
-      setStatus(`Swept ${data.report.meta.projectName} (${data.report.meta.totalLoc.toLocaleString()} LOC). Exceeds Pro's 35,000 LOC cap; upgrade to Studio to export.`, true);
+      setStatus(`Swept ${data.report.meta.projectName} (${data.report.meta.totalLoc.toLocaleString()} LOC). Exceeds Pro's 10,000 LOC cap; upgrade to Studio (75k LOC) or contact support@reveolabs.com.`, true);
     } else if (data.redeemedCredit) {
       setPendingCredit('');
       setStatus(`Paid credit redeemed! ${data.report.meta.projectName} unlocked in ${data.report.meta.durationMs} ms.`);
@@ -1160,16 +1160,14 @@ async function executeAiReview(apiKey = '') {
   const box = $('aiStructuredOutput');
   const rawOut = $('aiReviewOutput');
   box.hidden = false;
-  rawOut.hidden = true;
+  if (rawOut) rawOut.hidden = true;
   box.innerHTML = `<div class="finding-empty">Running Detailed AI Review…</div>`;
   try {
-    const headers = apiKey
-      ? { 'Content-Type': 'application/json' }
-      : await getAuthHeaders({ 'Content-Type': 'application/json' });
+    const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
     const res = await fetch(`/api/scan/${state.scanId}/ai-review`, {
       method: 'POST',
       headers,
-      body: JSON.stringify(apiKey ? { apiKey } : {}),
+      body: JSON.stringify({}),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'AI review failed');
@@ -1321,6 +1319,7 @@ function renderActiveInspector(items) {
         <div class="sv-insp-badges">
           <span class="sev sev-${f.severity}">${f.severity}</span>
           <span class="sv-cat">${escapeHtml(f.category)}</span>
+          ${f.isProofPreview ? '<span class="badge-proof">FREE PROOF PREVIEW</span>' : ''}
           ${f.autoFixable ? '<span class="badge-subtle">Auto-fixed in clean ZIP</span>' : ''}
         </div>
         <span class="sv-insp-loc">${escapeHtml(f.file)}:${f.line}</span>
@@ -1545,7 +1544,7 @@ function updateExportGate(unlocked, tier) {
   state.unlocked = unlocked;
   state.tier = tier || null;
   const unlockBtn = $('unlockBtn');
-  const gated = [$('dlClean'), $('dlMin'), $('dlPatch')];
+  const gated = [$('dlClean'), $('dlMin'), $('dlPatch'), $('dlReport')];
   if (!unlocked) {
     if (unlockBtn) {
       const planId = tier?.id === 'studio' || tier?.id === 'agency' ? 'studio' : 'pro';
@@ -1624,7 +1623,7 @@ function renderResults(scanId, report, { scroll = false, unlocked = true, tier =
   if (upsellCard) upsellCard.hidden = unlocked && !state.isSample;
   const aiStruct = $('aiStructuredOutput');
   if (aiStruct) { aiStruct.hidden = true; aiStruct.innerHTML = ''; }
-  $('aiReviewOutput').hidden = true;
+  if ($('aiReviewOutput')) $('aiReviewOutput').hidden = true;
 
   startTour();
 

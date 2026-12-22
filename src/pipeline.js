@@ -156,16 +156,47 @@ function detectUnusedDeps(files) {
   return unused;
 }
 
-export function extractFilesFromZip(zipBuffer) {
+export const MAX_ZIP_FILES = 2500;
+export const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB per file
+export const MAX_TOTAL_UNCOMPRESSED_BYTES = 100 * 1024 * 1024; // 100 MB cumulative zip-bomb guard
+const NON_CODE_DOC_EXTS = new Set(['.md', '.txt', '.json', '.csv', '.log', '.lock', '.svg', '.xml']);
+
+export function extractFilesFromZip(zipBuffer, { maxFiles = MAX_ZIP_FILES, maxFileBytes = MAX_FILE_BYTES, maxTotalBytes = MAX_TOTAL_UNCOMPRESSED_BYTES } = {}) {
   const zip = new AdmZip(zipBuffer);
   const rawEntries = [];
+  let totalDecompressedBytes = 0;
+  let fileCount = 0;
+
   for (const entry of zip.getEntries()) {
     if (entry.isDirectory) continue;
-    // Limit single file read to 2MB for safety
-    if (entry.header.size > 2 * 1024 * 1024) continue;
+    fileCount++;
+    if (fileCount > maxFiles) {
+      throw new Error(`Archive contains too many files (max ${maxFiles.toLocaleString()}). Remove node_modules or build artifacts and retry.`);
+    }
+    if (entry.header.size > maxFileBytes) continue;
+
+    // Inflate once and enforce ACTUAL byte count (protects against spoofed header zip bombs)
+    const data = entry.getData();
+    if (data.length > maxFileBytes) continue;
+    totalDecompressedBytes += data.length;
+    if (totalDecompressedBytes > maxTotalBytes) {
+      throw new Error(`Archive exceeds uncompressed size limit (${Math.round(maxTotalBytes / (1024 * 1024))} MB).`);
+    }
+
+    // Skip binary files containing null bytes in the first 4 KB
+    const probeLen = Math.min(data.length, 4096);
+    let isBinary = false;
+    for (let i = 0; i < probeLen; i++) {
+      if (data[i] === 0) {
+        isBinary = true;
+        break;
+      }
+    }
+    if (isBinary) continue;
+
     rawEntries.push({
       path: entry.entryName,
-      content: entry.getData().toString('utf8'),
+      content: data.toString('utf8'),
     });
   }
   return stripCommonRoot(rawEntries);
@@ -197,10 +228,14 @@ export async function runPipeline(rawFiles, options = {}) {
       continue;
     }
     const bytes = Buffer.byteLength(f.content, 'utf8');
-    const loc = f.content.split('\n').length;
+    const ext = path.extname(f.path).toLowerCase();
+    // Count real non-blank source LOC (exclude docs/JSON/blank lines so small MVPs aren't inflated)
+    const loc = NON_CODE_DOC_EXTS.has(ext)
+      ? 0
+      : f.content.split('\n').filter((line) => line.trim().length > 0).length;
     totalSourceBytes += bytes;
     totalLoc += loc;
-    sourceFiles.push({ ...f, bytes, loc, ext: path.extname(f.path).toLowerCase() });
+    sourceFiles.push({ ...f, bytes, loc, ext });
   }
 
   const stacks = detectStacks(sourceFiles.map((f) => f.path));
@@ -544,7 +579,10 @@ export async function runPipeline(rawFiles, options = {}) {
       promptPack: aiPrompt,
     },
     findings: findings.slice(0, 150),
+    totalFindingsDetected: findings.length,
+    truncatedFindings: findings.length > 150,
     diffs: diffs.slice(0, 25),
+    truncatedDiffs: diffs.length > 25,
     totalFilesChanged: diffs.length,
   };
 

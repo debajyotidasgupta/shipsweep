@@ -24,27 +24,27 @@ export const TIERS = {
   pro: {
     id: 'pro',
     name: 'Pro',
-    maxLoc: 35_000,
+    maxLoc: 10_000,
     monthlyPriceCents: 1500, // $15/mo
     annualPriceCents: 13900, // $139/yr ($11.58/mo, 22% off)
     monthlyLabel: '$15',
     annualLabel: '$139',
     annualMonthlyLabel: '$11.58',
     annualSavingsPct: 22,
-    monthlyAiQuota: 60,
+    monthlyAiQuota: 25,
     label: '$11.58/mo',
   },
   studio: {
     id: 'studio',
-    name: 'Studio / Agency',
-    maxLoc: 250_000,
+    name: 'Studio',
+    maxLoc: 75_000,
     monthlyPriceCents: 3500, // $35/mo
     annualPriceCents: 32900, // $329/yr ($27.42/mo, 22% off)
     monthlyLabel: '$35',
     annualLabel: '$329',
     annualMonthlyLabel: '$27.42',
     annualSavingsPct: 22,
-    monthlyAiQuota: 250,
+    monthlyAiQuota: 150,
     label: '$27.42/mo',
   },
 };
@@ -145,10 +145,16 @@ function mapPolarProductToPlan(productId, recurringInterval = '', amount = 0) {
       interval: productId === process.env.POLAR_PRODUCT_ID_PRO_MONTHLY ? 'monthly' : 'annual',
     };
   }
-  // Never match unrelated products in the same Polar organization (e.g. Reveo Radar)
-  if (arePolarSubscriptionProductsConfigured()) return null;
+  // Strict product-ID matching when ANY ShipSweep product ID env var is set
+  // (never accidentally match unrelated products in the same Polar org)
+  const anyProductConfigured = Boolean(
+    process.env.POLAR_PRODUCT_ID_PRO_MONTHLY ||
+      process.env.POLAR_PRODUCT_ID_PRO_ANNUAL ||
+      process.env.POLAR_PRODUCT_ID_STUDIO_MONTHLY ||
+      process.env.POLAR_PRODUCT_ID_STUDIO_ANNUAL
+  );
+  if (anyProductConfigured) return null;
 
-  // Fallback for local/mock setups without product IDs configured
   const interval = recurringInterval === 'month' ? 'monthly' : 'annual';
   const planId = amount >= 3000 ? 'studio' : 'pro';
   return { planId, interval };
@@ -441,8 +447,14 @@ export async function getUserSubscriptionState({ userId, email = '', skipCache =
     return result;
   } catch (err) {
     console.error('[ShipSweep Billing] Failed to fetch Polar customer state:', err.message);
+    // Serve stale cached active state during transient Polar outages instead of falsely downgrading paying users
+    const stale = subStateCache.get(userId);
+    if (stale?.state?.active) {
+      return { ...stale.state, billingUnavailable: true, staleCache: true };
+    }
     return {
       active: false,
+      billingUnavailable: true,
       error: 'Unable to reach billing provider right now.',
       planId: null,
       tier: TIERS.starter,

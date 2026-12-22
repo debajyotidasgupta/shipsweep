@@ -51,6 +51,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT || 4177);
 const MAX_ZIP_BYTES = 25 * 1024 * 1024;
 
@@ -63,12 +64,20 @@ app.use((_req, res, next) => {
   next();
 });
 
-// Lightweight sliding-window IP rate limiter
+// Bounded sliding-window IP rate limiter (prunes stale buckets automatically)
 const rateBuckets = new Map();
+const MAX_RATE_BUCKETS = 10_000;
 function rateLimit(maxHits = 30, windowMs = 10 * 60 * 1000) {
   return (req, res, next) => {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
     const now = Date.now();
+    if (rateBuckets.size > MAX_RATE_BUCKETS) {
+      for (const [k, list] of rateBuckets.entries()) {
+        const fresh = list.filter((ts) => now - ts < windowMs);
+        if (!fresh.length) rateBuckets.delete(k);
+        else rateBuckets.set(k, fresh);
+      }
+    }
     const list = (rateBuckets.get(ip) || []).filter((ts) => now - ts < windowMs);
     if (list.length >= maxHits) {
       return res.status(429).json({ error: 'Rate limit exceeded. Please wait a few minutes before retrying.' });
@@ -87,13 +96,15 @@ function maskFileHint(filePath) {
 }
 
 /**
- * Strip proprietary AI prompt packs from ALL public responses, and redact
- * Critical/High vulnerability details & diffs on locked (free-tier) user scans.
+ * Strip proprietary AI prompt packs from ALL public responses.
+ * On locked (free-tier) user scans:
+ *   - Reveal exactly 1 highest-severity Critical/High finding as real proof
+ *   - Redact ALL remaining Critical/High findings server-side
+ *   - Lock unified diffs (diffsLocked: true, diffs: [])
  */
 function sanitizeReportForClient(report, { unlocked = false, isSample = false } = {}) {
   if (!report) return report;
   const { aiBudget = {}, findings = [], diffs = [], ...rest } = report;
-  // NEVER send promptPack to the browser on any tier
   const safeAiBudget = {
     targetsCount: aiBudget.targetsCount ?? 0,
     wholeRepoTokens: aiBudget.wholeRepoTokens ?? 0,
@@ -106,8 +117,13 @@ function sanitizeReportForClient(report, { unlocked = false, isSample = false } 
     return { ...rest, findings, diffs, aiBudget: safeAiBudget };
   }
 
-  const safeFindings = findings.map((f) => {
+  // Pick 1 real proof finding (prefer critical, then high)
+  let proofIdx = findings.findIndex((f) => f.severity === 'critical');
+  if (proofIdx === -1) proofIdx = findings.findIndex((f) => f.severity === 'high');
+
+  const safeFindings = findings.map((f, idx) => {
     if (f.severity !== 'critical' && f.severity !== 'high') return f;
+    if (idx === proofIdx) return { ...f, isProofPreview: true };
     return {
       ruleId: 'redacted',
       severity: f.severity,
@@ -131,11 +147,18 @@ function sanitizeReportForClient(report, { unlocked = false, isSample = false } 
     };
   });
 
+  const critHighCount = findings.filter((f) => f.severity === 'critical' || f.severity === 'high').length;
+  const lockedCritHighCount = safeFindings.filter((f) => f.redacted).length;
+
   return {
     ...rest,
     findings: safeFindings,
     diffs: [],
     diffsLocked: true,
+    proofPreviewCount: proofIdx === -1 ? 0 : 1,
+    lockedCritHighCount,
+    critHighCount,
+    requiresEnterprise: (rest.meta?.totalLoc || 0) > TIERS.studio.maxLoc,
     aiBudget: safeAiBudget,
   };
 }
@@ -487,6 +510,14 @@ app.post('/api/checkout', rateLimit(20), async (req, res) => {
     const entry = scanId ? getScanEntry(scanId) : null;
     const origin = `${req.protocol}://${req.get('host')}`;
 
+    // Double-purchase guard: do not open duplicate checkout if user already has an active covering plan
+    if (user?.userId) {
+      const sub = await getUserSubscriptionState({ userId: user.userId, email: user.email });
+      if (sub.active && (sub.planId === 'studio' || plan === 'pro')) {
+        return res.json({ alreadyUnlocked: true, alreadySubscribed: true, tier: sub.tier });
+      }
+    }
+
     const session = await createCheckoutSession({
       scanId: entry && !entry.isSample ? entry.id : '',
       projectName: entry?.report?.meta?.projectName || '',
@@ -595,7 +626,7 @@ app.get('/api/scan/:id', (req, res) => {
     isSample: entry.isSample,
     billingEnabled: isBillingEnabled(),
     report: sanitizeReportForClient(entry.report, { unlocked: entry.unlocked, isSample: entry.isSample }),
-    aiReview: entry.aiReview || null,
+    aiReview: entry.unlocked || entry.isSample ? entry.aiReview || null : null,
   });
 });
 
@@ -671,6 +702,15 @@ app.post('/api/scan/:id/checkout', async (req, res) => {
     const origin = `${req.protocol}://${req.get('host')}`;
     const plan = req.body?.plan ? normalizePlanId(req.body.plan) : entry.tier.id;
     const interval = normalizeInterval(req.body?.interval || 'annual');
+
+    if (user?.userId) {
+      const sub = await getUserSubscriptionState({ userId: user.userId, email: user.email });
+      if (sub.active && (sub.planId === 'studio' || plan === 'pro')) {
+        unlockScanEntry(entry.id, `acct_${user.userId}`);
+        return res.json({ alreadyUnlocked: true, alreadySubscribed: true, tier: sub.tier });
+      }
+    }
+
     const session = await createCheckoutSession({
       scanId: req.params.id,
       projectName: entry.report.meta.projectName,
@@ -771,7 +811,7 @@ app.get('/api/scan/:id/download/:artifact', (req, res) => {
   if (!entry) return res.status(404).json({ error: 'Scan expired or not found. Please run a new scan.' });
 
   const { artifact } = req.params;
-  if (!entry.unlocked && artifact !== 'report') {
+  if (!entry.unlocked && !entry.isSample) {
     return res.status(402).json({
       error: `Subscribe to ShipSweep ${entry.tier.name} (${entry.tier.annualMonthlyLabel}/mo billed annually, or ${entry.tier.monthlyLabel}/mo) to download ${artifact}.`,
       tier: entry.tier,
@@ -806,70 +846,68 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
   const entry = getScanEntry(req.params.id);
   if (!entry) return res.status(404).json({ error: 'Scan expired or not found.' });
 
-  const userKey = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim() : '';
-  if (!userKey && entry.aiReview) {
-    return res.json({ ...entry.aiReview, cached: true });
+  if (!isServerAiEnabled()) {
+    return res.status(400).json({ error: 'Detailed AI Review is temporarily unavailable. Please try again later.' });
   }
 
   let quotaOwnerId = entry.licenseKeyId || entry.checkoutId || null;
   let quotaTier = TIERS[normalizePlanId(entry.licenseTierId || entry.tier?.id || 'pro')];
 
-  if (!userKey) {
-    if (!isServerAiEnabled()) {
-      return res.status(400).json({ error: 'Detailed AI Review is not configured on this server yet. Provide your own API key below.' });
+  // 1. Check signed-in user subscription on the fly for non-sample scans
+  const user = await resolveRequestUser(req);
+  if (isBillingEnabled() && !entry.isSample && user?.userId) {
+    const sub = await getUserSubscriptionState({ userId: user.userId, email: user.email });
+    if (sub.active && tierCoversLoc(sub.planId, entry.report?.meta?.totalLoc || 0)) {
+      if (!entry.unlocked) unlockScanEntry(entry.id, `acct_${user.userId}`);
+      entry.licenseKeyId = `usr_${user.userId}`;
+      entry.licenseTierId = sub.planId;
+      quotaOwnerId = `usr_${user.userId}`;
+      quotaTier = sub.tier;
     }
+  }
 
-    // 1. Check signed-in user subscription on the fly for non-sample scans
-    const user = await resolveRequestUser(req);
-    if (isBillingEnabled() && !entry.isSample && user?.userId) {
-      const sub = await getUserSubscriptionState({ userId: user.userId, email: user.email });
-      if (sub.active && tierCoversLoc(sub.planId, entry.report?.meta?.totalLoc || 0)) {
-        if (!entry.unlocked) unlockScanEntry(entry.id, `acct_${user.userId}`);
-        entry.licenseKeyId = `usr_${user.userId}`;
-        entry.licenseTierId = sub.planId;
-        quotaOwnerId = `usr_${user.userId}`;
-        quotaTier = sub.tier;
-      }
+  // 2. Optional license key header fallback
+  const licenseKey = String(req.headers['x-shipsweep-license'] || req.body?.licenseKey || '').trim();
+  if (isBillingEnabled() && !entry.unlocked && !entry.isSample && licenseKey) {
+    const lic = await validateLicenseKey(licenseKey);
+    if (lic.valid && tierCoversLoc(lic.tier.id, entry.report?.meta?.totalLoc || 0)) {
+      unlockScanEntry(entry.id, `lic_${lic.keyId}`);
+      entry.licenseKeyId = lic.keyId;
+      entry.licenseTierId = lic.tier.id;
+      quotaOwnerId = lic.keyId;
+      quotaTier = lic.tier;
     }
+  }
 
-    // 2. Optional license key header fallback
-    const licenseKey = String(req.headers['x-shipsweep-license'] || req.body?.licenseKey || '').trim();
-    if (isBillingEnabled() && !entry.unlocked && !entry.isSample && licenseKey) {
-      const lic = await validateLicenseKey(licenseKey);
-      if (lic.valid && tierCoversLoc(lic.tier.id, entry.report?.meta?.totalLoc || 0)) {
-        unlockScanEntry(entry.id, `lic_${lic.keyId}`);
-        entry.licenseKeyId = lic.keyId;
-        entry.licenseTierId = lic.tier.id;
-        quotaOwnerId = lic.keyId;
-        quotaTier = lic.tier;
-      }
-    }
+  // Strict paywall: NO free BYO API key bypass on locked scans or sample scans
+  if (isBillingEnabled() && (entry.isSample || !entry.unlocked)) {
+    return res.status(402).json({
+      error: entry.isSample
+        ? 'Detailed AI Review runs on your uploaded ZIP or GitHub scan with an active Pro or Studio plan.'
+        : `Subscribe to ${entry.tier.name} to unlock Detailed AI Review (verified verdicts and drop-in fixes).`,
+      tier: entry.tier,
+    });
+  }
 
-    if (isBillingEnabled() && (entry.isSample || !entry.unlocked)) {
-      return res.status(402).json({
-        error: entry.isSample
-          ? 'Detailed AI Review runs on your uploaded ZIP or GitHub scan with an active Pro or Studio plan.'
-          : `Subscribe to ${entry.tier.name} to unlock Detailed AI Review (with verified verdicts and drop-in fixes), or bring your own key below.`,
-        tier: entry.tier,
-      });
-    }
+  if (entry.aiReview) {
+    return res.json({ ...entry.aiReview, cached: true });
   }
 
   const promptPack = entry.report.aiBudget.promptPack;
   if (!entry.report.aiBudget.targetsCount) {
     return res.json({
-      structured: { summary: 'No critical or high-severity findings required an AI review.', findings: [] },
+      structured: { summary: 'No critical or high-severity findings required a Detailed AI Review.', findings: [] },
       raw: '',
       usage: null,
     });
   }
 
   let aiUsage = null;
-  if (!userKey && isBillingEnabled() && quotaOwnerId) {
+  if (isBillingEnabled() && quotaOwnerId) {
     const quota = consumeLicenseAiUsage(quotaOwnerId, quotaTier.monthlyAiQuota);
     if (!quota.allowed) {
       return res.status(429).json({
-        error: `Monthly Detailed AI Review quota reached (${quota.used}/${quota.limit} audits this month). Resets on the 1st of next month, or use your own API key below.`,
+        error: `Monthly Detailed AI Review quota reached (${quota.used}/${quota.limit} reviews this month). Need more? Contact support@reveolabs.com.`,
         aiUsage: quota,
       });
     }
@@ -879,7 +917,6 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
   try {
     const result = await runStructuredAiReview({
       promptPack,
-      apiKey: userKey || undefined,
       maxOutputTokens: quotaTier.id === 'studio' ? 3200 : 2000,
     });
     const publicResult = {
@@ -888,10 +925,10 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
       usage: result.usage,
       ...(aiUsage ? { aiUsage } : {}),
     };
-    if (!userKey) saveAiReviewOnScan(entry.id, publicResult);
+    saveAiReviewOnScan(entry.id, publicResult);
     return res.json(publicResult);
   } catch (err) {
-    return res.status(500).json({ error: err.message || 'AI review request failed.' });
+    return res.status(500).json({ error: err.message || 'Detailed AI Review request failed.' });
   }
 });
 
