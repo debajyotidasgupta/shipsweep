@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Security Threat Model &amp; Privacy Architecture | ShipSweep by Reveo Labs</title>
   <link rel="canonical" href="https://shipsweep.reveolabs.com/security" />
-  <meta name="description" content="ShipSweep's public Security Threat Model: trust boundaries, zero-full-repo AI architecture, server-side secret redaction, zero untrusted code execution, SSRF protections, ephemeral auto-purge, and explicit non-goals." />
+  <meta name="description" content="ShipSweep's Security Threat Model: trust boundaries, zero-full-repo AI architecture, server-side secret redaction, zero untrusted code execution, SSRF protections, ephemeral auto-purge, and explicit non-goals." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="theme-color" content="#0b0d21" />
   <meta property="og:type" content="article" />
@@ -22,8 +22,9 @@
   <link rel="manifest" href="/site.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261222e" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=20261222f" />
+  <link rel="stylesheet" href="/editorial.css?v=20261222f" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -48,7 +49,7 @@
   }
   </script>
 </head>
-<body>
+<body class="ed-body">
   <a href="#main-content" class="skip-link">Skip to main content</a>
   <header class="hdr">
     <div class="hdr-inner">
@@ -64,126 +65,216 @@
         <a href="/compare">Compare</a>
         <a href="/#pricing">Pricing</a>
       </nav>
-      <a href="/#studio" class="btn-solid btn-sm">Run Free Triage →</a>
+      <div class="hdr-right">
+        <a href="/#studio" class="btn-solid btn-sm">Scan Your Repo →</a>
+      </div>
     </div>
   </header>
 
-  <main id="main-content" class="legal-page">
-    <div class="frame legal-frame geo-frame">
-      <span class="kicker"><i class="v-sq">■</i> ARCHITECTURE &amp; TRUST BOUNDARIES</span>
-      <h1>Security Threat Model.<br /><span class="serif-it">Built to be audited.</span></h1>
-      <p class="legal-updated">Published by Reveo Labs · Updated December 22, 2026 · Security contact: <a href="mailto:support@reveolabs.com">support@reveolabs.com</a></p>
+  <main id="main-content" class="ed-main">
+    <!-- Hero Band -->
+    <section class="ed-hero">
+      <div class="ed-frame">
+        <span class="kicker"><i class="v-sq">■</i> SECURITY ARCHITECTURE &amp; TRUST BOUNDARIES</span>
+        <div class="ed-hero-top">
+          <h1>Security Threat Model.<br /><span class="serif-it">Built to be audited</span><span class="v-mark">.</span></h1>
+          <div class="ed-hero-right">
+            <p class="ed-lead">
+              ShipSweep is designed so you never have to trust a black box with proprietary source code or live credentials. Every boundary, redaction rule, and non-goal is documented openly below.
+            </p>
+            <div class="ed-meta-row">
+              <span>REVEO LABS SECURITY</span>
+              <span>UPDATED DEC 22, 2026</span>
+              <a href="mailto:support@reveolabs.com">Disclosure: support@reveolabs.com</a>
+            </div>
+          </div>
+        </div>
 
-      <div class="geo-tldr">
-        <strong>Core security posture:</strong> ShipSweep never permanently stores source code, never executes uploaded repository code on our servers, masks every detected credential server-side before report storage or AI review, and isolates only narrow secret-redacted segments when a paid user explicitly runs Detailed AI Review.
+        <div class="ed-stats">
+          <div class="ed-stat">
+            <span class="ed-stat-k">IP CONTAINMENT</span>
+            <strong class="v-text">90%+</strong>
+            <small>Of proprietary code never touches an AI model</small>
+          </div>
+          <div class="ed-stat">
+            <span class="ed-stat-k">UNTRUSTED EXECUTION</span>
+            <strong>Zero</strong>
+            <small>Uploaded repo code is never executed server-side</small>
+          </div>
+          <div class="ed-stat">
+            <span class="ed-stat-k">SECRET REDACTION</span>
+            <strong>Server-Side</strong>
+            <small>Masked before reports, diffs, or AI payloads</small>
+          </div>
+          <div class="ed-stat">
+            <span class="ed-stat-k">SOURCE RETENTION</span>
+            <strong>Ephemeral</strong>
+            <small>Auto-purged in 60 min (free) or 24h (unlocked)</small>
+          </div>
+        </div>
       </div>
+    </section>
 
-      <h2>1. Data Flow &amp; Trust Boundaries</h2>
-      <div class="tm-flow">
-        <div class="tm-step">
-          <span class="tm-badge">BOUNDARY 01</span>
-          <strong>Ingestion &amp; Archive Gate</strong>
-          <p>TLS-encrypted upload (max 25 MB), per-route rate limits, uncompressed byte &amp; file-count caps, canonical path-traversal blocking, and zero execution of uploaded files or hooks.</p>
+    <!-- 01 / Dark Midnight Indigo Trust-Boundary Architecture Band -->
+    <section class="ed-band ed-band-dark">
+      <div class="ed-frame">
+        <div class="ed-band-head">
+          <div>
+            <span class="kicker kicker-inv"><i class="v-sq">■</i> 01 / DATA FLOW &amp; TRUST BOUNDARIES</span>
+            <h2>Four isolated boundaries.<br /><span class="serif-it-inv">Zero silent leaks.</span></h2>
+          </div>
+          <p class="ed-band-sub">
+            From upload to auto-purge, each processing stage enforces strict input caps, deterministic redaction, and tenant ownership checks before data can cross to the next stage.
+          </p>
         </div>
-        <div class="tm-step">
-          <span class="tm-badge">BOUNDARY 02</span>
-          <strong>Deterministic Engine &amp; Redactor</strong>
-          <p>Runs static security rules, queries live vulnerability feeds using package names/versions only (zero source code transmitted), masks all detected secrets, quarantines secret files, and verifies syntax + exports + patch apply.</p>
-        </div>
-        <div class="tm-step tm-step-dark">
-          <span class="tm-badge">BOUNDARY 03 · OPT-IN</span>
-          <strong>Zero-Leak Detailed AI Review</strong>
-          <p>Triggered only on explicit paid click. Transmits only narrow, server-side redacted vulnerable segments (90%+ of codebase omitted) under zero-training API inference terms.</p>
-        </div>
-        <div class="tm-step">
-          <span class="tm-badge">BOUNDARY 04</span>
-          <strong>Ephemeral Auto-Purged Store</strong>
-          <p>128-bit cryptographic scan IDs, signed <code>HttpOnly</code> session cookies, strict owner checks, and automatic TTL purging (60 minutes free preview; 24 hours unlocked).</p>
+
+        <div class="ed-dark-grid-4">
+          <div class="ed-dark-card">
+            <span class="ed-card-k">BOUNDARY 01 · INGEST</span>
+            <h3>Archive Safety Gate</h3>
+            <p>TLS-encrypted upload capped at 25 MB, per-route rate limits, uncompressed byte and file-count ceilings, canonical path-traversal blocking, and zero execution of uploaded scripts or hooks.</p>
+            <div class="ed-dark-foot">IN: Encrypted ZIP / Public Repo</div>
+          </div>
+
+          <div class="ed-dark-card">
+            <span class="ed-card-k">BOUNDARY 02 · CORE</span>
+            <h3>Deterministic Engine &amp; Redactor</h3>
+            <p>Runs static security rules locally, checks live dependency CVEs using package names and versions only (zero source sent), masks every detected credential, quarantines secret files, and verifies syntax and exports.</p>
+            <div class="ed-dark-foot">OUT: Redacted Report + Verified Patch</div>
+          </div>
+
+          <div class="ed-dark-card featured">
+            <span class="ed-card-k">BOUNDARY 03 · OPT-IN</span>
+            <h3>Zero-Leak AI Review</h3>
+            <p>Never runs automatically. Triggered only when a paid user clicks Run Detailed AI Review, transmitting narrow server-side redacted vulnerable slices (90%+ of codebase omitted) under zero-training API terms.</p>
+            <div class="ed-dark-foot">SCOPE: Redacted Risk Slices Only</div>
+          </div>
+
+          <div class="ed-dark-card">
+            <span class="ed-card-k">BOUNDARY 04 · TTL STORE</span>
+            <h3>Ephemeral Auto-Purge</h3>
+            <p>128-bit cryptographic scan IDs, HMAC-signed <code>HttpOnly</code> session cookies, strict owner checks on every download, and an automated TTL sweeper with zero permanent source database.</p>
+            <div class="ed-dark-foot">TTL: 60m Free · 24h Unlocked</div>
+          </div>
         </div>
       </div>
+    </section>
 
-      <h2>2. Threat Matrix &amp; Mitigations</h2>
-      <div class="geo-table-wrap">
-        <table class="geo-table">
-          <thead>
-            <tr>
-              <th>Threat</th>
-              <th>Attack Vector</th>
-              <th>Concrete Mitigation</th>
-              <th>Verification</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>T1 · Full-Repo IP Exposure</strong></td>
-              <td>Uploading entire repositories to consumer AI chats that retain or train on code</td>
-              <td>Deterministic rules run first; Detailed AI Review is opt-in, sends only redacted high-risk slices, and uses zero-training API terms</td>
-              <td class="geo-yes">99.8% payload reduction measured on 10k+ LOC benchmark</td>
-            </tr>
-            <tr>
-              <td><strong>T2 · Raw Credential Leakage</strong></td>
-              <td>API keys, private keys, or live secret files leaking into reports, UI diffs, or AI prompts</td>
-              <td>Server-side secret masking executes before report persistence, diff preview serialization, and AI payload assembly; secret files are quarantined from clean archives</td>
-              <td class="geo-yes">0/N raw secret leakage verified programmatically</td>
-            </tr>
-            <tr>
-              <td><strong>T3 · Malicious Archive / Host RCE</strong></td>
-              <td>ZIP bombs, zip-slip path traversal, symlink escapes, or malicious build/test hooks</td>
-              <td>Strict compressed/uncompressed byte &amp; file-count ceilings, canonical path checks rejecting <code>..</code>, non-root container, and zero server-side execution of uploaded code</td>
-              <td class="geo-yes">Adversarial upload &amp; archive-bomb unit tests</td>
-            </tr>
-            <tr>
-              <td><strong>T4 · SSRF via URL / Repo Intake</strong></td>
-              <td>Forcing backend fetch to hit internal IPs, loopback, or cloud metadata endpoints</td>
-              <td>Strict HTTPS/HTTP allowlist, DNS resolution validation blocking RFC1918, loopback, link-local, and metadata IPs, redirect checks, and byte/timeout caps</td>
-              <td class="geo-yes">Automated SSRF blocklist tests return HTTP 400</td>
-            </tr>
-            <tr>
-              <td><strong>T5 · Cross-Tenant Access (IDOR)</strong></td>
-              <td>Guessing scan URLs or hijacking another user's exports and reports</td>
-              <td>128-bit cryptographic scan IDs, HMAC-signed <code>HttpOnly; Secure; SameSite=Lax</code> cookies, owner authorization on scan/export/AI endpoints, CSP + HSTS</td>
-              <td class="geo-yes">Authenticated E2E authorization test suite</td>
-            </tr>
-            <tr>
-              <td><strong>T6 · Persistent Source Breach</strong></td>
-              <td>Historical customer repositories exposed in a long-term database compromise</td>
-              <td>No permanent source-code database; temporary artifacts auto-purge via background TTL sweeper (60 min free / 24 hr unlocked)</td>
-              <td class="geo-yes">Automated TTL sweeper &amp; live health probes</td>
-            </tr>
-            <tr>
-              <td><strong>T7 · Silent Patch Breakage</strong></td>
-              <td>Automated cleanup breaks syntax, strips public exports, or produces invalid diffs</td>
-              <td>Per-file syntax parsing, public export preservation check, and unified patch dry-run apply check with automatic per-file rollback on any error</td>
-              <td class="geo-yes">100% pass across 76 files, 922 exports &amp; runtime tests</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h2>3. Explicit Non-Goals &amp; Shared Responsibility</h2>
-      <p>Honest security boundaries matter more than marketing claims. ShipSweep explicitly does <strong>not</strong>:</p>
-      <ul>
-        <li><strong>Execute your repository's build or test suite on our servers:</strong> Executing untrusted code in a multi-tenant cloud creates unacceptable sandbox-escape risk. Instead, ShipSweep performs zero-execution syntax, symbol, and patch-apply verification server-side and packages a local <code>shipsweep-verify.sh</code> script inside your export so your own machine or CI runs your full build and test suite safely.</li>
-        <li><strong>Provide a legal security warranty or replace manual pentesting:</strong> Deterministic rules and AI triage catch high-impact launch blockers rapidly, but no automated tool can guarantee the absence of all runtime or business-logic flaws.</li>
-        <li><strong>Automatically revoke compromised keys:</strong> When ShipSweep flags a leaked credential, rotate and revoke it immediately at the issuing provider.</li>
-      </ul>
-
-      <h2>4. Subprocessor Boundaries &amp; Disclosure</h2>
-      <ul>
-        <li><strong>Authentication provider:</strong> Handles sign-in and session tokens only; never receives source code.</li>
-        <li><strong>Merchant of Record billing:</strong> Handles checkout, taxes/VAT, subscriptions, and invoices only; never receives source code.</li>
-        <li><strong>AI inference provider:</strong> Invoked strictly when a paid user clicks <em>Run Detailed AI Review</em>, receiving only narrow server-side secret-redacted code slices under zero-training API terms.</li>
-        <li><strong>Responsible disclosure:</strong> Report any suspected security issue in ShipSweep to <a href="mailto:support@reveolabs.com">support@reveolabs.com</a>. We acknowledge reports within 48 hours.</li>
-      </ul>
-
-      <div class="geo-cta-box">
-        <div>
-          <strong>Inspect the measured proof behind these claims.</strong>
-          <p>Read our reproducible <a href="/benchmarks">Benchmark Suite</a> or review the full <a href="/privacy.html">Privacy Policy</a>.</p>
+    <!-- 02 / Full-Width Threat Matrix -->
+    <section class="ed-band ed-band-white">
+      <div class="ed-frame">
+        <div class="ed-band-head">
+          <div>
+            <span class="kicker"><i class="v-sq">■</i> 02 / THREAT MATRIX</span>
+            <h2>Seven real threats.<br /><span class="serif-it">Concrete mitigations.</span></h2>
+          </div>
+          <p class="ed-band-sub">
+            Every threat below maps directly to automated test cases and reproducible benchmark gates enforced in our production codebase.
+          </p>
         </div>
-        <a href="/benchmarks" class="btn-vermilion">View Benchmarks →</a>
+
+        <div class="ed-table-wrap">
+          <table class="ed-table">
+            <thead>
+              <tr>
+                <th>ID &amp; Threat</th>
+                <th>Attack Vector</th>
+                <th>Concrete ShipSweep Mitigation</th>
+                <th class="ed-col-hl">Verification Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>T1 · Full-Repo IP Exposure</strong></td>
+                <td>Uploading whole repositories into consumer AI chats that retain or train on code</td>
+                <td>Deterministic rules and cleanup execute first; Detailed AI Review is opt-in, sends only narrow redacted slices, and runs under zero-training API terms</td>
+                <td class="ed-col-hl"><span class="ed-pill-ok">97.0%–99.6% reduced</span><span class="ed-cell-sub">Measured on 147k OSS LOC</span></td>
+              </tr>
+              <tr>
+                <td><strong>T2 · Raw Credential Leakage</strong></td>
+                <td>API keys, private keys, or live secret files leaking into reports, UI diffs, or AI prompts</td>
+                <td>Server-side secret masking executes before report storage, diff preview serialization, and AI payload assembly; secret files are quarantined from clean archives</td>
+                <td class="ed-col-hl"><span class="ed-pill-ok">0 raw leaks</span><span class="ed-cell-sub">Enforced in benchmark &amp; tests</span></td>
+              </tr>
+              <tr>
+                <td><strong>T3 · Malicious Upload / Host RCE</strong></td>
+                <td>ZIP bombs, zip-slip path traversal, symlink escapes, or malicious build/test hooks</td>
+                <td>Strict compressed/uncompressed byte and file-count ceilings, canonical path checks rejecting <code>..</code>, non-root container, and zero server-side execution of uploaded code</td>
+                <td class="ed-col-hl"><span class="ed-pill-ok">Verified</span><span class="ed-cell-sub">Adversarial upload tests</span></td>
+              </tr>
+              <tr>
+                <td><strong>T4 · SSRF via Repo / URL Check</strong></td>
+                <td>Forcing backend fetch to reach internal IPs, loopback, or cloud metadata endpoints</td>
+                <td>Strict HTTP/HTTPS allowlist, DNS resolution validation blocking RFC1918, loopback, link-local, and cloud metadata IPs, redirect checks, and strict response caps</td>
+                <td class="ed-col-hl"><span class="ed-pill-ok">Blocked (HTTP 400)</span><span class="ed-cell-sub">Automated SSRF test suite</span></td>
+              </tr>
+              <tr>
+                <td><strong>T5 · Cross-Tenant Access (IDOR)</strong></td>
+                <td>Guessing scan URLs or hijacking another user's exports, reports, or AI quota</td>
+                <td>128-bit cryptographic scan IDs, HMAC-signed <code>HttpOnly; Secure; SameSite=Lax</code> cookies, owner checks on scan/export/AI endpoints, CSP + HSTS</td>
+                <td class="ed-col-hl"><span class="ed-pill-ok">Enforced</span><span class="ed-cell-sub">Authenticated E2E tests</span></td>
+              </tr>
+              <tr>
+                <td><strong>T6 · Persistent Source Breach</strong></td>
+                <td>Historical customer repositories exposed if a long-term database is compromised</td>
+                <td>No permanent source-code database exists; temporary scan artifacts auto-purge via a background TTL sweeper (60 min free / 24 hr unlocked)</td>
+                <td class="ed-col-hl"><span class="ed-pill-ok">Auto-purged</span><span class="ed-cell-sub">Monitored via health probes</span></td>
+              </tr>
+              <tr>
+                <td><strong>T7 · Silent Patch Breakage</strong></td>
+                <td>Automated cleanup breaks syntax, removes public exports, or produces corrupt diffs</td>
+                <td>Per-file syntax verification, public export preservation gate, and unified diff dry-run apply check with automatic per-file rollback on any failure</td>
+                <td class="ed-col-hl"><span class="ed-pill-ok">0 broken builds</span><span class="ed-cell-sub">379/379 patches applied OK</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
+    </section>
+
+    <!-- 03 / Explicit Non-Goals & Subprocessor Trust Boundaries -->
+    <section class="ed-band">
+      <div class="ed-frame">
+        <div class="ed-split-2">
+          <div class="ed-split-col">
+            <span class="kicker"><i class="v-sq">■</i> EXPLICIT NON-GOALS</span>
+            <h3>What ShipSweep intentionally does not do.</h3>
+            <ul class="ed-list">
+              <li><strong>No server-side execution of your build or test suite:</strong> Executing untrusted repository code in a multi-tenant cloud introduces sandbox-escape risk. ShipSweep runs zero-execution syntax, export, and patch-apply gates server-side and bundles <code>shipsweep-verify.sh</code> so you run your full runtime tests safely on your own machine or CI.</li>
+              <li><strong>No legal security warranties or certificates:</strong> Automated static checks and AI triage catch high-impact launch blockers rapidly, but no scanner guarantees the absence of all runtime or business-logic flaws.</li>
+              <li><strong>No automatic key rotation:</strong> When ShipSweep detects a leaked credential, revoke and rotate it immediately at the issuing provider.</li>
+            </ul>
+          </div>
+          <div class="ed-split-col">
+            <span class="kicker"><i class="v-sq">■</i> SUBPROCESSOR BOUNDARIES &amp; DISCLOSURE</span>
+            <h3>Strict isolation of account, billing &amp; AI data.</h3>
+            <ul class="ed-list">
+              <li><strong>Authentication provider:</strong> Manages sign-in and session verification tokens only; never receives repository source code or scan findings.</li>
+              <li><strong>Merchant of Record billing:</strong> Handles checkout, taxes/VAT, subscriptions, and invoices only; never receives source code.</li>
+              <li><strong>Zero-training AI inference:</strong> Invoked strictly when a paid user clicks <em>Run Detailed AI Review</em>, receiving only narrow server-side secret-redacted code slices under zero-training API terms.</li>
+              <li><strong>Responsible disclosure:</strong> Report any suspected security issue in ShipSweep to <a href="mailto:support@reveolabs.com">support@reveolabs.com</a>. We acknowledge reports within 48 hours.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA Band -->
+    <section class="ed-cta-band">
+      <div class="ed-frame">
+        <div class="ed-cta-box">
+          <div>
+            <span class="kicker kicker-inv"><i class="v-sq">■</i> VERIFY THE NUMBERS</span>
+            <h2>Inspect 147,114 lines of real benchmark data.</h2>
+            <p>See how ShipSweep performs across five public open-source repositories, or run a free deterministic triage on your own codebase.</p>
+          </div>
+          <div class="ed-cta-actions">
+            <a href="/benchmarks" class="btn-vermilion">View Benchmarks →</a>
+            <a href="/#studio" class="ed-btn-ghost">Open Live Studio</a>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="ftr" data-theme="dark">

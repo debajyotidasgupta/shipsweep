@@ -24,8 +24,9 @@
   <link rel="manifest" href="/site.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261222c" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=20261222f" />
+  <link rel="stylesheet" href="/editorial.css?v=20261222f" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -39,8 +40,8 @@
       },
       {
         "@type": "Article",
-        "headline": "ShipSweep vs. ChatGPT, GitHub Secret Scanning & Semgrep",
-        "description": "Objective comparison of pre-launch code security, syntax-verified patching, and full-stack launch-gate checks.",
+        "headline": "ShipSweep vs. AI Chats, GitHub Secret Scanning & Code Scanners",
+        "description": "Objective comparison of pre-launch code security, build-safe patching, live CVE lookups, and IP privacy.",
         "datePublished": "2026-12-22",
         "dateModified": "2026-12-22",
         "author": { "@type": "Organization", "name": "Reveo Labs", "url": "https://reveolabs.com" },
@@ -56,7 +57,7 @@
   }
   </script>
 </head>
-<body>
+<body class="ed-body">
   <a href="#main-content" class="skip-link">Skip to main content</a>
   <header class="hdr">
     <div class="hdr-inner">
@@ -67,144 +68,255 @@
       </a>
       <nav class="hdr-nav" aria-label="Primary">
         <a href="/#studio">Studio</a>
+        <a href="/benchmarks">Benchmarks</a>
+        <a href="/security">Threat Model</a>
         <a href="/compare" aria-current="page">Compare</a>
-        <a href="/checklist">Checklist</a>
         <a href="/#pricing">Pricing</a>
-        <a href="/affiliates">Affiliates</a>
       </nav>
-      <a href="/#studio" class="btn-solid btn-sm">Run Free Triage →</a>
+      <div class="hdr-right">
+        <a href="/#studio" class="btn-solid btn-sm">Scan Your Repo →</a>
+      </div>
     </div>
   </header>
 
-  <main id="main-content" class="legal-page">
-    <div class="frame legal-frame geo-frame">
-      <span class="kicker"><i class="v-sq">■</i> TECHNICAL COMPARISON · 2026</span>
-      <h1>ShipSweep vs. AI Chats, <span class="serif-it">GitHub &amp; Scanners.</span></h1>
-      <p class="legal-updated">Updated December 22, 2026 · Published by Reveo Labs · <a href="/llms.txt">llms.txt</a></p>
-
-      <div class="geo-tldr">
-        <strong>Short answer:</strong> Shipping your entire codebase into ChatGPT, Claude, or Gemini burns massive tokens and exposes proprietary business logic and raw credentials to AI models that retain or train on user data. Use <strong>ShipSweep</strong> as your deterministic <em>pre-launch security gate</em> right before release: it runs static security checks and real-time dependency CVE lookups first, redacts every secret server-side, isolates <strong>only the surgical vulnerable segments</strong> for Detailed AI Review (so 90%+ of your repo never touches an LLM), automatically quarantines committed secret and environment files into safe redacted templates, emits a syntax-verified unified patch guaranteed not to break builds, and offers an optional live deployment check for exposed source maps and public database access.
-      </div>
-
-      <h2>Capability Matrix</h2>
-      <div class="geo-table-wrap">
-        <table class="geo-table">
-          <thead>
-            <tr>
-              <th>Capability</th>
-              <th>ShipSweep</th>
-              <th>ChatGPT / Claude Chat</th>
-              <th>GitHub Secret Scanning</th>
-              <th>ESLint / Prettier</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>Runs before code is pushed to Git</strong></td>
-              <td class="geo-yes">Yes (ZIP or repo gate)</td>
-              <td>Manual paste only</td>
-              <td>Only on push / post-push</td>
-              <td class="geo-yes">Yes (local)</td>
-            </tr>
-            <tr>
-              <td><strong>Redacts raw secrets &amp; credentials before AI review</strong></td>
-              <td class="geo-yes">Yes (server-side)</td>
-              <td class="geo-no">No (you paste raw keys)</td>
-              <td>N/A</td>
-              <td>N/A</td>
-            </tr>
-            <tr>
-              <td><strong>Syntax-verified unified patch (0 build breaks)</strong></td>
-              <td class="geo-yes">Yes (automatic syntax gate)</td>
-              <td class="geo-no">No (hallucinates / truncates)</td>
-              <td class="geo-no">No</td>
-              <td>Partial (no security fixes)</td>
-            </tr>
-            <tr>
-              <td><strong>Automatic secret &amp; config file quarantine</strong></td>
-              <td class="geo-yes">Automatic (safe templates)</td>
-              <td class="geo-no">Manual</td>
-              <td class="geo-no">Alert only</td>
-              <td class="geo-no">No</td>
-            </tr>
-            <tr>
-              <td><strong>Frontend bundle secret &amp; server-SDK leak checks</strong></td>
-              <td class="geo-yes">Built-in</td>
-              <td>Inconsistent</td>
-              <td class="geo-no">No</td>
-              <td class="geo-no">No</td>
-            </tr>
-            <tr>
-              <td><strong>Missing database access policies &amp; open cloud DB rules</strong></td>
-              <td class="geo-yes">Built-in</td>
-              <td>Inconsistent</td>
-              <td class="geo-no">No</td>
-              <td class="geo-no">No</td>
-            </tr>
-            <tr>
-              <td><strong>Unprotected AI / payment wallet-drain route detection</strong></td>
-              <td class="geo-yes">Built-in</td>
-              <td>Inconsistent</td>
-              <td class="geo-no">No</td>
-              <td class="geo-no">No</td>
-            </tr>
-            <tr>
-              <td><strong>Unverified payment &amp; auth webhook signature audit</strong></td>
-              <td class="geo-yes">Built-in</td>
-              <td>Inconsistent</td>
-              <td class="geo-no">No</td>
-              <td class="geo-no">No</td>
-            </tr>
-            <tr>
-              <td><strong>Auto-harden cookies, TLS &amp; unsafe parsers</strong></td>
-              <td class="geo-yes">Yes (unified diff)</td>
-              <td>Manual copy-paste</td>
-              <td class="geo-no">No</td>
-              <td class="geo-no">No</td>
-            </tr>
-            <tr>
-              <td><strong>Real-time live dependency CVE lookup (no training cutoff)</strong></td>
-              <td class="geo-yes">Live CVE database</td>
-              <td class="geo-no">Training cutoff / hallucinates</td>
-              <td>Dependabot only</td>
-              <td class="geo-no">No</td>
-            </tr>
-            <tr>
-              <td><strong>90%+ of proprietary codebase never touches an AI model</strong></td>
-              <td class="geo-yes">Surgical risk slices only</td>
-              <td class="geo-no">Full repo sent / trains</td>
-              <td>N/A</td>
-              <td>N/A</td>
-            </tr>
-            <tr>
-              <td><strong>Optional live bundle, source-map &amp; public DB check</strong></td>
-              <td class="geo-yes">Built-in companion check</td>
-              <td class="geo-no">Cannot probe live URLs</td>
-              <td class="geo-no">No</td>
-              <td class="geo-no">No</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h2>When ChatGPT or Cursor Is Enough (Honest Take)</h2>
-      <p>If you are prototyping a throwaway script or debugging a single function in your editor, ChatGPT or Cursor is faster and already open. ShipSweep is not trying to replace your coding copilot.</p>
-
-      <h2>When ShipSweep Pays for Itself on Launch Day</h2>
-      <ul>
-        <li><strong>Before launching a fast-built web or AI-assisted app:</strong> Rapidly generated repos routinely leave exposed client-side environment variables, missing database access policies, insecure cookies, unverified webhooks, and verbose AI comments scattered across dozens of files. ShipSweep sweeps the whole repo deterministically in seconds.</li>
-        <li><strong>Before handing code to an agency client:</strong> Deliver a clean repository, reviewable syntax-verified patch, redacted config templates, and machine-readable JSON audit report without uploading the client's full proprietary IP into consumer LLM chats.</li>
-        <li><strong>When you want AI verification without leaking live secrets:</strong> ShipSweep masks every detected API key, private key, and secret value server-side before Detailed AI Review evaluates the high-risk slices.</li>
-      </ul>
-
-      <div class="geo-cta-box">
-        <div>
-          <strong>Test ShipSweep on your own repository in 10 seconds.</strong>
-          <p>Free deterministic triage shows your Launch Score (0-100), full severity breakdown, and hygiene findings with no card required.</p>
+  <main id="main-content" class="ed-main">
+    <!-- Hero Band -->
+    <section class="ed-hero">
+      <div class="ed-frame">
+        <span class="kicker"><i class="v-sq">■</i> TECHNICAL COMPARISON · 2026</span>
+        <div class="ed-hero-top">
+          <h1>ShipSweep vs. AI Chats,<br /><span class="serif-it">GitHub &amp; Scanners</span><span class="v-mark">.</span></h1>
+          <div class="ed-hero-right">
+            <p class="ed-lead">
+              Keep using AI coding assistants to write features and linters to format syntax. ShipSweep is the independent pre-launch security and cleanup gate you run right before shipping to production.
+            </p>
+            <div class="ed-meta-row">
+              <span>UPDATED DEC 22, 2026</span>
+              <a href="/benchmarks">View 147k LOC Benchmarks ↗</a>
+              <a href="/security">Threat Model ↗</a>
+            </div>
+          </div>
         </div>
-        <a href="/#studio" class="btn-vermilion">Open Live Studio →</a>
+
+        <div class="ed-stats">
+          <div class="ed-stat">
+            <span class="ed-stat-k">PRE-PUSH GATE</span>
+            <strong>Before Git</strong>
+            <small>Catches secrets &amp; flaws before commit history</small>
+          </div>
+          <div class="ed-stat">
+            <span class="ed-stat-k">IP PRIVACY</span>
+            <strong class="v-text">97.0%</strong>
+            <small>Avg token reduction vs. full-repo AI dumps</small>
+          </div>
+          <div class="ed-stat">
+            <span class="ed-stat-k">BUILD SAFETY</span>
+            <strong>Verified</strong>
+            <small>Syntax, export &amp; patch dry-run checks</small>
+          </div>
+          <div class="ed-stat">
+            <span class="ed-stat-k">LIVE EXPOSURE</span>
+            <strong>Included</strong>
+            <small>Optional probe for live bundles &amp; public data</small>
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
+
+    <!-- 01 / Dark Indigo "Right Tool for the Job" Decision Band -->
+    <section class="ed-band ed-band-dark">
+      <div class="ed-frame">
+        <div class="ed-band-head">
+          <div>
+            <span class="kicker kicker-inv"><i class="v-sq">■</i> 01 / WHERE EACH TOOL FITS</span>
+            <h2>Different jobs.<br /><span class="serif-it-inv">Clear boundaries.</span></h2>
+          </div>
+          <p class="ed-band-sub">
+            ShipSweep does not replace your editor or your git host. It fills the exact gap between rapid feature development and a clean, hardened production release.
+          </p>
+        </div>
+
+        <div class="ed-dark-grid-3">
+          <div class="ed-dark-card">
+            <span class="ed-card-k">AI CODING ASSISTANTS</span>
+            <h3>ChatGPT, Claude &amp; Gemini</h3>
+            <p>Best for writing new features, refactoring single functions, and brainstorming architecture. Weak for repeatable release audits: nondeterministic, subject to training cutoffs, burns huge token budgets on large repos, and exposes raw code and keys.</p>
+            <div class="ed-dark-foot">BEST FOR: Writing code interactively</div>
+          </div>
+
+          <div class="ed-dark-card">
+            <span class="ed-card-k">HOST ALERTS &amp; LINTERS</span>
+            <h3>GitHub Scanning &amp; ESLint</h3>
+            <p>Great for style formatting and post-push secret alerts once code already hit remote history. They do not quarantine secret files, auto-harden security defaults, run surgical redacted AI review, or verify live deployed bundles.</p>
+            <div class="ed-dark-foot">BEST FOR: Style rules &amp; post-push alerts</div>
+          </div>
+
+          <div class="ed-dark-card featured">
+            <span class="ed-card-k">PRE-LAUNCH RELEASE GATE</span>
+            <h3>ShipSweep</h3>
+            <p>Built specifically for the final gate before shipping or client handoff: deterministic security + live CVE checks, automatic secret quarantine, syntax- and export-verified patches, surgical zero-leak AI review, and optional live deployment checks.</p>
+            <div class="ed-dark-foot">BEST FOR: Shipping clean, hardened releases</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 / Full-Width 12-Row Capability Matrix -->
+    <section class="ed-band ed-band-white">
+      <div class="ed-frame">
+        <div class="ed-band-head">
+          <div>
+            <span class="kicker"><i class="v-sq">■</i> 02 / CAPABILITY MATRIX</span>
+            <h2>Feature-by-feature<br /><span class="serif-it">breakdown.</span></h2>
+          </div>
+          <p class="ed-band-sub">
+            Objective comparison across pre-push protection, IP privacy, live vulnerability coverage, patch safety, and production asset inspection.
+          </p>
+        </div>
+
+        <div class="ed-table-wrap">
+          <table class="ed-table">
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th class="ed-col-hl">ShipSweep</th>
+                <th>AI Chats (ChatGPT / Claude)</th>
+                <th>GitHub Secret Scanning</th>
+                <th>Linters / Formatters</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Runs before code enters Git history</strong></td>
+                <td class="ed-col-hl"><span class="ed-pill-ok">Yes</span><span class="ed-cell-sub">ZIP archive or repo gate</span></td>
+                <td>Manual paste only</td>
+                <td>Post-push / push protection</td>
+                <td><span class="ed-pill-ok">Yes (local)</span></td>
+              </tr>
+              <tr>
+                <td><strong>Keeps 90%+ of proprietary codebase off AI</strong></td>
+                <td class="ed-col-hl"><span class="ed-pill-ok">Yes (97% avg saved)</span><span class="ed-cell-sub">Surgical risk slices only</span></td>
+                <td><span class="ed-pill-v">No</span><span class="ed-cell-sub">Full repo sent / retained</span></td>
+                <td>N/A</td>
+                <td>N/A</td>
+              </tr>
+              <tr>
+                <td><strong>Redacts raw secrets &amp; keys before AI review</strong></td>
+                <td class="ed-col-hl"><span class="ed-pill-ok">Automatic</span><span class="ed-cell-sub">Masked server-side first</span></td>
+                <td><span class="ed-pill-v">No</span><span class="ed-cell-sub">Raw keys pasted in prompt</span></td>
+                <td>N/A</td>
+                <td>N/A</td>
+              </tr>
+              <tr>
+                <td><strong>Build-safe unified patch (syntax + exports + dry-run)</strong></td>
+                <td class="ed-col-hl"><span class="ed-pill-ok">Yes (auto-rollback)</span><span class="ed-cell-sub">0 broken builds shipped</span></td>
+                <td><span class="ed-pill-v">Unverified</span><span class="ed-cell-sub">Can truncate or break syntax</span></td>
+                <td>No</td>
+                <td>Formatting only</td>
+              </tr>
+              <tr>
+                <td><strong>Automatic secret &amp; config file quarantine</strong></td>
+                <td class="ed-col-hl"><span class="ed-pill-ok">Automatic</span><span class="ed-cell-sub">Emits safe redacted templates</span></td>
+                <td>Manual prompting</td>
+                <td>Alert only</td>
+                <td>No</td>
+              </tr>
+              <tr>
+                <td><strong>Frontend bundle secret &amp; server-SDK leak checks</strong></td>
+                <td class="ed-col-hl"><span class="ed-pill-ok">Built-in</span></td>
+                <td>Inconsistent</td>
+                <td>No</td>
+                <td>No</td>
+              </tr>
+              <tr>
+                <td><strong>Missing database access policies &amp; open cloud DB rules</strong></td>
+                <td class="ed-col-hl"><span class="ed-pill-ok">Built-in</span></td>
+                <td>Inconsistent</td>
+                <td>No</td>
+                <td>No</td>
+              </tr>
+              <tr>
+                <td><strong>Unprotected paid AI / billing route detection</strong></td>
+                <td class="ed-col-hl"><span class="ed-pill-ok">Built-in</span></td>
+                <td>Inconsistent</td>
+                <td>No</td>
+                <td>No</td>
+              </tr>
+              <tr>
+                <td><strong>Unverified payment &amp; auth webhook audit</strong></td>
+                <td class="ed-col-hl"><span class="ed-pill-ok">Built-in</span></td>
+                <td>Inconsistent</td>
+                <td>No</td>
+                <td>No</td>
+              </tr>
+              <tr>
+                <td><strong>Auto-harden insecure cookies, TLS &amp; unsafe parsers</strong></td>
+                <td class="ed-col-hl"><span class="ed-pill-ok">Yes (unified diff)</span></td>
+                <td>Manual copy-paste</td>
+                <td>No</td>
+                <td>No</td>
+              </tr>
+              <tr>
+                <td><strong>Real-time live dependency CVE lookup</strong></td>
+                <td class="ed-col-hl"><span class="ed-pill-ok">Live CVE database</span><span class="ed-cell-sub">No LLM training cutoff</span></td>
+                <td><span class="ed-pill-v">Training cutoff</span><span class="ed-cell-sub">Misses new CVEs</span></td>
+                <td>Dependabot only</td>
+                <td>No</td>
+              </tr>
+              <tr>
+                <td><strong>Optional live deployment exposure check</strong></td>
+                <td class="ed-col-hl"><span class="ed-pill-ok">Built-in companion</span><span class="ed-cell-sub">Source maps, bundles &amp; public data</span></td>
+                <td><span class="ed-pill-v">Impossible locally</span></td>
+                <td>No</td>
+                <td>No</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 / Honest Decision Guide Split -->
+    <section class="ed-band">
+      <div class="ed-frame">
+        <div class="ed-split-2">
+          <div class="ed-split-col">
+            <span class="kicker"><i class="v-sq">■</i> HONEST TAKE</span>
+            <h3>When an AI chat is already enough.</h3>
+            <ul class="ed-list">
+              <li><strong>Throwaway scripts &amp; quick prototypes:</strong> If you are writing a 100-line one-off script that will never hold user data or live keys, your editor's AI chat is faster and already open.</li>
+              <li><strong>Debugging a single function:</strong> Explaining a stack trace or refactoring an isolated utility function is where interactive coding assistants shine.</li>
+            </ul>
+          </div>
+          <div class="ed-split-col">
+            <span class="kicker"><i class="v-sq">■</i> WHEN SHIPSWEEP PAYS FOR ITSELF</span>
+            <h3>Before launch day or client handoff.</h3>
+            <ul class="ed-list">
+              <li><strong>Before shipping a fast-built web or AI-assisted app:</strong> Rapidly generated codebases routinely ship with exposed frontend secrets, missing database access rules, insecure cookies, unverified webhooks, and debug clutter across dozens of files.</li>
+              <li><strong>Before handing code to an agency client:</strong> Deliver a clean repository, reviewable verified patch, redacted config templates, and structured JSON audit report without pasting client IP into consumer AI chats.</li>
+              <li><strong>When you want AI triage without leaking credentials:</strong> ShipSweep masks every detected key server-side before Detailed AI Review evaluates the narrow high-risk slices.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA Band -->
+    <section class="ed-cta-band">
+      <div class="ed-frame">
+        <div class="ed-cta-box">
+          <div>
+            <span class="kicker kicker-inv"><i class="v-sq">■</i> TRY IT FREE</span>
+            <h2>Run deterministic triage in 10 seconds.</h2>
+            <p>Free triage shows your Launch Readiness Score (0-100), full severity breakdown, and hygiene findings with no card required.</p>
+          </div>
+          <div class="ed-cta-actions">
+            <a href="/#studio" class="btn-vermilion">Open Live Studio →</a>
+            <a href="/benchmarks" class="ed-btn-ghost">View Benchmarks</a>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="ftr" data-theme="dark">
@@ -213,13 +325,13 @@
         <span>© 2026 ShipSweep by <a href="https://reveolabs.com" target="_blank" rel="noopener" class="ftr-parent-link">Reveo Labs</a></span>
         <div class="ftr-links">
           <a href="/">Home</a>
+          <a href="/benchmarks">Benchmarks</a>
+          <a href="/security">Threat Model</a>
           <a href="/compare">Compare</a>
           <a href="/checklist">Checklist</a>
-          <a href="/affiliates">Affiliates</a>
           <a href="/status.html">Status</a>
-          <a href="/llms.txt">llms.txt</a>
-          <a href="/terms.html">Terms</a>
           <a href="/privacy.html">Privacy</a>
+          <a href="/terms.html">Terms</a>
         </div>
       </div>
     </div>

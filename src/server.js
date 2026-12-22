@@ -464,11 +464,14 @@ app.get('/benchmarks', sendCompressedPublicFile('benchmarks.html'));
 app.get('/security', sendCompressedPublicFile('security.html'));
 app.get('/status', sendCompressedPublicFile('status.html'));
 app.get('/api/benchmarks', (_req, res) => {
-  const benchPath = path.join(__dirname, '..', 'benchmarks', 'results.json');
-  if (!fs.existsSync(benchPath)) return res.status(404).json({ error: 'Benchmark artifact not found.' });
+  const realPath = path.join(__dirname, '..', 'benchmarks', 'real-world-results.json');
+  const ctrlPath = path.join(__dirname, '..', 'benchmarks', 'results.json');
+  const realWorld = fs.existsSync(realPath) ? JSON.parse(fs.readFileSync(realPath, 'utf8')) : null;
+  const controlled = fs.existsSync(ctrlPath) ? JSON.parse(fs.readFileSync(ctrlPath, 'utf8')) : null;
+  if (!realWorld && !controlled) return res.status(404).json({ error: 'Benchmark artifacts not found.' });
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300');
-  return res.send(fs.readFileSync(benchPath, 'utf8'));
+  return res.json({ realWorld, controlled });
 });
 app.get('/terms', sendCompressedPublicFile('terms.html'));
 app.get('/privacy', sendCompressedPublicFile('privacy.html'));
@@ -481,6 +484,11 @@ app.get('/styles.css', (_req, res) => {
   res.setHeader('Content-Type', 'text/css; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
   res.send(fs.readFileSync(path.join(PUBLIC_DIR, 'styles.css'), 'utf8'));
+});
+app.get('/editorial.css', (_req, res) => {
+  res.setHeader('Content-Type', 'text/css; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+  res.send(fs.readFileSync(path.join(PUBLIC_DIR, 'editorial.css'), 'utf8'));
 });
 app.get('/app.js', (_req, res) => {
   res.setHeader('Content-Type', 'application/javascript; charset=utf-8');

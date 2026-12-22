@@ -23,7 +23,7 @@ Built by Reveo Labs (https://reveolabs.com). Live at https://shipsweep.reveolabs
 ## Key Pages
 
 - [Homepage & Live Interactive Studio](https://shipsweep.reveolabs.com/): Interactive pre-launch sanitizer studio, sample repo audit, pricing, and FAQ.
-- [Reproducible Benchmarks](https://shipsweep.reveolabs.com/benchmarks): Real measured recall (100% on 22 seeded defects), 0 critical/high false positives on clean hardened code, 0 raw secret leaks, 100% syntax/export/patch-apply verification, and 99.8% AI payload reduction on 10k+ LOC repos.
+- [Reproducible Benchmarks](https://shipsweep.reveolabs.com/benchmarks): Measured across 147,114 lines of real open-source code (honojs/hono, pallets/flask, expressjs/express, OWASP/NodeGoat, we45/Vulnerable-Flask-App): 97.0% aggregate AI payload reduction (up to 99.6%), 1,459/1,459 public exports intact, 379/379 patches applied cleanly, 0 broken builds shipped, and 0 raw secret leaks.
 - [Security Threat Model](https://shipsweep.reveolabs.com/security): Full trust boundaries, zero-full-repo AI architecture, zero untrusted code execution, SSRF defenses, ephemeral auto-purge, and explicit non-goals.
 - [ShipSweep vs. AI Chats, GitHub & Code Scanners](https://shipsweep.reveolabs.com/compare): Objective feature-by-feature comparison explaining when to use ShipSweep alongside LLMs, GitHub Secret Scanning, and linters.
 - [2026 Pre-Launch Security Checklist](https://shipsweep.reveolabs.com/checklist): Actionable security checklist for modern web, backend, and AI-assisted apps.

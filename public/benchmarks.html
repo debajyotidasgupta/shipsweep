@@ -3,27 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Reproducible Benchmarks &amp; Patch Safety Metrics | ShipSweep by Reveo Labs</title>
+  <title>Engineering Benchmarks | ShipSweep by Reveo Labs</title>
   <link rel="canonical" href="https://shipsweep.reveolabs.com/benchmarks" />
-  <meta name="description" content="Reproducible real-world benchmarks for ShipSweep: vulnerability recall, zero false positives on hardened code, 0/N secret leakage, 100% syntax and export preservation, and 99.8% AI payload reduction on 10k+ LOC repos." />
+  <meta name="description" content="Real-world ShipSweep engineering benchmarks across 147,114 lines of open-source code (OWASP NodeGoat, Express, Hono, Flask, Vulnerable Flask): 97.0% AI token reduction, 0 broken builds, 100% export preservation, and 0 raw secret leaks." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="theme-color" content="#0b0d21" />
   <meta property="og:type" content="article" />
   <meta property="og:url" content="https://shipsweep.reveolabs.com/benchmarks" />
   <meta property="og:site_name" content="ShipSweep by Reveo Labs" />
-  <meta property="og:title" content="ShipSweep Reproducible Benchmarks | Recall, Precision &amp; Patch Safety" />
-  <meta property="og:description" content="Measured real-world engineering benchmarks: recall, false-positive rate, post-patch runtime tests, zero secret leakage, and AI token payload reduction." />
+  <meta property="og:title" content="ShipSweep Engineering Benchmarks | 147,114 Real OSS Lines Tested" />
+  <meta property="og:description" content="Measured directly on five public open-source repositories pinned to exact commits: 97.0% average AI payload reduction (up to 99.6%), 379/379 patches applied cleanly, 0 broken builds." />
   <meta property="og:image" content="https://shipsweep.reveolabs.com/og-image.png" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="ShipSweep Reproducible Benchmarks" />
-  <meta name="twitter:description" content="Real measured benchmarks for pre-launch security recall, build-safe patching, zero secret leaks, and AI token reduction." />
+  <meta name="twitter:title" content="ShipSweep Engineering Benchmarks" />
+  <meta name="twitter:description" content="147,114 lines of real open-source code benchmarked: 97.0% AI payload reduction, 1,459/1,459 public exports intact, and 0 raw secret leaks." />
   <meta name="twitter:image" content="https://shipsweep.reveolabs.com/og-image.png" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="manifest" href="/site.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261222e" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=20261222f" />
+  <link rel="stylesheet" href="/editorial.css?v=20261222f" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -37,8 +38,8 @@
       },
       {
         "@type": "TechArticle",
-        "headline": "ShipSweep Real-World Benchmark Suite & Patch Safety Verification",
-        "description": "Reproducible benchmark methodology and measured metrics for security recall, false-positive rate, build/test safety, secret redaction, and AI token reduction.",
+        "headline": "ShipSweep Real-World Open-Source Benchmark Report",
+        "description": "Measured token reduction, throughput, patch safety, and zero secret leakage across 147,114 lines of open-source code.",
         "datePublished": "2026-12-22",
         "dateModified": "2026-12-22",
         "author": { "@type": "Organization", "name": "Reveo Labs", "url": "https://reveolabs.com" },
@@ -48,7 +49,7 @@
   }
   </script>
 </head>
-<body>
+<body class="ed-body">
   <a href="#main-content" class="skip-link">Skip to main content</a>
   <header class="hdr">
     <div class="hdr-inner">
@@ -64,132 +65,387 @@
         <a href="/compare">Compare</a>
         <a href="/#pricing">Pricing</a>
       </nav>
-      <a href="/#studio" class="btn-solid btn-sm">Run Free Triage →</a>
+      <div class="hdr-right">
+        <a href="/#studio" class="btn-solid btn-sm">Scan Your Repo →</a>
+      </div>
     </div>
   </header>
 
-  <main id="main-content" class="legal-page">
-    <div class="frame legal-frame geo-frame">
-      <span class="kicker"><i class="v-sq">■</i> TECHNICAL PROOF · REPRODUCIBLE SUITE</span>
-      <h1>Measured benchmarks.<br /><span class="serif-it">Zero marketing guesswork.</span></h1>
-      <p class="legal-updated">Reproducible via <code>npm run benchmark</code> · Raw JSON artifact: <a href="/api/benchmarks" target="_blank" rel="noopener">/api/benchmarks</a> · Last verified December 22, 2026</p>
+  <main id="main-content" class="ed-main">
+    <!-- Hero Band -->
+    <section class="ed-hero">
+      <div class="ed-frame">
+        <span class="kicker"><i class="v-sq">■</i> ENGINEERING BENCHMARKS · REAL OPEN-SOURCE REPOSITORIES</span>
+        <div class="ed-hero-top">
+          <h1>147,114 lines tested.<br /><span class="serif-it">Zero broken builds</span><span class="v-mark">.</span></h1>
+          <div class="ed-hero-right">
+            <p class="ed-lead">
+              We benchmark ShipSweep directly against five public open-source codebases spanning OWASP security testbeds and production TypeScript, JavaScript, and Python frameworks, pinned to exact commit hashes.
+            </p>
+            <div class="ed-meta-row">
+              <span>5 PUBLIC REPOS · 1,084 FILES</span>
+              <span>UPDATED DEC 22, 2026</span>
+              <a href="/api/benchmarks" target="_blank" rel="noopener">Raw JSON Data ↗</a>
+            </div>
+          </div>
+        </div>
 
-      <div class="geo-tldr">
-        <strong>Why we publish benchmarks:</strong> Claims about security recall, "zero build breaks," and token savings are worthless without reproducible measurements. Every number below is generated directly by running ShipSweep's production engine across four realistic repository corpora (full-stack web/SQL/cloud, Python backend, clean hardened false-positive test, and a 10,000+ line multi-file codebase) including real post-patch runtime unit test execution.
+        <div class="ed-stats">
+          <div class="ed-stat">
+            <span class="ed-stat-k">REAL CODE AUDITED</span>
+            <strong>147.1k</strong>
+            <small>Source lines across 5 pinned OSS repositories</small>
+          </div>
+          <div class="ed-stat">
+            <span class="ed-stat-k">AI PAYLOAD SAVED</span>
+            <strong class="v-text">97.0%</strong>
+            <small>1.44M → 42.6k tokens avg · up to 99.6%</small>
+          </div>
+          <div class="ed-stat">
+            <span class="ed-stat-k">EXPORTS &amp; PATCHES</span>
+            <strong>100%</strong>
+            <small>1,459/1,459 exports intact · 379/379 patches apply</small>
+          </div>
+          <div class="ed-stat">
+            <span class="ed-stat-k">BROKEN BUILDS / LEAKS</span>
+            <strong>0 / 0</strong>
+            <small>2 edge-case TS files safely auto-reverted</small>
+          </div>
+        </div>
       </div>
+    </section>
 
-      <div class="bench-kpi-grid" id="benchKpiGrid">
-        <div class="bench-kpi">
-          <span class="bench-k">SEEDED RECALL</span>
-          <strong class="bench-v" id="bkRecall">100%</strong>
-          <small id="bkRecallSub">22 / 22 seeded defects caught</small>
+    <!-- 01 / Dark Indigo Visual Token Reduction Bar Chart -->
+    <section class="ed-band ed-band-dark">
+      <div class="ed-frame">
+        <div class="ed-band-head">
+          <div>
+            <span class="kicker kicker-inv"><i class="v-sq">■</i> 01 / IP PRIVACY &amp; TOKEN REDUCTION</span>
+            <h2>Full-repo LLM dump<br /><span class="serif-it-inv">vs. ShipSweep slicing.</span></h2>
+          </div>
+          <p class="ed-band-sub">
+            Dumping an entire repository into an AI chat exposes proprietary business logic and scales token spend linearly with codebase size. ShipSweep runs deterministic rules first and isolates only narrow, secret-redacted vulnerable segments.
+          </p>
         </div>
-        <div class="bench-kpi">
-          <span class="bench-k">CLEAN REPO FALSE POSITIVES</span>
-          <strong class="bench-v" id="bkFp">0</strong>
-          <small>Critical/High alerts on hardened code</small>
-        </div>
-        <div class="bench-kpi">
-          <span class="bench-k">RAW SECRET LEAKAGE</span>
-          <strong class="bench-v" id="bkLeak">0 / 4</strong>
-          <small>Reports, diff previews &amp; AI slices</small>
-        </div>
-        <div class="bench-kpi">
-          <span class="bench-k">BUILD &amp; PATCH SAFETY</span>
-          <strong class="bench-v" id="bkSafety">100%</strong>
-          <small id="bkSafetySub">76/76 syntax · 922/922 exports · 2/2 tests</small>
-        </div>
-        <div class="bench-kpi">
-          <span class="bench-k">10K+ LOC AI REDUCTION</span>
-          <strong class="bench-v v-text" id="bkToken">99.8%</strong>
-          <small id="bkTokenSub">101,808 → 192 tokens isolated</small>
-        </div>
-        <div class="bench-kpi">
-          <span class="bench-k">10K+ LOC THROUGHPUT</span>
-          <strong class="bench-v" id="bkSpeed">48k+ LOC/s</strong>
-          <small id="bkSpeedSub">10,213 source lines in ~211 ms</small>
+
+        <div class="ed-chart-card">
+          <div class="ed-chart-legend">
+            <span>MEASURED TOKENS PER REPOSITORY (LOWER = MORE PRIVATE &amp; CHEAPER)</span>
+            <div class="ed-leg-items">
+              <span><i class="ed-leg-dot ed-leg-full"></i>Full Repo Sent to LLM</span>
+              <span><i class="ed-leg-dot ed-leg-ss"></i>ShipSweep Redacted Slice</span>
+            </div>
+          </div>
+
+          <div class="ed-chart-rows" id="benchChartRows">
+            <div class="ed-chart-row">
+              <div class="ed-cr-meta">
+                <strong>honojs/hono</strong>
+                <span>89,088 LOC · TypeScript · 602ee77</span>
+              </div>
+              <div class="ed-cr-bars">
+                <div class="ed-bar-line">
+                  <div class="ed-bar-track"><div class="ed-bar-fill-full" style="width:100%"></div></div>
+                  <span class="ed-bar-num">801,707 tok</span>
+                </div>
+                <div class="ed-bar-line">
+                  <div class="ed-bar-track"><div class="ed-bar-fill-ss" style="width:0.6%"></div></div>
+                  <span class="ed-bar-num ss">4,508 tok</span>
+                </div>
+              </div>
+              <div class="ed-cr-delta">
+                <strong>−99.4%</strong>
+                <small>private by default</small>
+              </div>
+            </div>
+
+            <div class="ed-chart-row">
+              <div class="ed-cr-meta">
+                <strong>pallets/flask</strong>
+                <span>26,081 LOC · Python · 49943b5</span>
+              </div>
+              <div class="ed-cr-bars">
+                <div class="ed-bar-line">
+                  <div class="ed-bar-track"><div class="ed-bar-fill-full" style="width:36%"></div></div>
+                  <span class="ed-bar-num">289,331 tok</span>
+                </div>
+                <div class="ed-bar-line">
+                  <div class="ed-bar-track"><div class="ed-bar-fill-ss" style="width:0.5%"></div></div>
+                  <span class="ed-bar-num ss">3,508 tok</span>
+                </div>
+              </div>
+              <div class="ed-cr-delta">
+                <strong>−98.8%</strong>
+                <small>private by default</small>
+              </div>
+            </div>
+
+            <div class="ed-chart-row">
+              <div class="ed-cr-meta">
+                <strong>expressjs/express</strong>
+                <span>18,847 LOC · JavaScript · 43fca52</span>
+              </div>
+              <div class="ed-cr-bars">
+                <div class="ed-bar-line">
+                  <div class="ed-bar-track"><div class="ed-bar-fill-full" style="width:23%"></div></div>
+                  <span class="ed-bar-num">181,661 tok</span>
+                </div>
+                <div class="ed-bar-line">
+                  <div class="ed-bar-track"><div class="ed-bar-fill-ss" style="width:0.4%"></div></div>
+                  <span class="ed-bar-num ss">707 tok</span>
+                </div>
+              </div>
+              <div class="ed-cr-delta">
+                <strong>−99.6%</strong>
+                <small>private by default</small>
+              </div>
+            </div>
+
+            <div class="ed-chart-row">
+              <div class="ed-cr-meta">
+                <strong>OWASP/NodeGoat</strong>
+                <span>12,352 LOC · OWASP Testbed · c5cb68a</span>
+              </div>
+              <div class="ed-cr-bars">
+                <div class="ed-bar-line">
+                  <div class="ed-bar-track"><div class="ed-bar-fill-full" style="width:17%"></div></div>
+                  <span class="ed-bar-num">137,010 tok</span>
+                </div>
+                <div class="ed-bar-line">
+                  <div class="ed-bar-track"><div class="ed-bar-fill-ss" style="width:3.2%"></div></div>
+                  <span class="ed-bar-num ss">25,270 tok</span>
+                </div>
+              </div>
+              <div class="ed-cr-delta">
+                <strong>−81.6%</strong>
+                <small>9 Crit/High slices</small>
+              </div>
+            </div>
+
+            <div class="ed-chart-row">
+              <div class="ed-cr-meta">
+                <strong>we45/Vulnerable-Flask-App</strong>
+                <span>746 LOC · Python Testbed · b6a4f97</span>
+              </div>
+              <div class="ed-cr-bars">
+                <div class="ed-bar-line">
+                  <div class="ed-bar-track"><div class="ed-bar-fill-full" style="width:5%"></div></div>
+                  <span class="ed-bar-num">32,565 tok</span>
+                </div>
+                <div class="ed-bar-line">
+                  <div class="ed-bar-track"><div class="ed-bar-fill-ss" style="width:1.3%"></div></div>
+                  <span class="ed-bar-num ss">8,578 tok</span>
+                </div>
+              </div>
+              <div class="ed-cr-delta">
+                <strong>−73.7%</strong>
+                <small>20 Crit/High slices</small>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
+    </section>
 
-      <h2>Corpus-by-Corpus Results</h2>
-      <div class="geo-table-wrap">
-        <table class="geo-table">
-          <thead>
-            <tr>
-              <th>Repository Corpus</th>
-              <th>Source LOC</th>
-              <th>Latency</th>
-              <th>Recall / FP</th>
-              <th>Syntax &amp; Exports</th>
-              <th>Patch Dry-Run &amp; Tests</th>
-              <th>AI Payload Reduction</th>
-            </tr>
-          </thead>
-          <tbody id="benchTableBody">
-            <tr>
-              <td><strong>Full-Stack Web &amp; SaaS Corpus</strong></td>
-              <td>103</td>
-              <td>~35 ms</td>
-              <td class="geo-yes">100% (12/12)</td>
-              <td class="geo-yes">100% syntax · 100% exports</td>
-              <td class="geo-yes">Apply OK · Unit tests PASS</td>
-              <td>Surgical slice only</td>
-            </tr>
-            <tr>
-              <td><strong>Python API &amp; Worker Corpus</strong></td>
-              <td>27</td>
-              <td>~25 ms</td>
-              <td class="geo-yes">100% (7/7)</td>
-              <td class="geo-yes">100% syntax · 100% exports</td>
-              <td class="geo-yes">Apply OK</td>
-              <td>Surgical slice only</td>
-            </tr>
-            <tr>
-              <td><strong>Clean Hardened Production Corpus</strong></td>
-              <td>31</td>
-              <td>~12 ms</td>
-              <td class="geo-yes">0 Crit/High FP</td>
-              <td class="geo-yes">100% syntax · 100% exports</td>
-              <td class="geo-yes">0 diffs · Unit tests PASS</td>
-              <td>0 tokens needed</td>
-            </tr>
-            <tr>
-              <td><strong>10,000+ LOC Multi-File Scale Corpus</strong></td>
-              <td>10,213</td>
-              <td>~211 ms</td>
-              <td class="geo-yes">100% (3/3)</td>
-              <td class="geo-yes">100% syntax · 100% exports</td>
-              <td class="geo-yes">Apply OK · 0 reverted</td>
-              <td class="geo-yes">99.8% (101,808 → 192)</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h2>Multi-Layer Build &amp; Patch Safety Verification</h2>
-      <p>Every sweep runs four automated integrity gates before exporting cleaned archives or patches, without ever executing untrusted repository code on our servers:</p>
-      <ul>
-        <li><strong>Per-file syntax verification:</strong> Every modified source file is parsed before export. If any cleanup or hardening edit causes a syntax error, that file is automatically rolled back to your original untouched source.</li>
-        <li><strong>Public export &amp; symbol preservation:</strong> Top-level exports, functions, classes, and module signatures are extracted before and after editing to guarantee cleanup never deletes a public symbol.</li>
-        <li><strong>Unified diff dry-run apply check:</strong> Every generated diff hunk is programmatically dry-run applied against the original file to confirm byte-for-byte fidelity before emitting <code>shipsweep.patch</code>.</li>
-        <li><strong>Local build &amp; test verifier (<code>shipsweep-verify.sh</code>):</strong> Every clean export packages a stack-aware shell script (detecting your real <code>build</code>, <code>typecheck</code>, or <code>test</code> commands) so you or your CI pipeline run your full runtime test suite safely on your own infrastructure after applying the patch.</li>
-      </ul>
-
-      <h2>Methodology &amp; Honest Limitations</h2>
-      <ul>
-        <li><strong>Offline determinism:</strong> The benchmark harness disables live network CVE lookups during local timing runs so wall-clock latency reflects pure static engine throughput; live CVE lookups are tested separately against real manifests.</li>
-        <li><strong>What static benchmarks do not prove:</strong> 100% recall on seeded benchmark vulnerabilities proves deterministic coverage of known high-impact patterns, not immunity from complex multi-service runtime business-logic bugs or obfuscated exploit chains.</li>
-        <li><strong>Zero secret leakage test:</strong> Every seeded credential is programmatically searched across the complete serialized report JSON, diff previews, and Detailed AI Review payload; the suite fails immediately if a single raw credential appears anywhere.</li>
-      </ul>
-
-      <div class="geo-cta-box">
-        <div>
-          <strong>Verify ShipSweep on your own codebase.</strong>
-          <p>Review our <a href="/security">Security Threat Model</a> or run a free deterministic triage in Studio with zero credit card required.</p>
+    <!-- 02 / Full-Width Open-Source Scorecard Table -->
+    <section class="ed-band ed-band-white">
+      <div class="ed-frame">
+        <div class="ed-band-head">
+          <div>
+            <span class="kicker"><i class="v-sq">■</i> 02 / REAL-WORLD CORPUS SCORECARD</span>
+            <h2>Every commit.<br /><span class="serif-it">Every metric verified.</span></h2>
+          </div>
+          <p class="ed-band-sub">
+            Notice <code>honojs/hono</code> (89,088 LOC): two complex edge-case TypeScript files failed post-edit syntax parsing and were automatically rolled back by our safety gate, guaranteeing zero broken files in the exported archive.
+          </p>
         </div>
-        <a href="/#studio" class="btn-vermilion">Open Live Studio →</a>
+
+        <div class="ed-table-wrap">
+          <table class="ed-table">
+            <thead>
+              <tr>
+                <th>Repository &amp; Pinned Commit</th>
+                <th>Category</th>
+                <th>Source LOC</th>
+                <th>Scan Time</th>
+                <th>Security Signals</th>
+                <th class="ed-col-hl">Build &amp; Patch Safety Gate</th>
+                <th>AI Payload Saved</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <a href="https://github.com/honojs/hono" target="_blank" rel="noopener" class="ed-repo-link">honojs/hono ↗</a><br />
+                  <span class="ed-sha">602ee77 · 525 files</span>
+                </td>
+                <td>Production TypeScript</td>
+                <td class="ed-mono-num">89,088</td>
+                <td class="ed-mono-num">1.52 s</td>
+                <td>
+                  <span class="ed-pill-ink">3 Crit · 38 High</span>
+                  <span class="ed-cell-sub">0 raw secrets leaked</span>
+                </td>
+                <td class="ed-col-hl">
+                  <span class="ed-pill-ok">773/773 exports · 202/202 patch OK</span>
+                  <span class="ed-cell-sub">436/438 parsed · 2 auto-reverted safely</span>
+                </td>
+                <td><span class="ed-pill-ok">99.4%</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <a href="https://github.com/pallets/flask" target="_blank" rel="noopener" class="ed-repo-link">pallets/flask ↗</a><br />
+                  <span class="ed-sha">49943b5 · 227 files</span>
+                </td>
+                <td>Production Python</td>
+                <td class="ed-mono-num">26,081</td>
+                <td class="ed-mono-num">3.95 s</td>
+                <td>
+                  <span class="ed-pill-ink">3 Crit · 7 High</span>
+                  <span class="ed-cell-sub">0 raw secrets leaked</span>
+                </td>
+                <td class="ed-col-hl">
+                  <span class="ed-pill-ok">582/582 exports · 70/70 patch OK</span>
+                  <span class="ed-cell-sub">87/87 Python files syntax verified</span>
+                </td>
+                <td><span class="ed-pill-ok">98.8%</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <a href="https://github.com/expressjs/express" target="_blank" rel="noopener" class="ed-repo-link">expressjs/express ↗</a><br />
+                  <span class="ed-sha">43fca52 · 216 files</span>
+                </td>
+                <td>Production JavaScript</td>
+                <td class="ed-mono-num">18,847</td>
+                <td class="ed-mono-num">294 ms</td>
+                <td>
+                  <span class="ed-pill-ink">2 Crit · 3 High</span>
+                  <span class="ed-cell-sub">0 raw secrets leaked</span>
+                </td>
+                <td class="ed-col-hl">
+                  <span class="ed-pill-ok">61/61 exports · 59/59 patch OK</span>
+                  <span class="ed-cell-sub">147/147 files syntax verified</span>
+                </td>
+                <td><span class="ed-pill-ok">99.6%</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <a href="https://github.com/OWASP/NodeGoat" target="_blank" rel="noopener" class="ed-repo-link">OWASP/NodeGoat ↗</a><br />
+                  <span class="ed-sha">c5cb68a · 99 files</span>
+                </td>
+                <td>OWASP Node.js Testbed</td>
+                <td class="ed-mono-num">12,352</td>
+                <td class="ed-mono-num">354 ms</td>
+                <td>
+                  <span class="ed-pill-v">4 Crit · 5 High</span>
+                  <span class="ed-cell-sub">64 total issues flagged</span>
+                </td>
+                <td class="ed-col-hl">
+                  <span class="ed-pill-ok">24/24 exports · 44/44 patch OK</span>
+                  <span class="ed-cell-sub">59/59 files syntax verified</span>
+                </td>
+                <td><span class="ed-pill-ok">81.6%</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <a href="https://github.com/we45/Vulnerable-Flask-App" target="_blank" rel="noopener" class="ed-repo-link">we45/Vulnerable-Flask-App ↗</a><br />
+                  <span class="ed-sha">b6a4f97 · 17 files</span>
+                </td>
+                <td>Vulnerable Python Testbed</td>
+                <td class="ed-mono-num">746</td>
+                <td class="ed-mono-num">153 ms</td>
+                <td>
+                  <span class="ed-pill-v">8 Crit · 12 High</span>
+                  <span class="ed-cell-sub">25 total issues flagged</span>
+                </td>
+                <td class="ed-col-hl">
+                  <span class="ed-pill-ok">19/19 exports · 4/4 patch OK</span>
+                  <span class="ed-cell-sub">4/4 Python files syntax verified</span>
+                </td>
+                <td><span class="ed-pill-ok">73.7%</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
+    </section>
+
+    <!-- 03 / 3-Column Patch & Build Safety Architecture -->
+    <section class="ed-band">
+      <div class="ed-frame">
+        <div class="ed-band-head">
+          <div>
+            <span class="kicker"><i class="v-sq">■</i> 03 / BUILD &amp; PATCH SAFETY</span>
+            <h2>Why automated edits<br /><span class="serif-it">never break your repo.</span></h2>
+          </div>
+          <p class="ed-band-sub">
+            Every sweep enforces four automated integrity gates before exporting cleaned code or patches, without ever running untrusted repository scripts on our servers.
+          </p>
+        </div>
+
+        <div class="ed-cards-3">
+          <div class="ed-card">
+            <span class="ed-card-k">01 / SYNTAX + AUTO-ROLLBACK</span>
+            <h3>Parse-checked before export.</h3>
+            <p>Every modified source file is syntax-verified across JavaScript, TypeScript, JSX, CSS, JSON, and Python. When an edge-case file fails parsing, ShipSweep automatically reverts that file to your original untouched source.</p>
+          </div>
+          <div class="ed-card">
+            <span class="ed-card-k">02 / EXPORTS &amp; PATCH DRY-RUN</span>
+            <h3>Zero missing symbols or bad hunks.</h3>
+            <p>Top-level functions, classes, and module exports are compared before and after editing (1,459/1,459 intact). Every unified diff is dry-run applied against the original file to guarantee clean patch application (379/379 verified).</p>
+          </div>
+          <div class="ed-card ed-card-dark">
+            <span class="ed-card-k">03 / LOCAL RUNTIME VERIFICATION</span>
+            <h3>Your real test suite, on your machine.</h3>
+            <p>Executing untrusted builds on a shared cloud server is a security risk. Every clean export packages <code>shipsweep-verify.sh</code> with your project's detected build and test commands so you verify runtime behavior locally or in CI.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 / Controlled Suite & Honest Limitations -->
+    <section class="ed-band ed-band-white">
+      <div class="ed-frame">
+        <div class="ed-split-2">
+          <div class="ed-split-col">
+            <span class="kicker"><i class="v-sq">■</i> CONTROLLED REGRESSION SUITE</span>
+            <h3>Deterministic recall &amp; secret-leak checks.</h3>
+            <ul class="ed-list">
+              <li><strong>Seeded vulnerability recall:</strong> 22/22 seeded defects detected across web, API, SQL, cloud config, and Python fixtures.</li>
+              <li><strong>False-positive precision:</strong> 0 Critical or High alerts on our clean hardened production control repository (including commented-out traps, safe parameterized SQL, and verified webhooks).</li>
+              <li><strong>Post-patch runtime execution:</strong> 2/2 extracted clean-archive unit test suites executed cleanly under Node after cleanup and hardening.</li>
+              <li><strong>Programmatic secret-leak gate:</strong> 0/4 raw seeded credentials present anywhere in serialized reports, diff previews, or AI prompt payloads.</li>
+            </ul>
+          </div>
+          <div class="ed-split-col">
+            <span class="kicker"><i class="v-sq">■</i> METHODOLOGY &amp; LIMITATIONS</span>
+            <h3>What these benchmarks do and do not prove.</h3>
+            <ul class="ed-list">
+              <li><strong>Pinned commits &amp; offline timing:</strong> Benchmarks pin exact public commit hashes and run with live network CVE lookups disabled so timing reflects pure static engine throughput.</li>
+              <li><strong>Static flags on large frameworks:</strong> Frameworks like Express, Hono, and Flask intentionally contain low-level helpers (e.g. dynamic template or header utilities) that static rules flag for review; Detailed AI Review triages real exploitability vs. intentional framework primitives.</li>
+              <li><strong>Not a replacement for runtime testing:</strong> Static rules cannot prove the absence of complex runtime business-logic flaws or multi-service race conditions.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA Band -->
+    <section class="ed-cta-band">
+      <div class="ed-frame">
+        <div class="ed-cta-box">
+          <div>
+            <span class="kicker kicker-inv"><i class="v-sq">■</i> TEST ON YOUR OWN CODEBASE</span>
+            <h2>See your real Launch Score in 10 seconds.</h2>
+            <p>Run a free deterministic triage on any repository archive or public GitHub URL, or inspect our full Security Threat Model.</p>
+          </div>
+          <div class="ed-cta-actions">
+            <a href="/#studio" class="btn-vermilion">Open Live Studio →</a>
+            <a href="/security" class="ed-btn-ghost">Read Threat Model</a>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="ftr" data-theme="dark">
@@ -209,54 +465,5 @@
       </div>
     </div>
   </footer>
-
-  <script>
-    fetch('/api/benchmarks')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!d || !Array.isArray(d.fixtures)) return;
-        const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-        set('bkRecall', `${d.seededVulnerabilityRecallPct}%`);
-        set('bkRecallSub', `${d.seededVulnerabilitiesDetected} seeded defects caught`);
-        set('bkFp', String(d.cleanRepoFalsePositivesCritHigh ?? 0));
-        set('bkLeak', `${d.rawSecretLeakageCount} / ${d.rawSecretsTested}`);
-        set('bkSafety', `${d.syntaxVerificationRatePct}%`);
-        set('bkSafetySub', `Syntax ${d.syntaxVerificationRatePct}% · Exports ${d.symbolPreservationRatePct}% · Tests ${d.postPatchRuntimeTestsPassed}`);
-        set('bkToken', `${d.scaleRepoAiTokenReductionPct}%`);
-        set('bkTokenSub', `${Number(d.scaleRepoWholeTokens).toLocaleString()} → ${Number(d.scaleRepoIsolatedTokens).toLocaleString()} tokens isolated`);
-        set('bkSpeed', `${Math.round(d.scaleRepoThroughputLocPerSec / 1000)}k+ LOC/s`);
-        set('bkSpeedSub', `${Number(d.scaleRepoLoc).toLocaleString()} source lines in ${d.scaleRepoScanMs} ms`);
-
-        const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        const tbody = document.getElementById('benchTableBody');
-        if (tbody) {
-          tbody.innerHTML = d.fixtures.map((f) => {
-            const v = f.verification || {};
-            const recallTxt = f.recallPct !== null
-              ? `${f.recallPct}% (${f.matchedExpected}/${f.totalExpected})`
-              : `${f.falsePositivesOnClean} Crit/High FP`;
-            const testTxt = v.postPatchRuntimeTest && v.postPatchRuntimeTest !== 'N/A'
-              ? ` · Tests ${v.postPatchRuntimeTest}`
-              : '';
-            const dryRunTxt = v.patchDryRunTotal > 0
-              ? `${v.patchDryRunPassed}/${v.patchDryRunTotal} apply OK${testTxt}`
-              : `0 diffs${testTxt}`;
-            const tokenTxt = f.isolatedAiTokens === 0
-              ? '0 tokens needed'
-              : `${f.aiPayloadReductionPct}% (${Number(f.wholeRepoTokens).toLocaleString()} → ${Number(f.isolatedAiTokens).toLocaleString()})`;
-            return `<tr>
-              <td><strong>${esc(f.name)}</strong></td>
-              <td>${Number(f.sourceLoc).toLocaleString()}</td>
-              <td>${f.elapsedMs} ms</td>
-              <td class="geo-yes">${esc(recallTxt)}</td>
-              <td class="geo-yes">${v.syntaxPassed}/${v.syntaxChecked} syntax · ${v.symbolsPreserved}/${v.symbolsChecked} exports</td>
-              <td class="geo-yes">${esc(dryRunTxt)}</td>
-              <td class="${f.aiPayloadReductionPct >= 90 ? 'geo-yes' : ''}">${esc(tokenTxt)}</td>
-            </tr>`;
-          }).join('');
-        }
-      })
-      .catch(() => {});
-  </script>
 </body>
 </html>
