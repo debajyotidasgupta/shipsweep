@@ -439,6 +439,33 @@ export async function runPipeline(rawFiles, options = {}) {
     // Modern SaaS / Vibe-Code Launch-Gate checks (Client bundle leaks, RLS, Wallet-drain, Webhooks)
     findings.push(...runVibeLaunchGateChecks(f));
 
+    // Build a fast set of commented-out line numbers so code-vulnerability & debug rules
+    // never fire false positives on commented-out lines (while secret rules STILL scan comments!).
+    const commentedLines = new Set();
+    if (CODE_SAST_EXTS.has(f.ext)) {
+      const rawLines = f.content.split('\n');
+      let inBlock = false;
+      for (let idx = 0; idx < rawLines.length; idx++) {
+        const trimmed = rawLines[idx].trim();
+        const lineNo = idx + 1;
+        if (inBlock) {
+          commentedLines.add(lineNo);
+          if (trimmed.includes('*/')) inBlock = false;
+          continue;
+        }
+        if (f.ext === '.py' || f.ext === '.rb') {
+          if (trimmed.startsWith('#')) commentedLines.add(lineNo);
+        } else {
+          if (trimmed.startsWith('//')) {
+            commentedLines.add(lineNo);
+          } else if (trimmed.startsWith('/*')) {
+            commentedLines.add(lineNo);
+            if (!trimmed.includes('*/')) inBlock = true;
+          }
+        }
+      }
+    }
+
     // Secrets scan ALL readable text files; code SAST & hygiene only scan source code files (avoids doc/HTML false positives)
     const activeRules = CODE_SAST_EXTS.has(f.ext) ? ALL_RULES : SECRET_RULES;
     for (const rule of activeRules) {
@@ -449,6 +476,10 @@ export async function runPipeline(rawFiles, options = {}) {
       while ((m = rule.pattern.exec(f.content)) !== null) {
         if (perFileCap >= 8) break;
         const { line } = getLineCol(f.content, m.index);
+        // Never flag commented-out code for vulnerability or debug-statement rules (secrets & TODOs still scan comments)
+        if (rule.category !== 'secrets' && rule.id !== 'hygiene-todo' && commentedLines.has(line)) {
+          continue;
+        }
         if (seenLines.has(line)) continue;
         seenLines.add(line);
         perFileCap++;

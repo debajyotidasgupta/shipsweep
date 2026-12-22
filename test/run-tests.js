@@ -659,6 +659,20 @@ await test('Multi-layer build & patch verification gate: syntax, symbols, patch 
   const outZip = new AdmZip(artifacts.cleanZipBuffer);
   assert.ok(outZip.getEntries().some((e) => e.entryName === 'shipsweep-verify.sh'), 'clean-source.zip must bundle shipsweep-verify.sh');
   assert.equal(verifyNoRawSecretLeak(report.findings, report.aiBudget.promptPack).ok, true);
+
+  // Commented-out vulnerable code must NOT trigger code security findings, while live line & commented secrets DO
+  const z2 = new AdmZip();
+  const commentTestKey = 'sk_live_' + 'CommentSecretCheck9988776655';
+  z2.addFile('src/files.ts', Buffer.from([
+    `// old key: ${commentTestKey}`,
+    `// app.get('/old-dl', (req, res) => res.sendFile(req.query.p));`,
+    `app.get('/dl', (req, res) => fs.readFileSync('./uploads/' + req.query.file));`,
+  ].join('\n')));
+  const r2 = await runPipeline(extractFilesFromZip(z2.toBuffer()), { skipOsv: true });
+  const pathFindings = r2.report.findings.filter((f) => f.ruleId === 'sec-path-traversal');
+  assert.equal(pathFindings.length, 1, 'Should only flag live path traversal, not commented-out line');
+  assert.equal(pathFindings[0].line, 3, 'Must flag live line 3, not commented line 2');
+  assert.ok(r2.report.findings.some((f) => f.ruleId === 'secret-stripe-live' && f.line === 1), 'Must still flag secrets inside comments');
 });
 
 console.log(`\nAll ${passed} tests passed.\n`);
