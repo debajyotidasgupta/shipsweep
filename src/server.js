@@ -58,7 +58,10 @@ import {
   verifyReceiptToken,
   verifySessionCookie,
 } from './store.js';
+import { analytics } from '@heycatch/sdk';
 import { runDeepHealthCheck } from './health.js';
+
+analytics.init({ projectKey: 'hck_pk_8ul7GkTV401HXFkgkzhUVAbvyfoKFHn6' });
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -77,7 +80,7 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://api.polar.sh https://sandbox-api.polar.sh; frame-src 'self' https://clerk.shipsweep.reveolabs.com https://challenges.cloudflare.com; worker-src 'self' blob:;"
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://in.heycatch.ai https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://api.polar.sh https://sandbox-api.polar.sh; frame-src 'self' https://clerk.shipsweep.reveolabs.com https://challenges.cloudflare.com; worker-src 'self' blob:;"
   );
   if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -348,7 +351,7 @@ async function saveScanWithAccess(result, { isSample = false, user = null, sessi
 }
 
 // Raw body endpoints for Merchant of Record webhooks (must precede express.json)
-app.post('/api/webhook/polar', express.raw({ type: 'application/json', limit: '1mb' }), (req, res) => {
+app.post('/api/webhook/polar', express.raw({ type: 'application/json', limit: '1mb' }), async (req, res) => {
   const rawBody = req.body instanceof Buffer ? req.body.toString('utf8') : '';
   if (!verifyStandardWebhookSignature(rawBody, req.headers, process.env.POLAR_WEBHOOK_SECRET)) {
     return res.status(400).json({ error: 'Invalid Polar webhook signature.' });
@@ -370,9 +373,10 @@ app.post('/api/webhook/polar', express.raw({ type: 'application/json', limit: '1
       (type === 'order.created' && evt.data?.paid === true) ||
       (type === 'checkout.updated' && (evt.data?.status === 'succeeded' || evt.data?.status === 'confirmed'));
 
+    const paidTier = normalizePlanId(evt.data?.metadata?.tier || 'pro');
+
     if (scanId && isPaidEvent) {
       const targetEntry = getScanEntry(scanId);
-      const paidTier = normalizePlanId(evt.data?.metadata?.tier || 'pro');
       if (targetEntry && !targetEntry.isSample && tierCoversLoc(paidTier, targetEntry.report?.meta?.totalLoc || 0)) {
         const unlockedEntry = unlockScanEntry(scanId, checkoutId);
         if (unlockedEntry) {
@@ -382,6 +386,14 @@ app.post('/api/webhook/polar', express.raw({ type: 'application/json', limit: '1
         }
       }
     }
+
+    if (isPaidEvent && extUserId) {
+      await analytics.setIdentity(extUserId, { plan: paidTier });
+      if (type === 'subscription.active') {
+        await analytics.trackEvent('subscription_started', { plan: paidTier }, { userId: extUserId });
+      }
+    }
+
     return res.json({ received: true, matchedScan: Boolean(scanId && isPaidEvent) });
   } catch {
     return res.status(400).json({ error: 'Malformed webhook payload.' });
@@ -454,6 +466,28 @@ function sendCompressedPublicFile(fileName, contentType = 'text/html; charset=ut
 }
 
 app.use(express.json({ limit: '2mb' }));
+
+const HEYCATCH_PLATFORMS = {
+  x: 'x',
+  f: 'facebook',
+  i: 'instagram',
+  r: 'reddit',
+  l: 'linkedin',
+  t: 'tiktok',
+  y: 'youtube',
+  h: 'threads',
+  p: 'pinterest',
+};
+
+app.get(/^\/([a-z0-9])$/, (req, res) => {
+  const ch = req.params[0];
+  const platform = HEYCATCH_PLATFORMS[ch];
+  const destination = platform
+    ? `/?utm_source=${platform}&utm_campaign=heycatch&utm_content=${ch}`
+    : `/?utm_campaign=heycatch&utm_content=${ch}`;
+  return res.redirect(302, destination);
+});
+
 attachClerkMiddleware(app);
 app.get('/', sendCompressedPublicFile('index.html'));
 app.get('/dashboard', sendCompressedPublicFile('dashboard.html'));
@@ -499,6 +533,11 @@ app.get('/dashboard.js', (_req, res) => {
   res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
   res.send(fs.readFileSync(path.join(PUBLIC_DIR, 'dashboard.js'), 'utf8'));
+});
+app.get('/heycatch.js', (_req, res) => {
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+  res.send(fs.readFileSync(path.join(PUBLIC_DIR, 'heycatch.js'), 'utf8'));
 });
 app.use(express.static(PUBLIC_DIR, { setHeaders: STATIC_CACHE_HEADERS }));
 

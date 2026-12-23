@@ -673,6 +673,15 @@ async function handleClerkStateChange() {
     lastHandledClerkUserId = userId;
     const data = await refreshAccountBilling({ fresh: true, unlockCurrent: true });
 
+    const hcEmail = user?.primaryEmailAddress?.emailAddress || user?.emailAddresses?.[0]?.emailAddress;
+    const hcName = user?.fullName || [user?.firstName, user?.lastName].filter(Boolean).join(' ') || undefined;
+    const hcPlan = data?.billing?.active ? (data.billing.planId || 'pro') : 'free';
+    const hcProps = { plan: hcPlan };
+    if (hcEmail) hcProps.email = hcEmail;
+    if (hcName) hcProps.name = hcName;
+    const hcOnce = user?.createdAt ? { signup_date: new Date(user.createdAt).toISOString() } : undefined;
+    window.__heycatch?.setIdentity(userId, hcProps, hcOnce);
+
     // If user clicked Subscribe while logged out, resume checkout unless they ALREADY have a matching plan!
     if (state.pendingCheckout) {
       state.redirectAfterSignIn = false;
@@ -696,6 +705,7 @@ async function handleClerkStateChange() {
     }
   } else if (!userId && lastHandledClerkUserId) {
     lastHandledClerkUserId = null;
+    window.__heycatch?.resetIdentity();
     state.accountBilling = null;
     state.accountAiUsage = null;
     renderAccountUI();

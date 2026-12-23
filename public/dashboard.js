@@ -476,6 +476,7 @@ $('billingModal')?.addEventListener('click', (e) => { if (e.target === $('billin
 
 const doSignOut = async () => {
   try { if (window.Clerk) await window.Clerk.signOut(); } catch { /* ignore */ }
+  window.__heycatch?.resetIdentity();
   window.location.href = '/';
 };
 $('dbNavSignOutBtn')?.addEventListener('click', doSignOut);
@@ -1410,8 +1411,22 @@ async function initClerk() {
           refreshAccountBilling({ fresh: true }),
           refreshReferralStats({ fresh: true }),
         ]);
-      } else if (!uid) {
+        const hcUser = state.clerkUser;
+        const hcEmail = hcUser?.primaryEmailAddress?.emailAddress || hcUser?.emailAddresses?.[0]?.emailAddress;
+        const hcName = hcUser?.fullName || [hcUser?.firstName, hcUser?.lastName].filter(Boolean).join(' ') || undefined;
+        const hcPlan = state.accountBilling?.active ? (state.accountBilling.planId || 'pro') : 'free';
+        const hcProps = { plan: hcPlan };
+        if (hcEmail) hcProps.email = hcEmail;
+        if (hcName) hcProps.name = hcName;
+        const hcOnce = hcUser?.createdAt ? { signup_date: new Date(hcUser.createdAt).toISOString() } : undefined;
+        window.__heycatch?.setIdentity(uid, hcProps, hcOnce);
+      } else if (!uid && lastUid) {
         lastUid = null;
+        window.__heycatch?.resetIdentity();
+        state.accountBilling = null;
+        state.accountAiUsage = null;
+        renderAccountUI();
+      } else if (!uid) {
         state.accountBilling = null;
         state.accountAiUsage = null;
         renderAccountUI();
