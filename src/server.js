@@ -80,7 +80,7 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://in.heycatch.ai https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://api.polar.sh https://sandbox-api.polar.sh; frame-src 'self' https://clerk.shipsweep.reveolabs.com https://challenges.cloudflare.com; worker-src 'self' blob:;"
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh https://static.ads-twitter.com https://analytics.twitter.com https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://in.heycatch.ai https://analytics.twitter.com https://t.co https://static.ads-twitter.com https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://api.polar.sh https://sandbox-api.polar.sh; frame-src 'self' https://clerk.shipsweep.reveolabs.com https://challenges.cloudflare.com; worker-src 'self' blob:;"
   );
   if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
