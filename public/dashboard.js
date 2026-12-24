@@ -1397,6 +1397,57 @@ async function initClerk() {
     if (!window.Clerk) return;
 
     await window.Clerk.load(window.__internal_ClerkUICtor ? { ui: { ClerkUI: window.__internal_ClerkUICtor } } : {});
+const X_SIGNUP_SENT_KEY = 'ss_x_signup_sent_ids';
+const X_SIGNUP_MAX_AGE_MS = 15 * 60 * 1000; // only treat accounts created within last 15 min as new sign-ups
+
+function trackXSignUpConversion(user) {
+  const uid = String(user?.id || '').trim();
+  if (!uid || typeof window.twq !== 'function') return false;
+
+  const createdMs = user?.createdAt ? new Date(user.createdAt).getTime() : NaN;
+  if (!Number.isFinite(createdMs) || Date.now() - createdMs > X_SIGNUP_MAX_AGE_MS) {
+    return false;
+  }
+
+  const convId = `signup_${uid}`;
+  try {
+    const raw = localStorage.getItem(X_SIGNUP_SENT_KEY);
+    const sent = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(sent) && sent.includes(convId)) return false;
+  } catch { /* ignore */ }
+
+  const emailAddress =
+    user?.primaryEmailAddress?.emailAddress ||
+    user?.emailAddresses?.[0]?.emailAddress ||
+    null;
+
+  window.twq('event', 'tw-rocza-roe7x', {
+    value: 0,
+    contents: [
+      {
+        content_type: 'account',
+        content_id: 'shipsweep_account',
+        content_name: 'ShipSweep Account',
+        content_price: 0,
+        num_items: 1,
+        content_group_id: 'signup',
+      },
+    ],
+    status: 'completed',
+    conversion_id: convId,
+    email_address: emailAddress,
+  });
+
+  try {
+    const raw = localStorage.getItem(X_SIGNUP_SENT_KEY);
+    const prev = raw ? JSON.parse(raw) : [];
+    const next = Array.isArray(prev) ? [...prev.filter((x) => x !== convId), convId].slice(-50) : [convId];
+    localStorage.setItem(X_SIGNUP_SENT_KEY, JSON.stringify(next));
+  } catch { /* ignore */ }
+
+  return true;
+}
+
     state.clerkReady = true;
 
     let lastUid = null;
@@ -1420,6 +1471,7 @@ async function initClerk() {
         if (hcName) hcProps.name = hcName;
         const hcOnce = hcUser?.createdAt ? { signup_date: new Date(hcUser.createdAt).toISOString() } : undefined;
         window.__heycatch?.setIdentity(uid, hcProps, hcOnce);
+        trackXSignUpConversion(hcUser);
       } else if (!uid && lastUid) {
         lastUid = null;
         window.__heycatch?.resetIdentity();
