@@ -447,10 +447,78 @@ async function startCheckout(plan, buttonEl = null) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Checkout error');
+const X_CONV_SENT_KEY = 'ss_x_conv_sent_ids';
+const X_PLAN_PRICES = {
+  pro: { name: 'Pro', monthly: 15.0, annual: 139.0 },
+  studio: { name: 'Studio', monthly: 35.0, annual: 329.0 },
+  scale: { name: 'Scale', monthly: 99.0, annual: 929.0 },
+};
+
+function trackXPurchaseConversion({ plan, interval, conversionId, email } = {}) {
+  const convId = String(conversionId || '').trim();
+  if (!convId || /^\{/.test(convId)) return false;
+
+  try {
+    const raw = localStorage.getItem(X_CONV_SENT_KEY);
+    const sent = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(sent) && sent.includes(convId)) return false;
+  } catch { /* ignore */ }
+
+  if (typeof window.twq !== 'function') return false;
+
+  const rawPlan = String(plan || '').trim().toLowerCase();
+  const planId = Object.prototype.hasOwnProperty.call(X_PLAN_PRICES, rawPlan) ? rawPlan : 'pro';
+  const billingInterval = String(interval || '').trim().toLowerCase() === 'monthly' ? 'monthly' : 'annual';
+  const meta = X_PLAN_PRICES[planId];
+  const priceUsd = meta[billingInterval];
+  const emailAddress =
+    String(email || '').trim() ||
+    state.clerkUser?.primaryEmailAddress?.emailAddress ||
+    state.clerkUser?.emailAddresses?.[0]?.emailAddress ||
+    '';
+
+  const payload = {
+    value: priceUsd,
+    currency: 'USD',
+    contents: [
+      {
+        content_type: 'subscription',
+        content_id: `${planId}_${billingInterval}`,
+        content_name: `ShipSweep ${meta.name} (${billingInterval === 'monthly' ? 'Monthly' : 'Annual'})`,
+        content_price: priceUsd,
+        num_items: 1,
+        content_group_id: planId,
+      },
+    ],
+    conversion_id: convId,
+  };
+  if (emailAddress) payload.email_address = emailAddress;
+
+  window.twq('event', 'tw-rocza-roe78', payload);
+
+  try {
+    const raw = localStorage.getItem(X_CONV_SENT_KEY);
+    const prev = raw ? JSON.parse(raw) : [];
+    const next = Array.isArray(prev) ? [...prev.filter((x) => x !== convId), convId].slice(-50) : [convId];
+    localStorage.setItem(X_CONV_SENT_KEY, JSON.stringify(next));
+  } catch { /* ignore */ }
+
+  return true;
+}
+
     if (data.alreadyUnlocked) {
       if (buttonEl) { buttonEl.disabled = false; buttonEl.textContent = orig; }
       closeBillingModal();
       await refreshAccountBilling({ fresh: true });
+      if (data.upgraded) {
+        const upgPlan = data.tier?.id || plan;
+        const upgInterval = state.billingInterval;
+        trackXPurchaseConversion({
+          plan: upgPlan,
+          interval: upgInterval,
+          conversionId: `upgrade_${upgPlan}_${upgInterval}_${new Date().toISOString().slice(0, 10)}`,
+        });
+      }
       setStatus(
         data.upgraded
           ? `Plan upgraded cleanly to ${data.tier?.name || 'your new plan'} (prorated in-place, no duplicate billing).`

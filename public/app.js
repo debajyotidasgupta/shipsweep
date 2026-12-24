@@ -1009,6 +1009,15 @@ async function startSubscriptionCheckout({ plan, interval, scanId = '', buttonEl
       }
       closeBillingModal();
       await refreshAccountBilling({ fresh: true, unlockCurrent: true });
+      if (data.upgraded) {
+        const upgPlan = data.tier?.id || plan;
+        const upgInterval = interval || state.billingInterval;
+        trackXPurchaseConversion({
+          plan: upgPlan,
+          interval: upgInterval,
+          conversionId: `upgrade_${upgPlan}_${upgInterval}_${new Date().toISOString().slice(0, 10)}`,
+        });
+      }
       setStatus(
         data.upgraded
           ? `Plan upgraded cleanly to ${data.tier?.name || 'your new plan'} (prorated in-place, no duplicate billing).`
@@ -2008,13 +2017,15 @@ window.addEventListener('DOMContentLoaded', async () => {
     const studio = $('studio');
     if (studio) studio.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const data = await pollVerifyPayment(unlockedId, sessionId);
-    await refreshAccountBilling({ fresh: true });
-    if (data && data.needsReupload && data.creditToken) {
+    const billingRes = await refreshAccountBilling({ fresh: true });
+    if ((data && (data.unlocked || data.needsReupload)) || billingRes?.billing?.active) {
       trackXPurchaseConversion({
-        plan: data.tier?.id || planParam || 'pro',
-        interval: intervalParam || 'annual',
+        plan: data?.tier?.id || planParam || billingRes?.billing?.planId || 'pro',
+        interval: intervalParam || billingRes?.billing?.interval || 'annual',
         conversionId: sessionId,
       });
+    }
+    if (data && data.needsReupload && data.creditToken) {
       setPendingCredit(data.creditToken);
       setStatus(data.message || 'Subscription verified! Re-upload your repo to unlock immediately.');
       window.history.replaceState({}, '', '/#studio');
@@ -2022,11 +2033,6 @@ window.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     if (data && data.unlocked && data.report) {
-      trackXPurchaseConversion({
-        plan: data.tier?.id || planParam || 'pro',
-        interval: intervalParam || 'annual',
-        conversionId: sessionId,
-      });
       saveLastScanSession(data.scanId, { unlocked: true, isSample: false, receiptToken: data.receiptToken });
       setStatus('Subscription verified! Full artifacts & Detailed AI Review unlocked. Manage or cancel anytime under Billing.');
       renderResults(data.scanId, data.report, { scroll: true, unlocked: true, tier: data.tier, isSample: false });
