@@ -1419,10 +1419,9 @@ function trackXSignUpConversion(user) {
   const emailAddress =
     user?.primaryEmailAddress?.emailAddress ||
     user?.emailAddresses?.[0]?.emailAddress ||
-    null;
+    '';
 
-  window.twq('event', 'tw-rocza-roe7x', {
-    value: 0,
+  const payload = {
     contents: [
       {
         content_type: 'account',
@@ -1435,8 +1434,10 @@ function trackXSignUpConversion(user) {
     ],
     status: 'completed',
     conversion_id: convId,
-    email_address: emailAddress,
-  });
+  };
+  if (emailAddress) payload.email_address = emailAddress;
+
+  window.twq('event', 'tw-rocza-roe7x', payload);
 
   try {
     const raw = localStorage.getItem(X_SIGNUP_SENT_KEY);

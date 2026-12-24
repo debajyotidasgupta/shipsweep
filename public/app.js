@@ -684,10 +684,9 @@ function trackXSignUpConversion(user) {
   const emailAddress =
     user?.primaryEmailAddress?.emailAddress ||
     user?.emailAddresses?.[0]?.emailAddress ||
-    null;
+    '';
 
-  window.twq('event', 'tw-rocza-roe7x', {
-    value: 0,
+  const payload = {
     contents: [
       {
         content_type: 'account',
@@ -700,8 +699,10 @@ function trackXSignUpConversion(user) {
     ],
     status: 'completed',
     conversion_id: convId,
-    email_address: emailAddress,
-  });
+  };
+  if (emailAddress) payload.email_address = emailAddress;
+
+  window.twq('event', 'tw-rocza-roe7x', payload);
 
   try {
     const raw = localStorage.getItem(X_SIGNUP_SENT_KEY);
@@ -732,11 +733,12 @@ async function handleClerkStateChange() {
     if (hcName) hcProps.name = hcName;
     const hcOnce = user?.createdAt ? { signup_date: new Date(user.createdAt).toISOString() } : undefined;
     window.__heycatch?.setIdentity(userId, hcProps, hcOnce);
-    trackXSignUpConversion(user);
 
-    // If user clicked Subscribe while logged out, resume checkout unless they ALREADY have a matching plan!
+    // If user clicked Subscribe while logged out, fire sign-up conversion and allow beacons to flush before checkout redirect
     if (state.pendingCheckout) {
       state.redirectAfterSignIn = false;
+      const fired = trackXSignUpConversion(user);
+      if (fired) await new Promise((r) => setTimeout(r, 350));
       const pending = state.pendingCheckout;
       state.pendingCheckout = null;
       const alreadyCovers =
@@ -750,11 +752,14 @@ async function handleClerkStateChange() {
       return;
     }
 
-    // If user signed in from the header/studio, take them straight to their Dashboard!
+    // If redirecting straight to /dashboard, let dashboard.js fire tw-rocza-roe7x cleanly on the stable page (avoids beacon abort)
     if (state.redirectAfterSignIn) {
       state.redirectAfterSignIn = false;
       window.location.href = '/dashboard';
+      return;
     }
+
+    trackXSignUpConversion(user);
   } else if (!userId && lastHandledClerkUserId) {
     lastHandledClerkUserId = null;
     window.__heycatch?.resetIdentity();
@@ -1905,9 +1910,9 @@ function trackXPurchaseConversion({ plan, interval, conversionId, email } = {}) 
     String(email || '').trim() ||
     state.clerkUser?.primaryEmailAddress?.emailAddress ||
     state.clerkUser?.emailAddresses?.[0]?.emailAddress ||
-    null;
+    '';
 
-  window.twq('event', 'tw-rocza-roe78', {
+  const payload = {
     value: priceUsd,
     currency: 'USD',
     contents: [
@@ -1921,9 +1926,10 @@ function trackXPurchaseConversion({ plan, interval, conversionId, email } = {}) 
       },
     ],
     conversion_id: convId,
-    email_address: emailAddress,
-    phone_number: null,
-  });
+  };
+  if (emailAddress) payload.email_address = emailAddress;
+
+  window.twq('event', 'tw-rocza-roe78', payload);
 
   try {
     const raw = localStorage.getItem(X_CONV_SENT_KEY);
