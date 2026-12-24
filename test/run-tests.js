@@ -675,4 +675,123 @@ await test('Multi-layer build & patch verification gate: syntax, symbols, patch 
   assert.ok(r2.report.findings.some((f) => f.ruleId === 'secret-stripe-live' && f.line === 1), 'Must still flag secrets inside comments');
 });
 
+await test('First-party daily metrics: DAU dedup, bot filter, disk persistence, admin auth, CSV & optional GA4', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ss-metrics-test-'));
+  const adminKey = 'test_admin_key_1234567890';
+  const port = 4288;
+  const base = `http://127.0.0.1:${port}`;
+
+  const spawnSrv = (extraEnv = {}) => spawn('node', ['src/server.js'], {
+    cwd: ROOT,
+    env: {
+      ...process.env,
+      PORT: String(port),
+      METRICS_DATA_DIR: tmpDir,
+      METRICS_ADMIN_KEY: adminKey,
+      ...extraEnv,
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+  const waitHealth = async () => {
+    for (let i = 0; i < 40; i++) {
+      try {
+        const r = await fetch(`${base}/api/health`);
+        if (r.ok) return;
+      } catch { /* wait */ }
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    throw new Error('Metrics test server failed to start');
+  };
+
+  let srv = spawnSrv({ GA4_MEASUREMENT_ID: 'G-TEST123456' });
+  try {
+    await waitHealth();
+
+    // Unauthenticated API must return 401
+    const unauth = await fetch(`${base}/api/admin/metrics`);
+    assert.equal(unauth.status, 401, 'Unauthenticated /api/admin/metrics must return 401');
+
+    // GA4 injection + CSP when GA4_MEASUREMENT_ID is set
+    const home1 = await fetch(`${base}/?utm_source=x`, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36' },
+    });
+    assert.equal(home1.status, 200);
+    const home1Csp = home1.headers.get('content-security-policy') || '';
+    assert.ok(home1Csp.includes('https://www.googletagmanager.com'), 'CSP must include googletagmanager when GA4_MEASUREMENT_ID set');
+    const home1Html = await home1.text();
+    assert.ok(home1Html.includes('G-TEST123456'), 'HTML must inject GA4 snippet when GA4_MEASUREMENT_ID set');
+
+    // Same IP + UA -> same DAU, incremented pageview
+    await fetch(`${base}/compare`, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36' },
+    });
+    // Different UA -> 2nd DAU, 3rd pageview
+    await fetch(`${base}/`, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',
+        'Referer': 'https://www.reddit.com/r/vibecoding/',
+      },
+    });
+    // Bot hits must NOT increment DAU or pageviews
+    for (const botUa of ['Googlebot/2.1 (+http://www.google.com/bot.html)', 'curl/8.4.0', 'Twitterbot/1.0']) {
+      await fetch(`${base}/`, { headers: { 'User-Agent': botUa } });
+    }
+    // Short-link click (/x) + sample scan event
+    const sl = await fetch(`${base}/x`, {
+      redirect: 'manual',
+      headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36' },
+    });
+    assert.equal(sl.status, 302);
+    const sc = await fetch(`${base}/api/scan/sample`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    assert.equal(sc.status, 200);
+
+    // /admin/metrics?key=... sets cookie and redirects cleanly
+    const loginRes = await fetch(`${base}/admin/metrics?key=${adminKey}`, { redirect: 'manual' });
+    assert.equal(loginRes.status, 302);
+    assert.equal(loginRes.headers.get('location'), '/admin/metrics');
+    assert.ok((loginRes.headers.get('set-cookie') || '').includes('ss_admin_metrics='), 'Must set HttpOnly admin cookie');
+
+    // Authorized metrics JSON & CSV
+    const mRes = await fetch(`${base}/api/admin/metrics?days=7`, { headers: { Authorization: `Bearer ${adminKey}` } });
+    assert.equal(mRes.status, 200);
+    const m = await mRes.json();
+    assert.equal(m.storage.persistent, true);
+    assert.equal(m.today.dau, 2, 'Expected 2 unique visitors');
+    assert.equal(m.today.pageviews, 3, 'Expected 3 human pageviews');
+    assert.equal(m.today.botHits, 3, 'Expected 3 filtered bot hits');
+    assert.equal(m.today.shortLinkClicks, 1, 'Expected 1 short-link click');
+    assert.equal(m.today.scansTotal, 1, 'Expected 1 scan event');
+    assert.ok(m.today.topSources.some((s) => s.name === 'x'), 'Expected x source');
+    assert.ok(m.today.topSources.some((s) => s.name === 'reddit'), 'Expected reddit source');
+
+    const csvRes = await fetch(`${base}/api/admin/metrics.csv?days=7`, { headers: { 'x-admin-key': adminKey } });
+    assert.equal(csvRes.status, 200);
+    const csv = await csvRes.text();
+    assert.ok(csv.startsWith('date,dau,pageviews,scans,checkouts_started,paid_conversions,ai_reviews,shortlink_clicks,bot_hits,top_source\n'));
+
+    // Flush & restart to confirm persistence on disk (and no GA4 when unset)
+    await new Promise((r) => {
+      srv.once('exit', r);
+      srv.kill('SIGTERM');
+    });
+    srv = spawnSrv({ GA4_MEASUREMENT_ID: '' });
+    await waitHealth();
+
+    const m2 = await (await fetch(`${base}/api/admin/metrics?days=7`, { headers: { Authorization: `Bearer ${adminKey}` } })).json();
+    assert.equal(m2.today.dau, 2, 'DAU must persist across restart');
+    assert.equal(m2.today.pageviews, 3, 'Pageviews must persist across restart');
+
+    const noGa = await fetch(`${base}/`, { headers: { 'User-Agent': 'curl/8.4.0' } });
+    const noGaHtml = await noGa.text();
+    assert.ok(!noGaHtml.includes('googletagmanager.com/gtag/js'), 'Must not inject GA4 when GA4_MEASUREMENT_ID unset');
+  } finally {
+    srv.kill('SIGTERM');
+    await new Promise((r) => setTimeout(r, 150));
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 console.log(`\nAll ${passed} tests passed.\n`);

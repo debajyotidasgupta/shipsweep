@@ -10,6 +10,8 @@ COPY . .
 ENV NODE_ENV=production
 ENV PORT=4177
 
+RUN mkdir -p /data && chown -R node:node /data
+
 USER node
 EXPOSE 4177
 

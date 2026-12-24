@@ -60,8 +60,66 @@ import {
 } from './store.js';
 import { analytics } from '@heycatch/sdk';
 import { runDeepHealthCheck } from './health.js';
+import {
+  flushMetricsSync,
+  formatMetricsCsv,
+  getMetricsSummary,
+  recordEvent,
+  recordPageView,
+} from './metrics.js';
 
 analytics.init({ projectKey: 'hck_pk_8ul7GkTV401HXFkgkzhUVAbvyfoKFHn6' });
+
+function getGa4Id() {
+  const raw = String(process.env.GA4_MEASUREMENT_ID || '').trim();
+  return /^G-[A-Z0-9]{4,20}$/i.test(raw) ? raw : '';
+}
+
+function getCookieValue(req, name) {
+  const raw = String(req?.headers?.cookie || '');
+  const m = raw.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
+  return m ? decodeURIComponent(m[1]) : '';
+}
+
+function safeTokenEqual(a, b) {
+  if (!a || !b) return false;
+  const ha = crypto.createHash('sha256').update(String(a)).digest();
+  const hb = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(ha, hb);
+}
+
+function getAdminCandidateKey(req) {
+  const auth = String(req?.headers?.authorization || '');
+  if (/^Bearer\s+/i.test(auth)) return auth.replace(/^Bearer\s+/i, '').trim();
+  const hdr = String(req?.headers?.['x-admin-key'] || '').trim();
+  if (hdr) return hdr;
+  const qry = String(req?.query?.key || '').trim();
+  if (qry) return qry;
+  return getCookieValue(req, 'ss_admin_metrics').trim();
+}
+
+function isAdminMetricsAuthorized(req) {
+  const expected = String(process.env.METRICS_ADMIN_KEY || '').trim();
+  if (!expected) return false;
+  return safeTokenEqual(getAdminCandidateKey(req), expected);
+}
+
+function injectGa4Snippet(html, ga4Id) {
+  if (!ga4Id || !html.includes('</head>') || html.includes('googletagmanager.com/gtag/js')) {
+    return html;
+  }
+  const snippet = [
+    `<!-- Google tag (gtag.js) -->`,
+    `<script async src="https://www.googletagmanager.com/gtag/js?id=${ga4Id}"></script>`,
+    `<script>`,
+    `window.dataLayer = window.dataLayer || [];`,
+    `function gtag(){dataLayer.push(arguments);}`,
+    `gtag('js', new Date());`,
+    `gtag('config', '${ga4Id}');`,
+    `</script>`,
+  ].join('\n');
+  return html.replace('</head>', `${snippet}\n</head>`);
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -78,14 +136,17 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  const ga4Id = getGa4Id();
+  const gaScript = ga4Id ? ' https://www.googletagmanager.com' : '';
+  const gaConnect = ga4Id ? ' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com' : '';
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh https://static.ads-twitter.com https://analytics.twitter.com https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://in.heycatch.ai https://analytics.twitter.com https://t.co https://static.ads-twitter.com https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://api.polar.sh https://sandbox-api.polar.sh; frame-src 'self' https://clerk.shipsweep.reveolabs.com https://challenges.cloudflare.com; worker-src 'self' blob:;"
+    `default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh https://static.ads-twitter.com https://analytics.twitter.com${gaScript} https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://in.heycatch.ai https://analytics.twitter.com https://t.co https://static.ads-twitter.com${gaConnect} https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://api.polar.sh https://sandbox-api.polar.sh; frame-src 'self' https://clerk.shipsweep.reveolabs.com https://challenges.cloudflare.com; worker-src 'self' blob:;`
   );
   if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
-  if (req.path.startsWith('/api/') || req.path === '/dashboard') {
+  if (req.path.startsWith('/api/') || req.path === '/dashboard' || req.path.startsWith('/admin/')) {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   }
   next();
@@ -387,6 +448,10 @@ app.post('/api/webhook/polar', express.raw({ type: 'application/json', limit: '1
       }
     }
 
+    if (isPaidEvent) {
+      recordEvent(req, 'conversion');
+    }
+
     if (isPaidEvent && extUserId) {
       await analytics.setIdentity(extUserId, { plan: paidTier });
       if (type === 'subscription.active') {
@@ -453,9 +518,17 @@ const STATIC_CACHE_HEADERS = (res, filePath) => {
 
 function sendCompressedPublicFile(fileName, contentType = 'text/html; charset=utf-8') {
   const fullPath = path.join(PUBLIC_DIR, fileName);
-  return (_req, res) => {
+  const isHtml = contentType.startsWith('text/html');
+  const trackPageView = isHtml && fileName !== '404.html' && fileName !== 'admin-metrics.html';
+  return (req, res) => {
     try {
-      const content = fs.readFileSync(fullPath, 'utf8');
+      let content = fs.readFileSync(fullPath, 'utf8');
+      if (trackPageView) {
+        recordPageView(req, req.path || '/');
+      }
+      if (isHtml && fileName !== 'admin-metrics.html') {
+        content = injectGa4Snippet(content, getGa4Id());
+      }
       res.setHeader('Content-Type', contentType);
       res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
       return res.send(content);
@@ -482,10 +555,64 @@ const HEYCATCH_PLATFORMS = {
 app.get(/^\/([a-z0-9])$/, (req, res) => {
   const ch = req.params[0];
   const platform = HEYCATCH_PLATFORMS[ch];
+  recordEvent(req, 'shortlink', platform || ch);
   const destination = platform
     ? `/?utm_source=${platform}&utm_campaign=heycatch&utm_content=${ch}`
     : `/?utm_campaign=heycatch&utm_content=${ch}`;
   return res.redirect(302, destination);
+});
+
+// ── Private Founder Metrics Routes ───────────────────────────────────────────
+app.get('/admin/metrics', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  const queryKey = String(req.query?.key || '').trim();
+  const expected = String(process.env.METRICS_ADMIN_KEY || '').trim();
+
+  if (queryKey && expected && safeTokenEqual(queryKey, expected)) {
+    const isSecure = req.secure || req.headers['x-forwarded-proto'] === 'https';
+    res.setHeader(
+      'Set-Cookie',
+      `ss_admin_metrics=${encodeURIComponent(expected)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${isSecure ? '; Secure' : ''}`
+    );
+    return res.redirect(302, '/admin/metrics');
+  }
+
+  if (!isAdminMetricsAuthorized(req)) {
+    return res.status(401).type('text/html; charset=utf-8').send(`<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Admin Metrics · Auth Required</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#f7f8fc;color:#0b0d21;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:24px}form{background:#fff;border:1px solid #e2e5f0;border-radius:16px;padding:28px;max-width:380px;width:100%;box-shadow:0 8px 28px rgba(11,13,33,.06)}h1{font-size:18px;margin:0 0 8px}p{font-size:13px;color:#4c5270;margin:0 0 16px}input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cfd4e6;border-radius:9px;font-size:14px;margin-bottom:12px}button{width:100%;background:#0b0d21;color:#fff;border:0;border-radius:9px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer}</style></head>
+<body><form method="GET" action="/admin/metrics"><h1>Founder Metrics</h1><p>Enter your admin key to view daily traffic &amp; DAU.</p><input type="password" name="key" placeholder="METRICS_ADMIN_KEY" required autofocus /><button type="submit">Unlock Dashboard</button></form></body></html>`);
+  }
+
+  try {
+    const html = fs.readFileSync(path.join(PUBLIC_DIR, 'admin-metrics.html'), 'utf8');
+    return res.type('text/html; charset=utf-8').send(html);
+  } catch {
+    return res.status(404).send('Dashboard file not found');
+  }
+});
+
+app.get('/api/admin/metrics', rateLimit(120, 10 * 60 * 1000, 'admin-metrics'), (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  if (!isAdminMetricsAuthorized(req)) {
+    return res.status(401).json({ error: 'Unauthorized.' });
+  }
+  const days = Math.max(1, Math.min(365, Math.floor(Number(req.query?.days) || 30)));
+  return res.json(getMetricsSummary(days));
+});
+
+app.get('/api/admin/metrics.csv', rateLimit(60, 10 * 60 * 1000, 'admin-metrics-csv'), (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  if (!isAdminMetricsAuthorized(req)) {
+    return res.status(401).json({ error: 'Unauthorized.' });
+  }
+  const days = Math.max(1, Math.min(365, Math.floor(Number(req.query?.days) || 90)));
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="shipsweep-daily-metrics.csv"');
+  return res.send(formatMetricsCsv(days));
 });
 
 attachClerkMiddleware(app);
@@ -817,6 +944,7 @@ app.post('/api/checkout', rateLimit(20), async (req, res) => {
     if (entry && !entry.isSample && session.sessionId) {
       attachCheckoutId(entry.id, session.sessionId);
     }
+    recordEvent(req, 'checkout');
     return res.json(session);
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Failed to start subscription checkout.' });
@@ -829,6 +957,7 @@ app.post('/api/scan/sample', rateLimit(60), async (req, res) => {
     const opts = { ...parseOptions(req.body), projectName: 'vibe-saas-demo' };
     const result = await runPipeline(SAMPLE_REPO_FILES, opts);
     const { id, tier, unlocked } = await saveScanWithAccess(result, { isSample: true });
+    recordEvent(req, 'scan', 'sample');
     res.json({ scanId: id, tier, unlocked, isSample: true, billingEnabled: isBillingEnabled(), report: sanitizeReportForClient(result.report, { unlocked: true, isSample: true }) });
   } catch (err) {
     res.status(500).json({ error: err.message || 'Sample scan failed.' });
@@ -856,6 +985,7 @@ app.post('/api/scan/zip', rateLimit(30), upload.single('repo'), async (req, res)
     const creditToken = req.headers['x-shipsweep-credit'] || req.body?.creditToken || '';
     const licenseKey = req.headers['x-shipsweep-license'] || req.body?.licenseKey || '';
     const saved = await saveScanWithAccess(result, { isSample: false, user, sessionId: sid, creditToken, licenseKey });
+    recordEvent(req, 'scan', 'zip');
     res.json({
       scanId: saved.id,
       tier: saved.tier,
@@ -887,6 +1017,7 @@ app.post('/api/scan/url', rateLimit(15), async (req, res) => {
     const creditToken = req.headers['x-shipsweep-credit'] || req.body?.creditToken || '';
     const licenseKey = req.headers['x-shipsweep-license'] || req.body?.licenseKey || '';
     const saved = await saveScanWithAccess(result, { isSample: false, user, sessionId: sid, creditToken, licenseKey });
+    recordEvent(req, 'scan', 'url');
     return res.json({
       scanId: saved.id,
       tier: saved.tier,
@@ -922,6 +1053,7 @@ app.post('/api/scan/github', rateLimit(20), async (req, res) => {
     const creditToken = req.headers['x-shipsweep-credit'] || req.body?.creditToken || '';
     const licenseKey = req.headers['x-shipsweep-license'] || req.body?.licenseKey || '';
     const saved = await saveScanWithAccess(result, { isSample: false, user, sessionId: sid, creditToken, licenseKey });
+    recordEvent(req, 'scan', 'github');
     res.json({
       scanId: saved.id,
       tier: saved.tier,
@@ -1101,6 +1233,7 @@ app.post('/api/scan/:id/checkout', rateLimit(20), async (req, res) => {
       origin,
     });
     if (session.sessionId) attachCheckoutId(req.params.id, session.sessionId);
+    recordEvent(req, 'checkout');
     res.json(session);
   } catch (err) {
     res.status(500).json({ error: err.message || 'Failed to start checkout.' });
@@ -1353,6 +1486,7 @@ app.post('/api/scan/:id/ai-review', rateLimit(15), async (req, res) => {
   inFlightAiReviews.set(entry.id, runPromise);
   try {
     const publicResult = await runPromise;
+    recordEvent(req, 'ai_review');
     return res.json(publicResult);
   } catch (err) {
     if (isBillingEnabled() && quotaOwnerId) {
@@ -1388,7 +1522,7 @@ app.use((err, _req, res, _next) => {
   return res.status(500).json({ error: err?.message || 'Internal server error.' });
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   const provider = getBillingProvider();
   const mode =
     provider === 'none'
@@ -1397,3 +1531,11 @@ app.listen(PORT, () => {
   const authMode = isClerkEnabled() ? 'Clerk Auth ON' : 'Auth Optional';
   console.log(`\n  ShipSweep running at http://localhost:${PORT} [${mode} · ${authMode}]\n`);
 });
+
+for (const sig of ['SIGTERM', 'SIGINT']) {
+  process.once(sig, () => {
+    flushMetricsSync();
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 2000).unref();
+  });
+}

@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>ShipSweep · Founder Traffic &amp; DAU</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Geist:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --white: #ffffff;
+      --paper: #f7f8fc;
+      --line: #e2e5f0;
+      --navy: #0b0d21;
+      --navy-muted: #4c5270;
+      --indigo: #3730a3;
+      --indigo-soft: #eef0ff;
+      --vermilion: #e63e26;
+      --vermilion-soft: #fff2ef;
+      --sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --serif: 'Instrument Serif', Georgia, serif;
+      --mono: 'Geist Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background: var(--paper);
+      color: var(--navy);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      padding: 28px 24px 56px;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      flex-wrap: wrap; padding-bottom: 24px; border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-title { font-size: 19px; font-weight: 800; letter-spacing: -0.03em; }
+    .badge {
+      font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+      text-transform: uppercase; padding: 5px 10px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--white); color: var(--navy-muted);
+    }
+    .badge-persist {
+      border-color: rgba(55, 48, 163, 0.28); background: var(--indigo-soft); color: var(--indigo);
+    }
+    .badge-ephemeral {
+      border-color: rgba(230, 62, 38, 0.35); background: var(--vermilion-soft); color: var(--vermilion);
+    }
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .seg {
+      display: inline-flex; background: var(--white); border: 1px solid var(--line);
+      border-radius: 10px; padding: 3px;
+    }
+    .seg button {
+      font-family: var(--mono); font-size: 12px; font-weight: 600;
+      background: transparent; border: none; color: var(--navy-muted);
+      padding: 6px 11px; border-radius: 7px; cursor: pointer; transition: 0.15s;
+    }
+    .seg button.active { background: var(--navy); color: var(--white); }
+    .btn {
+      font-family: var(--sans); font-size: 13px; font-weight: 600;
+      padding: 8px 14px; border-radius: 9px; border: 1px solid var(--line);
+      background: var(--white); color: var(--navy); cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { border-color: #c5cadc; }
+    .btn-primary { background: var(--navy); color: var(--white); border-color: var(--navy); }
+    .btn-primary:hover { background: #191c3a; }
+
+    .hero { margin: 28px 0 22px; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .hero h1 { font-size: 36px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.08; }
+    .hero h1 em { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 42px; color: var(--vermilion); }
+    .hero-meta { font-family: var(--mono); font-size: 12px; color: var(--navy-muted); }
+
+    .kpis {
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 1024px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .kpi {
+      background: var(--white); border: 1px solid var(--line); border-radius: 14px;
+      padding: 18px 18px 16px; box-shadow: 0 1px 2px rgba(11, 13, 33, 0.03);
+    }
+    .kpi-label {
+      font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.08em; color: var(--navy-muted);
+    }
+    .kpi-val {
+      font-size: 32px; font-weight: 700; letter-spacing: -0.04em;
+      margin-top: 8px; line-height: 1;
+    }
+    .kpi-val.accent { color: var(--vermilion); }
+    .kpi-sub { font-family: var(--mono); font-size: 11px; color: var(--navy-muted); margin-top: 8px; }
+
+    .card {
+      background: var(--white); border: 1px solid var(--line); border-radius: 16px;
+      padding: 22px 24px; box-shadow: 0 2px 6px rgba(11, 13, 33, 0.03);
+      margin-bottom: 20px;
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      flex-wrap: wrap; margin-bottom: 16px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
+    .legend { display: flex; align-items: center; gap: 16px; font-family: var(--mono); font-size: 11.5px; color: var(--navy-muted); }
+    .leg-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 6px; vertical-align: -1px; }
+    .chart-wrap { width: 100%; position: relative; }
+    .chart-wrap svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .hover-readout {
+      font-family: var(--mono); font-size: 12px; color: var(--navy);
+      background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
+      padding: 5px 10px; min-height: 28px; display: inline-flex; align-items: center;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 20px; }
+    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .bar-list { display: flex; flex-direction: column; gap: 10px; }
+    .bar-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+    .bar-meta { font-family: var(--mono); font-size: 12px; color: var(--navy); display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { height: 7px; border-radius: 999px; background: #eef0f7; overflow: hidden; margin-top: 5px; }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--indigo); }
+    .bar-count { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--navy); }
+    .empty { font-family: var(--mono); font-size: 12px; color: var(--navy-muted); padding: 12px 0; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--navy-muted); text-align: left; padding: 10px 12px;
+      border-bottom: 1px solid var(--line); white-space: nowrap;
+    }
+    td {
+      font-family: var(--mono); font-size: 12.5px; padding: 11px 12px;
+      border-bottom: 1px solid #f0f2f8; white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    th.num, td.num { text-align: right; }
+    .pill-src {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px;
+      background: var(--paper); border: 1px solid var(--line); color: var(--navy);
+    }
+    .footnote {
+      font-family: var(--mono); font-size: 11.5px; color: var(--navy-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style="border-radius:6px;display:block;">
+          <rect width="32" height="32" rx="4" fill="#0B0D21"/>
+          <rect x="8" y="8" width="12" height="12" fill="#FFFFFF"/>
+          <rect x="18" y="18" width="6" height="6" fill="#E63E26"/>
+        </svg>
+        <span class="brand-title">ShipSweep</span>
+        <span class="badge">Founder Traffic &amp; DAU</span>
+        <span id="storageBadge" class="badge">Checking storage…</span>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Date range">
+          <button type="button" data-days="7">7D</button>
+          <button type="button" data-days="14">14D</button>
+          <button type="button" data-days="30" class="active">30D</button>
+          <button type="button" data-days="90">90D</button>
+        </div>
+        <button type="button" class="btn" id="refreshBtn">Refresh</button>
+        <a class="btn btn-primary" id="csvBtn" href="/api/admin/metrics.csv?days=90">Download CSV</a>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <h1>Daily visitors, <em>verified server-side.</em></h1>
+      </div>
+      <div class="hero-meta" id="updatedMeta">Loading UTC buckets…</div>
+    </section>
+
+    <section class="kpis" aria-label="Key metrics">
+      <div class="kpi">
+        <div class="kpi-label">Today DAU</div>
+        <div class="kpi-val accent" id="kpiTodayDau">-</div>
+        <div class="kpi-sub" id="kpiTodayDauSub">Unique visitors (UTC)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Today Pageviews</div>
+        <div class="kpi-val" id="kpiTodayPv">-</div>
+        <div class="kpi-sub" id="kpiTodayBots">0 bots filtered</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Today Scans</div>
+        <div class="kpi-val" id="kpiTodayScans">-</div>
+        <div class="kpi-sub" id="kpiTodayClicks">0 short-link clicks</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">7-Day Avg DAU</div>
+        <div class="kpi-val" id="kpi7dAvgDau">-</div>
+        <div class="kpi-sub" id="kpi7dPv">0 pageviews in 7d</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">30-Day Pageviews</div>
+        <div class="kpi-val" id="kpi30dPv">-</div>
+        <div class="kpi-sub" id="kpi30dScans">0 scans in 30d</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Paid Conversions</div>
+        <div class="kpi-val" id="kpiConv">-</div>
+        <div class="kpi-sub" id="kpiCheckouts">0 checkouts (all time)</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Daily Unique Visitors (DAU) &amp; Pageviews</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+          <div class="legend">
+            <span><i class="leg-dot" style="background:#0b0d21;"></i>DAU</span>
+            <span><i class="leg-dot" style="background:#e63e26;"></i>Pageviews</span>
+          </div>
+          <div class="hover-readout" id="chartReadout">Hover a day to inspect</div>
+        </div>
+      </div>
+      <div class="chart-wrap" id="chartWrap"></div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-head">
+          <div class="card-title" id="sourcesTitle">Traffic Sources (30D)</div>
+          <span class="badge">UTM &amp; Referrer</span>
+        </div>
+        <div class="bar-list" id="sourcesList"></div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-head">
+          <div class="card-title" id="pagesTitle">Top Pages (30D)</div>
+          <span class="badge">Human HTML Hits</span>
+        </div>
+        <div class="bar-list" id="pagesList"></div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:20px;">
+      <div class="card-head">
+        <div class="card-title">Daily Breakdown (UTC)</div>
+        <span class="badge" id="botSummaryBadge">0 bots excluded</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date (UTC)</th>
+              <th class="num">DAU</th>
+              <th class="num">Pageviews</th>
+              <th class="num">Scans</th>
+              <th class="num">Checkouts</th>
+              <th class="num">Conversions</th>
+              <th class="num">AI Reviews</th>
+              <th class="num">Short Links</th>
+              <th class="num">Bots Filtered</th>
+              <th>Top Source</th>
+            </tr>
+          </thead>
+          <tbody id="dailyBody"></tbody>
+        </table>
+      </div>
+      <div class="footnote">
+        <span>Privacy: No raw IP addresses are stored. Daily visitors are deduplicated with a salted SHA-256 hash.</span>
+        <span id="storagePathNote"></span>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let currentDays = 30;
+
+    function fmt(n) {
+      return Number(n || 0).toLocaleString('en-US');
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function renderBarList(el, items, color) {
+      if (!items || !items.length) {
+        el.innerHTML = '<div class="empty">No human traffic recorded in this window yet.</div>';
+        return;
+      }
+      const maxVal = Math.max(1, ...items.map((x) => x.count));
+      el.innerHTML = items.map((item) => {
+        const pct = Math.max(3, Math.round((item.count / maxVal) * 100));
+        return `
+          <div>
+            <div class="bar-row">
+              <div class="bar-meta"><span class="bar-name">${escapeHtml(item.name)}</span></div>
+              <div class="bar-count">${fmt(item.count)}</div>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color};"></div></div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderChart(daily) {
+      const wrap = document.getElementById('chartWrap');
+      const readout = document.getElementById('chartReadout');
+      const W = 1080, H = 270;
+      const pad = { top: 20, right: 20, bottom: 38, left: 46 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const maxY = Math.max(5, ...daily.map((d) => Math.max(d.pageviews, d.dau)));
+      const ticks = 4;
+      const n = Math.max(1, daily.length);
+      const step = plotW / n;
+      const barW = Math.max(4, Math.min(28, step * 0.56));
+
+      let gridSvg = '';
+      for (let i = 0; i <= ticks; i++) {
+        const v = Math.round((maxY * i) / ticks);
+        const y = pad.top + plotH - (plotH * i) / ticks;
+        gridSvg += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#ebedf5" stroke-width="1" />`;
+        gridSvg += `<text x="${pad.left - 10}" y="${y + 4}" text-anchor="end" font-family="Geist Mono, monospace" font-size="11" fill="#68708d">${v}</text>`;
+      }
+
+      const xLabelEvery = Math.max(1, Math.ceil(n / 10));
+      let barsSvg = '';
+      let linePts = [];
+      let dotsSvg = '';
+      let labelsSvg = '';
+      let hitSvg = '';
+
+      daily.forEach((d, idx) => {
+        const cx = pad.left + step * idx + step / 2;
+        const dauH = (d.dau / maxY) * plotH;
+        const pvY = pad.top + plotH - (d.pageviews / maxY) * plotH;
+        const barX = cx - barW / 2;
+        const barY = pad.top + plotH - dauH;
+        if (dauH > 0) {
+          barsSvg += `<rect x="${barX.toFixed(1)}" y="${barY.toFixed(1)}" width="${barW.toFixed(1)}" height="${dauH.toFixed(1)}" rx="3" fill="#0b0d21" opacity="0.92" />`;
+        } else {
+          barsSvg += `<rect x="${barX.toFixed(1)}" y="${(pad.top + plotH - 2).toFixed(1)}" width="${barW.toFixed(1)}" height="2" rx="1" fill="#dfe3f0" />`;
+        }
+        linePts.push(`${cx.toFixed(1)},${pvY.toFixed(1)}`);
+        dotsSvg += `<circle cx="${cx.toFixed(1)}" cy="${pvY.toFixed(1)}" r="${n > 45 ? 2.2 : 3.5}" fill="#e63e26" stroke="#ffffff" stroke-width="1.5" />`;
+
+        if (idx % xLabelEvery === 0 || idx === n - 1) {
+          const shortDate = d.date.slice(5);
+          labelsSvg += `<text x="${cx.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#68708d">${shortDate}</text>`;
+        }
+
+        hitSvg += `<rect class="chart-hit" data-idx="${idx}" x="${(pad.left + step * idx).toFixed(1)}" y="${pad.top}" width="${step.toFixed(1)}" height="${plotH}" fill="transparent" style="cursor:crosshair;" />`;
+      });
+
+      const lineSvg = linePts.length > 1
+        ? `<polyline points="${linePts.join(' ')}" fill="none" stroke="#e63e26" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />`
+        : '';
+
+      wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Daily active users and pageviews chart">${gridSvg}${barsSvg}${lineSvg}${dotsSvg}${labelsSvg}${hitSvg}</svg>`;
+
+      const latest = daily[daily.length - 1];
+      if (latest) {
+        readout.textContent = `${latest.date} · ${fmt(latest.dau)} DAU · ${fmt(latest.pageviews)} views`;
+      }
+
+      wrap.querySelectorAll('.chart-hit').forEach((el) => {
+        el.addEventListener('mouseenter', () => {
+          const d = daily[Number(el.getAttribute('data-idx'))];
+          if (!d) return;
+          readout.textContent = `${d.date} · ${fmt(d.dau)} DAU · ${fmt(d.pageviews)} views · ${fmt(d.scansTotal)} scans`;
+        });
+      });
+    }
+
+    async function loadMetrics(days) {
+      currentDays = days;
+      document.querySelectorAll('.seg button').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.days) === days);
+      });
+      document.getElementById('csvBtn').href = `/api/admin/metrics.csv?days=${days}`;
+      document.getElementById('sourcesTitle').textContent = `Traffic Sources (${days}D)`;
+      document.getElementById('pagesTitle').textContent = `Top Pages (${days}D)`;
+
+      const res = await fetch(`/api/admin/metrics?days=${days}`, { cache: 'no-store' });
+      if (res.status === 401) {
+        window.location.reload();
+        return;
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      const badge = document.getElementById('storageBadge');
+      if (data.storage?.persistent) {
+        badge.textContent = 'Persistent Volume';
+        badge.className = 'badge badge-persist';
+      } else {
+        badge.textContent = 'Ephemeral Tmp';
+        badge.className = 'badge badge-ephemeral';
+      }
+      document.getElementById('storagePathNote').textContent = `Store: ${data.storage?.path || ''}`;
+      document.getElementById('updatedMeta').textContent = `Updated ${new Date(data.generatedAt).toISOString().replace('T', ' ').slice(0, 19)} UTC`;
+
+      document.getElementById('kpiTodayDau').textContent = fmt(data.today.dau);
+      document.getElementById('kpiTodayPv').textContent = fmt(data.today.pageviews);
+      document.getElementById('kpiTodayBots').textContent = `${fmt(data.today.botHits)} bots filtered`;
+      document.getElementById('kpiTodayScans').textContent = fmt(data.today.scansTotal);
+      document.getElementById('kpiTodayClicks').textContent = `${fmt(data.today.shortLinkClicks)} short-link clicks`;
+      document.getElementById('kpi7dAvgDau').textContent = data.last7d.avgDau;
+      document.getElementById('kpi7dPv').textContent = `${fmt(data.last7d.pageviews)} pageviews in 7d`;
+      document.getElementById('kpi30dPv').textContent = fmt(data.last30d.pageviews);
+      document.getElementById('kpi30dScans').textContent = `${fmt(data.last30d.scansTotal)} scans in 30d`;
+      document.getElementById('kpiConv').textContent = fmt(data.allTime.paidConversions);
+      document.getElementById('kpiCheckouts').textContent = `${fmt(data.allTime.checkoutsStarted)} checkouts (all time)`;
+      document.getElementById('botSummaryBadge').textContent = `${fmt(data.window.botHits)} bots excluded (${days}D)`;
+
+      renderChart(data.daily);
+      renderBarList(document.getElementById('sourcesList'), data.window.topSources, '#3730a3');
+      renderBarList(document.getElementById('pagesList'), data.window.topPages, '#0b0d21');
+
+      const tbody = document.getElementById('dailyBody');
+      tbody.innerHTML = [...data.daily].reverse().map((r) => `
+        <tr>
+          <td>${escapeHtml(r.date)}</td>
+          <td class="num"><strong>${fmt(r.dau)}</strong></td>
+          <td class="num">${fmt(r.pageviews)}</td>
+          <td class="num">${fmt(r.scansTotal)}</td>
+          <td class="num">${fmt(r.checkoutsStarted)}</td>
+          <td class="num">${fmt(r.paidConversions)}</td>
+          <td class="num">${fmt(r.aiReviews)}</td>
+          <td class="num">${fmt(r.shortLinkClicks)}</td>
+          <td class="num" style="color:#68708d;">${fmt(r.botHits)}</td>
+          <td><span class="pill-src">${escapeHtml(r.topSource)}</span></td>
+        </tr>`).join('');
+    }
+
+    document.querySelectorAll('.seg button').forEach((btn) => {
+      btn.addEventListener('click', () => loadMetrics(Number(btn.dataset.days)));
+    });
+    document.getElementById('refreshBtn').addEventListener('click', () => loadMetrics(currentDays));
+    loadMetrics(currentDays).catch((err) => {
+      document.getElementById('updatedMeta').textContent = `Error: ${err.message}`;
+    });
+  </script>
+</body>
+</html>
