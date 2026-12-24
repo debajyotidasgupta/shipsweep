@@ -1825,6 +1825,64 @@ function renderResults(scanId, report, { scroll = false, unlocked = true, tier =
   }
 }
 
+const X_CONV_SENT_KEY = 'ss_x_conv_sent_ids';
+const X_PLAN_PRICES = {
+  pro: { name: 'Pro', monthly: 15.0, annual: 139.0 },
+  studio: { name: 'Studio', monthly: 35.0, annual: 329.0 },
+  scale: { name: 'Scale', monthly: 99.0, annual: 929.0 },
+};
+
+function trackXPurchaseConversion({ plan, interval, conversionId, email } = {}) {
+  const convId = String(conversionId || '').trim();
+  if (!convId || /^\{/.test(convId)) return false;
+
+  try {
+    const raw = localStorage.getItem(X_CONV_SENT_KEY);
+    const sent = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(sent) && sent.includes(convId)) return false;
+  } catch { /* ignore storage errors */ }
+
+  if (typeof window.twq !== 'function') return false;
+
+  const rawPlan = String(plan || '').trim().toLowerCase();
+  const planId = Object.prototype.hasOwnProperty.call(X_PLAN_PRICES, rawPlan) ? rawPlan : 'pro';
+  const billingInterval = String(interval || '').trim().toLowerCase() === 'monthly' ? 'monthly' : 'annual';
+  const meta = X_PLAN_PRICES[planId];
+  const priceUsd = meta[billingInterval];
+  const emailAddress =
+    String(email || '').trim() ||
+    state.clerkUser?.primaryEmailAddress?.emailAddress ||
+    state.clerkUser?.emailAddresses?.[0]?.emailAddress ||
+    null;
+
+  window.twq('event', 'tw-rocza-roe78', {
+    value: priceUsd,
+    currency: 'USD',
+    contents: [
+      {
+        content_type: 'subscription',
+        content_id: `${planId}_${billingInterval}`,
+        content_name: `ShipSweep ${meta.name} (${billingInterval === 'monthly' ? 'Monthly' : 'Annual'})`,
+        content_price: priceUsd,
+        num_items: 1,
+        content_group_id: planId,
+      },
+    ],
+    conversion_id: convId,
+    email_address: emailAddress,
+    phone_number: null,
+  });
+
+  try {
+    const raw = localStorage.getItem(X_CONV_SENT_KEY);
+    const prev = raw ? JSON.parse(raw) : [];
+    const next = Array.isArray(prev) ? [...prev.filter((x) => x !== convId), convId].slice(-50) : [convId];
+    localStorage.setItem(X_CONV_SENT_KEY, JSON.stringify(next));
+  } catch { /* ignore storage errors */ }
+
+  return true;
+}
+
 // Verify Polar checkout with automatic retry polling (handles 1-5s confirmation latency cleanly)
 async function pollVerifyPayment(scanId, sessionId) {
   const maxAttempts = 8;
@@ -1865,13 +1923,22 @@ window.addEventListener('DOMContentLoaded', async () => {
   const unlockedId = params.get('unlocked');
   const subscribed = params.get('subscribed');
   const sessionId = params.get('session_id');
+  const planParam = params.get('plan');
+  const intervalParam = params.get('interval');
   const cancelledScan = params.get('scan');
 
   // 1a. Returning from direct pricing-card subscription checkout (no scan attached yet)
   if (subscribed === '1') {
     const studio = $('studio');
     if (studio) studio.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    await refreshAccountBilling({ fresh: true });
+    const billingRes = await refreshAccountBilling({ fresh: true });
+    if ((sessionId && !/^\{/.test(sessionId)) || billingRes?.billing?.active) {
+      trackXPurchaseConversion({
+        plan: planParam || billingRes?.billing?.planId || 'pro',
+        interval: intervalParam || billingRes?.billing?.interval || 'annual',
+        conversionId: sessionId || (billingRes?.billing?.subscriptionId ? `sub_${billingRes.billing.subscriptionId}` : ''),
+      });
+    }
     setStatus('Subscription active! Your account is unlocked automatically across all sweeps. Manage or cancel anytime under Billing.');
     window.history.replaceState({}, '', '/#studio');
     runSampleScan({ scrollToStudio: false, silent: true });
@@ -1885,6 +1952,11 @@ window.addEventListener('DOMContentLoaded', async () => {
     const data = await pollVerifyPayment(unlockedId, sessionId);
     await refreshAccountBilling({ fresh: true });
     if (data && data.needsReupload && data.creditToken) {
+      trackXPurchaseConversion({
+        plan: data.tier?.id || planParam || 'pro',
+        interval: intervalParam || 'annual',
+        conversionId: sessionId,
+      });
       setPendingCredit(data.creditToken);
       setStatus(data.message || 'Subscription verified! Re-upload your repo to unlock immediately.');
       window.history.replaceState({}, '', '/#studio');
@@ -1892,6 +1964,11 @@ window.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     if (data && data.unlocked && data.report) {
+      trackXPurchaseConversion({
+        plan: data.tier?.id || planParam || 'pro',
+        interval: intervalParam || 'annual',
+        conversionId: sessionId,
+      });
       saveLastScanSession(data.scanId, { unlocked: true, isSample: false, receiptToken: data.receiptToken });
       setStatus('Subscription verified! Full artifacts & Detailed AI Review unlocked. Manage or cancel anytime under Billing.');
       renderResults(data.scanId, data.report, { scroll: true, unlocked: true, tier: data.tier, isSample: false });
