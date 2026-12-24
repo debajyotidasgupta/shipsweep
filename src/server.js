@@ -105,7 +105,7 @@ function isAdminMetricsAuthorized(req) {
 }
 
 function injectGa4Snippet(html, ga4Id) {
-  if (!ga4Id || !html.includes('</head>') || html.includes('googletagmanager.com/gtag/js')) {
+  if (!ga4Id || !html.includes('</head>') || html.includes('googletagmanager.com/')) {
     return html;
   }
   const snippet = [
@@ -136,12 +136,9 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  const ga4Id = getGa4Id();
-  const gaScript = ga4Id ? ' https://www.googletagmanager.com' : '';
-  const gaConnect = ga4Id ? ' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com' : '';
   res.setHeader(
     'Content-Security-Policy',
-    `default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh https://static.ads-twitter.com https://analytics.twitter.com${gaScript} https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://in.heycatch.ai https://analytics.twitter.com https://t.co https://static.ads-twitter.com${gaConnect} https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://api.polar.sh https://sandbox-api.polar.sh; frame-src 'self' https://clerk.shipsweep.reveolabs.com https://challenges.cloudflare.com; worker-src 'self' blob:;`
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh https://www.googletagmanager.com https://static.ads-twitter.com https://analytics.twitter.com https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://in.heycatch.ai https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://analytics.twitter.com https://t.co https://static.ads-twitter.com https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://api.polar.sh https://sandbox-api.polar.sh; frame-src 'self' https://clerk.shipsweep.reveolabs.com https://challenges.cloudflare.com; worker-src 'self' blob:;"
   );
   if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

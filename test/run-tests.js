@@ -714,15 +714,20 @@ await test('First-party daily metrics: DAU dedup, bot filter, disk persistence, 
     const unauth = await fetch(`${base}/api/admin/metrics`);
     assert.equal(unauth.status, 401, 'Unauthenticated /api/admin/metrics must return 401');
 
-    // GA4 injection + CSP when GA4_MEASUREMENT_ID is set
+    // GTM tag presence, CSP allowlist & no double-tagging even when GA4_MEASUREMENT_ID is set
     const home1 = await fetch(`${base}/?utm_source=x`, {
       headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36' },
     });
     assert.equal(home1.status, 200);
     const home1Csp = home1.headers.get('content-security-policy') || '';
-    assert.ok(home1Csp.includes('https://www.googletagmanager.com'), 'CSP must include googletagmanager when GA4_MEASUREMENT_ID set');
+    assert.ok(home1Csp.includes('https://www.googletagmanager.com'), 'CSP must include googletagmanager');
     const home1Html = await home1.text();
-    assert.ok(home1Html.includes('G-TEST123456'), 'HTML must inject GA4 snippet when GA4_MEASUREMENT_ID set');
+    assert.ok(home1Html.includes('https://www.googletagmanager.com/gtm.js?id=GTM-K7CVS5ZD'), 'HTML must include GTM-K7CVS5ZD');
+    assert.equal(
+      (home1Html.match(/googletagmanager\.com\//g) || []).length,
+      1,
+      'Must have exactly 1 Google tag even when GA4_MEASUREMENT_ID is set'
+    );
 
     // Same IP + UA -> same DAU, incremented pageview
     await fetch(`${base}/compare`, {
