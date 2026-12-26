@@ -138,7 +138,7 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh https://www.googletagmanager.com https://static.ads-twitter.com https://analytics.twitter.com https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://in.heycatch.ai https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://analytics.twitter.com https://t.co https://static.ads-twitter.com https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://api.polar.sh https://sandbox-api.polar.sh; frame-src 'self' https://clerk.shipsweep.reveolabs.com https://challenges.cloudflare.com; worker-src 'self' blob:;"
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh https://www.googletagmanager.com https://bzrcdn.openai.com https://static.ads-twitter.com https://analytics.twitter.com https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://in.heycatch.ai https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://bzrcdn.openai.com https://bzr.openai.com https://analytics.twitter.com https://t.co https://static.ads-twitter.com https://clerk.shipsweep.reveolabs.com https://*.clerk.accounts.dev https://*.clerk.com https://api.polar.sh https://sandbox-api.polar.sh; frame-src 'self' https://clerk.shipsweep.reveolabs.com https://challenges.cloudflare.com; worker-src 'self' blob:;"
   );
   if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -612,9 +612,59 @@ app.get('/api/admin/metrics.csv', rateLimit(60, 10 * 60 * 1000, 'admin-metrics-c
   return res.send(formatMetricsCsv(days));
 });
 
+async function sendOpenAiCapiEvent(type = 'app_opened', opts = {}) {
+  const apiKey = String(process.env.OPENAI_ADS_CAPI_KEY || '').trim();
+  const pixelId = String(process.env.OPENAI_ADS_PIXEL_ID || 'Piux2ERPDaEKrnUAVcpBXA').trim();
+  const actionSource = String(process.env.OPENAI_ADS_ACTION_SOURCE || 'mobile_app').trim();
+  if (!apiKey || !pixelId) return;
+  const id = opts.eventId || crypto.randomUUID();
+  try {
+    const resp = await fetch(`https://bzr.openai.com/v1/events?pid=${encodeURIComponent(pixelId)}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        validate_only: false,
+        events: [
+          {
+            id,
+            type,
+            timestamp_ms: Date.now(),
+            action_source: actionSource,
+            data: { type: 'customer_action' },
+          },
+        ],
+      }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!resp.ok) {
+      console.warn(`OpenAI CAPI ${type} returned HTTP ${resp.status}`);
+    }
+  } catch (err) {
+    console.warn(`OpenAI CAPI ${type} failed:`, err?.message || err);
+  }
+}
+
+function trackAppOpenedIfNeeded(req, res, next) {
+  try {
+    const ua = String(req.headers['user-agent'] || '');
+    const isBot = /bot|crawler|spider|headless|curl|wget|uptime|monitor/i.test(ua);
+    const cookieHeader = String(req.headers.cookie || '');
+    const alreadyTracked = /(?:^|;\s*)ss_oai_open=1(?:;|$)/.test(cookieHeader);
+    if (!isBot && !alreadyTracked) {
+      const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+      res.append('Set-Cookie', `ss_oai_open=1; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400${isHttps ? '; Secure' : ''}`);
+      void sendOpenAiCapiEvent('app_opened');
+    }
+  } catch {}
+  next();
+}
+
 attachClerkMiddleware(app);
-app.get('/', sendCompressedPublicFile('index.html'));
-app.get('/dashboard', sendCompressedPublicFile('dashboard.html'));
+app.get('/', trackAppOpenedIfNeeded, sendCompressedPublicFile('index.html'));
+app.get('/dashboard', trackAppOpenedIfNeeded, sendCompressedPublicFile('dashboard.html'));
 app.get('/affiliates', sendCompressedPublicFile('affiliates.html'));
 app.get('/compare', sendCompressedPublicFile('compare.html'));
 app.get('/checklist', sendCompressedPublicFile('checklist.html'));
