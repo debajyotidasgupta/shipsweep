@@ -1040,7 +1040,9 @@ app.post('/api/scan/sample', rateLimit(60), async (req, res) => {
     const opts = { ...parseOptions(req.body), projectName: 'vibe-saas-demo' };
     const result = await runPipeline(SAMPLE_REPO_FILES, opts);
     const { id, tier, unlocked } = await saveScanWithAccess(result, { isSample: true });
-    recordEvent(req, 'scan', 'sample');
+    if (!req.body?.preload) {
+      recordEvent(req, 'scan', 'sample');
+    }
     res.json({ scanId: id, tier, unlocked, isSample: true, billingEnabled: isBillingEnabled(), report: sanitizeReportForClient(result.report, { unlocked: true, isSample: true }) });
   } catch (err) {
     res.status(500).json({ error: err.message || 'Sample scan failed.' });

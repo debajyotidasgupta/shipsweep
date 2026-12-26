@@ -207,7 +207,7 @@ async function runSampleScan({ scrollToStudio = true, silent = false } = {}) {
       const res = await fetch('/api/scan/sample', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(getOptions()),
+        body: JSON.stringify({ ...getOptions(), preload: Boolean(silent) }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Sample scan failed');
