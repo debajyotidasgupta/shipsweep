@@ -449,6 +449,17 @@ app.post('/api/webhook/polar', express.raw({ type: 'application/json', limit: '1
       recordEvent(req, 'conversion');
     }
 
+    if (type === 'subscription.active') {
+      const subId = evt.data?.id || checkoutId || '';
+      const publicBase = String(process.env.PUBLIC_URL || 'https://shipsweep.reveolabs.com').replace(/\/+$/, '');
+      void sendOpenAiCapiEvent('subscription_created', {
+        eventId: subId ? `oai_sub_${subId}` : undefined,
+        actionSource: 'web',
+        sourceUrl: `${publicBase}/dashboard`,
+        dataType: 'plan_enrollment',
+      });
+    }
+
     if (isPaidEvent && extUserId) {
       await analytics.setIdentity(extUserId, { plan: paidTier });
       if (type === 'subscription.active') {
@@ -471,8 +482,18 @@ app.post('/api/webhook/dodo', express.raw({ type: 'application/json', limit: '1m
     const evt = JSON.parse(rawBody);
     const checkoutId = evt.data?.payment_id || evt.data?.checkout_session_id || null;
     const scanId = evt.data?.metadata?.scanId || resolveScanIdByCheckout(checkoutId);
-    if (scanId && evt.type === 'payment.succeeded') {
+    const isPaid = evt.type === 'payment.succeeded';
+    if (scanId && isPaid) {
       unlockScanEntry(scanId, checkoutId);
+    }
+    if (isPaid) {
+      const publicBase = String(process.env.PUBLIC_URL || 'https://shipsweep.reveolabs.com').replace(/\/+$/, '');
+      void sendOpenAiCapiEvent('subscription_created', {
+        eventId: checkoutId ? `oai_sub_${checkoutId}` : undefined,
+        actionSource: 'web',
+        sourceUrl: `${publicBase}/dashboard`,
+        dataType: 'plan_enrollment',
+      });
     }
     return res.json({ received: true });
   } catch {
@@ -492,6 +513,13 @@ app.post('/api/webhook/stripe', express.raw({ type: 'application/json', limit: '
       const checkoutId = evt.data?.object?.id || null;
       const scanId = evt.data?.object?.metadata?.scanId || resolveScanIdByCheckout(checkoutId);
       if (scanId) unlockScanEntry(scanId, checkoutId);
+      const publicBase = String(process.env.PUBLIC_URL || 'https://shipsweep.reveolabs.com').replace(/\/+$/, '');
+      void sendOpenAiCapiEvent('subscription_created', {
+        eventId: checkoutId ? `oai_sub_${checkoutId}` : undefined,
+        actionSource: 'web',
+        sourceUrl: `${publicBase}/dashboard`,
+        dataType: 'plan_enrollment',
+      });
     }
     return res.json({ received: true });
   } catch {
@@ -615,9 +643,19 @@ app.get('/api/admin/metrics.csv', rateLimit(60, 10 * 60 * 1000, 'admin-metrics-c
 async function sendOpenAiCapiEvent(type = 'app_opened', opts = {}) {
   const apiKey = String(process.env.OPENAI_ADS_CAPI_KEY || '').trim();
   const pixelId = String(process.env.OPENAI_ADS_PIXEL_ID || 'Piux2ERPDaEKrnUAVcpBXA').trim();
-  const actionSource = String(process.env.OPENAI_ADS_ACTION_SOURCE || 'mobile_app').trim();
+  const actionSource = String(opts.actionSource || process.env.OPENAI_ADS_ACTION_SOURCE || 'mobile_app').trim();
+  const dataType = String(opts.dataType || 'customer_action').trim();
+  const sourceUrl = opts.sourceUrl ? String(opts.sourceUrl).trim() : '';
   if (!apiKey || !pixelId) return;
   const id = opts.eventId || crypto.randomUUID();
+  const eventObj = {
+    id,
+    type,
+    timestamp_ms: Date.now(),
+    action_source: actionSource,
+    data: { type: dataType },
+  };
+  if (sourceUrl) eventObj.source_url = sourceUrl;
   try {
     const resp = await fetch(`https://bzr.openai.com/v1/events?pid=${encodeURIComponent(pixelId)}`, {
       method: 'POST',
@@ -627,15 +665,7 @@ async function sendOpenAiCapiEvent(type = 'app_opened', opts = {}) {
       },
       body: JSON.stringify({
         validate_only: false,
-        events: [
-          {
-            id,
-            type,
-            timestamp_ms: Date.now(),
-            action_source: actionSource,
-            data: { type: 'customer_action' },
-          },
-        ],
+        events: [eventObj],
       }),
       signal: AbortSignal.timeout(5000),
     });
@@ -992,6 +1022,12 @@ app.post('/api/checkout', rateLimit(20), async (req, res) => {
       attachCheckoutId(entry.id, session.sessionId);
     }
     recordEvent(req, 'checkout');
+    void sendOpenAiCapiEvent('checkout_started', {
+      eventId: session.sessionId ? `oai_chk_${session.sessionId}` : undefined,
+      actionSource: 'web',
+      sourceUrl: String(req.headers.referer || `${origin}/`),
+      dataType: 'contents',
+    });
     return res.json(session);
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Failed to start subscription checkout.' });
@@ -1281,6 +1317,12 @@ app.post('/api/scan/:id/checkout', rateLimit(20), async (req, res) => {
     });
     if (session.sessionId) attachCheckoutId(req.params.id, session.sessionId);
     recordEvent(req, 'checkout');
+    void sendOpenAiCapiEvent('checkout_started', {
+      eventId: session.sessionId ? `oai_chk_${session.sessionId}` : undefined,
+      actionSource: 'web',
+      sourceUrl: String(req.headers.referer || `${origin}/`),
+      dataType: 'contents',
+    });
     res.json(session);
   } catch (err) {
     res.status(500).json({ error: err.message || 'Failed to start checkout.' });
