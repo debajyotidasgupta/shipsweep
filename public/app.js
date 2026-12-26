@@ -12,6 +12,7 @@ const state = {
   accountBilling: null,
   accountAiUsage: null,
   pendingCheckout: null,
+  pendingSignIn: null,
   licenseKey: '',
   licenseInfo: null,
   sevFilter: 'all',
@@ -213,7 +214,14 @@ async function runSampleScan({ scrollToStudio = true, silent = false } = {}) {
       if (!res.ok) throw new Error(json.error || 'Sample scan failed');
       return json;
     }, silent);
-    if (!silent) setStatus(`Sweep complete in ${data.report.meta.durationMs} ms · $0.00 AI tokens spent.`);
+    if (!silent) {
+      setStatus(`Sweep complete in ${data.report.meta.durationMs} ms · $0.00 AI tokens spent.`);
+      hcTrack('scan_completed', {
+        mode: 'sample',
+        score: data.report?.score,
+        findings: data.report?.summary?.totalFindings,
+      });
+    }
     renderResults(data.scanId, data.report, { scroll: scrollToStudio, unlocked: data.unlocked !== false, tier: data.tier, isSample: true });
   } catch (err) {
     setStatus(err.message, true);
@@ -522,11 +530,56 @@ function closeBillingModal() {
   if ($('bmCancelConfirm')) $('bmCancelConfirm').hidden = true;
 }
 
-function openClerkSignIn({ redirectToDashboard = true } = {}) {
+function hcTrack(eventName, props = {}) {
+  try {
+    window.__heycatch?.trackEvent?.(eventName, props);
+  } catch { /* ignore */ }
+}
+
+function showAuthToast(msg) {
+  let el = document.getElementById('authLoadToast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'authLoadToast';
+    el.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#0b0d21;color:#fff;border:1px solid rgba(255,255,255,0.22);padding:10px 18px;font:500 13px/1.4 Geist,sans-serif;box-shadow:0 14px 36px rgba(0,0,0,0.35);max-width:92vw;text-align:center;';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(showAuthToast._t);
+  showAuthToast._t = setTimeout(() => { el.hidden = true; }, 5000);
+}
+
+function restoreSignInButton(btn) {
+  if (!btn) return;
+  if (btn.dataset.origLabel) btn.textContent = btn.dataset.origLabel;
+  btn.disabled = false;
+}
+
+function showInAppAuthHintIfNeeded() {
+  if (!/Instagram|FBAN|FBAV|TikTok|Line\/|Twitter|MicroMessenger/i.test(navigator.userAgent || '')) return;
+  if (document.getElementById('inAppAuthHint')) return;
+  const bar = document.createElement('div');
+  bar.id = 'inAppAuthHint';
+  bar.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;align-items:center;gap:12px;background:#0b0d21;color:#fff;border:1px solid rgba(255,255,255,0.24);padding:10px 14px;font:500 13px/1.35 Geist,sans-serif;box-shadow:0 14px 36px rgba(0,0,0,0.4);max-width:94vw;';
+  bar.innerHTML = '<span>In an in-app browser? Use Email sign-in below, or open in Safari/Chrome for Google sign-in.</span><button type="button" aria-label="Dismiss" style="background:none;border:0;color:#fff;font-size:18px;line-height:1;cursor:pointer;padding:0 2px;">×</button>';
+  bar.querySelector('button').addEventListener('click', () => bar.remove());
+  document.body.appendChild(bar);
+}
+
+function openClerkSignIn({ redirectToDashboard = true, triggerBtn = null } = {}) {
+  hcTrack('signin_opened', { source: triggerBtn?.id || 'programmatic' });
+  showInAppAuthHintIfNeeded();
   if (!window.Clerk || !state.clerkReady) {
-    setStatus('Account sign-in is initializing. Please try again in a moment.', true);
+    state.pendingSignIn = { redirectToDashboard, triggerBtn };
+    if (triggerBtn) {
+      if (!triggerBtn.dataset.origLabel) triggerBtn.dataset.origLabel = triggerBtn.textContent;
+      triggerBtn.textContent = 'Opening…';
+      triggerBtn.disabled = true;
+    }
     return;
   }
+  restoreSignInButton(triggerBtn);
   state.redirectAfterSignIn = Boolean(redirectToDashboard);
   window.Clerk.openSignIn({
     appearance: {
@@ -539,14 +592,14 @@ function openClerkSignIn({ redirectToDashboard = true } = {}) {
   });
 }
 
-$('navSignInBtn')?.addEventListener('click', () => openClerkSignIn({ redirectToDashboard: true }));
-$('studioSignInBtn')?.addEventListener('click', () => {
-  openClerkSignIn({ redirectToDashboard: !state.scanId || state.isSample });
+$('navSignInBtn')?.addEventListener('click', (e) => openClerkSignIn({ redirectToDashboard: true, triggerBtn: e.currentTarget }));
+$('studioSignInBtn')?.addEventListener('click', (e) => {
+  openClerkSignIn({ redirectToDashboard: !state.scanId || state.isSample, triggerBtn: e.currentTarget });
 });
 $('navBillingBtn')?.addEventListener('click', openBillingModal);
-$('studioBillingBtn')?.addEventListener('click', () => {
+$('studioBillingBtn')?.addEventListener('click', (e) => {
   if (state.clerkUser) openBillingModal();
-  else openClerkSignIn();
+  else openClerkSignIn({ triggerBtn: e.currentTarget });
 });
 $('bmCloseBtn')?.addEventListener('click', closeBillingModal);
 $('billingModal')?.addEventListener('click', (e) => {
@@ -733,6 +786,7 @@ async function handleClerkStateChange() {
     if (hcName) hcProps.name = hcName;
     const hcOnce = user?.createdAt ? { signup_date: new Date(user.createdAt).toISOString() } : undefined;
     window.__heycatch?.setIdentity(userId, hcProps, hcOnce);
+    hcTrack('signin_completed', { plan: hcPlan });
 
     // If user clicked Subscribe while logged out, fire sign-up conversion and allow beacons to flush before checkout redirect
     if (state.pendingCheckout) {
@@ -801,7 +855,15 @@ async function initClerkAuth() {
       ),
     ]);
 
-    if (!window.Clerk) return;
+    if (!window.Clerk) {
+      if (state.pendingSignIn) {
+        const pending = state.pendingSignIn;
+        state.pendingSignIn = null;
+        restoreSignInButton(pending.triggerBtn);
+        showAuthToast('Sign-in could not load right now. Please refresh and try again.');
+      }
+      return;
+    }
     const loadOpts = window.__internal_ClerkUICtor
       ? { ui: { ClerkUI: window.__internal_ClerkUICtor } }
       : {};
@@ -809,7 +871,18 @@ async function initClerkAuth() {
     state.clerkReady = true;
     window.Clerk.addListener(handleClerkStateChange);
     await handleClerkStateChange();
+    if (state.pendingSignIn) {
+      const pending = state.pendingSignIn;
+      state.pendingSignIn = null;
+      openClerkSignIn(pending);
+    }
   } catch {
+    if (state.pendingSignIn) {
+      const pending = state.pendingSignIn;
+      state.pendingSignIn = null;
+      restoreSignInButton(pending.triggerBtn);
+      showAuthToast('Sign-in could not load right now. Please refresh and try again.');
+    }
     // Graceful degradation if Clerk DNS/CDN is not yet reachable
   }
 }
@@ -994,6 +1067,7 @@ async function startSubscriptionCheckout({ plan, interval, scanId = '', buttonEl
     buttonEl.textContent = 'Opening Checkout…';
   }
   try {
+    hcTrack('checkout_started', { plan, interval: interval || state.billingInterval });
     const endpoint = scanId ? `/api/scan/${encodeURIComponent(scanId)}/checkout` : '/api/checkout';
     const res = await fetch(endpoint, {
       method: 'POST',
@@ -1106,6 +1180,7 @@ $('scanZipBtn').addEventListener('click', async () => {
     }
     saveLastScanSession(data.scanId, { unlocked: data.unlocked, isSample: false, receiptToken: data.receiptToken });
     renderResults(data.scanId, data.report, { scroll: true, unlocked: data.unlocked !== false, tier: data.tier, isSample: false });
+    hcTrack('scan_completed', { mode: 'zip', score: data.report?.score, findings: data.report?.summary?.totalFindings });
   } catch (err) {
     setStatus(err.message, true);
   }
@@ -1153,6 +1228,7 @@ async function triggerGithubScan() {
     }
     saveLastScanSession(data.scanId, { unlocked: data.unlocked, isSample: false, receiptToken: data.receiptToken });
     renderResults(data.scanId, data.report, { scroll: true, unlocked: data.unlocked !== false, tier: data.tier, isSample: false });
+    hcTrack('scan_completed', { mode: 'github', score: data.report?.score, findings: data.report?.summary?.totalFindings });
   } catch (err) {
     setStatus(err.message, true);
   }
@@ -1198,6 +1274,7 @@ async function triggerLiveUrlProbe() {
     }
     saveLastScanSession(data.scanId, { unlocked: data.unlocked, isSample: false, receiptToken: data.receiptToken });
     renderResults(data.scanId, data.report, { scroll: true, unlocked: data.unlocked !== false, tier: data.tier, isSample: false });
+    hcTrack('scan_completed', { mode: 'url', score: data.report?.score, findings: data.report?.summary?.totalFindings });
   } catch (err) {
     setStatus(err.message, true);
   }
@@ -1908,13 +1985,20 @@ function trackXPurchaseConversion({ plan, interval, conversionId, email } = {}) 
     if (Array.isArray(sent) && sent.includes(convId)) return false;
   } catch { /* ignore storage errors */ }
 
-  if (typeof window.twq !== 'function') return false;
-
   const rawPlan = String(plan || '').trim().toLowerCase();
   const planId = Object.prototype.hasOwnProperty.call(X_PLAN_PRICES, rawPlan) ? rawPlan : 'pro';
   const billingInterval = String(interval || '').trim().toLowerCase() === 'monthly' ? 'monthly' : 'annual';
   const meta = X_PLAN_PRICES[planId];
   const priceUsd = meta[billingInterval];
+
+  hcTrack('purchase_completed', {
+    plan: planId,
+    interval: billingInterval,
+    value: priceUsd,
+    currency: 'USD',
+  });
+
+  if (typeof window.twq !== 'function') return false;
   const emailAddress =
     String(email || '').trim() ||
     state.clerkUser?.primaryEmailAddress?.emailAddress ||
@@ -2094,3 +2178,26 @@ $('verifyCopyBtn')?.addEventListener('click', async () => {
     setTimeout(() => { if ($('verifyCopyBtn')) $('verifyCopyBtn').textContent = 'Copy'; }, 1400);
   } catch { /* ignore */ }
 });
+
+// Track pricing section views once per page load (IntersectionObserver + nav clicks)
+(function initPricingViewTracking() {
+  let sent = false;
+  const mark = (source) => {
+    if (sent) return;
+    sent = true;
+    hcTrack('pricing_viewed', { source });
+  };
+  document.querySelectorAll('a[href="#pricing"]').forEach((a) => {
+    a.addEventListener('click', () => mark('nav_click'));
+  });
+  const el = document.getElementById('pricing');
+  if (el && typeof IntersectionObserver === 'function') {
+    const obs = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        mark('scroll');
+        obs.disconnect();
+      }
+    }, { threshold: 0.25 });
+    obs.observe(el);
+  }
+})();

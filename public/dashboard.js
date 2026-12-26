@@ -430,6 +430,12 @@ function openClerkSignIn() {
   });
 }
 
+function hcTrack(eventName, props = {}) {
+  try {
+    window.__heycatch?.trackEvent?.(eventName, props);
+  } catch { /* ignore */ }
+}
+
 async function startCheckout(plan, buttonEl = null) {
   if (state.clerkReady && !state.clerkUser) {
     openClerkSignIn();
@@ -438,6 +444,7 @@ async function startCheckout(plan, buttonEl = null) {
   const orig = buttonEl ? buttonEl.textContent : '';
   if (buttonEl) { buttonEl.disabled = true; buttonEl.textContent = 'Opening Checkout...'; }
   try {
+    hcTrack('checkout_started', { plan, interval: state.billingInterval });
     const attachScanId = state.scanId && !state.isSample && !state.unlocked ? state.scanId : '';
     const endpoint = attachScanId ? `/api/scan/${encodeURIComponent(attachScanId)}/checkout` : '/api/checkout';
     const res = await fetch(endpoint, {
@@ -464,13 +471,20 @@ function trackXPurchaseConversion({ plan, interval, conversionId, email } = {}) 
     if (Array.isArray(sent) && sent.includes(convId)) return false;
   } catch { /* ignore */ }
 
-  if (typeof window.twq !== 'function') return false;
-
   const rawPlan = String(plan || '').trim().toLowerCase();
   const planId = Object.prototype.hasOwnProperty.call(X_PLAN_PRICES, rawPlan) ? rawPlan : 'pro';
   const billingInterval = String(interval || '').trim().toLowerCase() === 'monthly' ? 'monthly' : 'annual';
   const meta = X_PLAN_PRICES[planId];
   const priceUsd = meta[billingInterval];
+
+  hcTrack('purchase_completed', {
+    plan: planId,
+    interval: billingInterval,
+    value: priceUsd,
+    currency: 'USD',
+  });
+
+  if (typeof window.twq !== 'function') return false;
   const emailAddress =
     String(email || '').trim() ||
     state.clerkUser?.primaryEmailAddress?.emailAddress ||
