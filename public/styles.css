@@ -2647,3 +2647,75 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   .bench-kpi:last-child, .tm-step:last-child { border-bottom: none; }
   .vs-local-cmd code { max-width: 190px; }
 }
+
+/* ── Mobile & iPhone SE (<= 640px / <= 420px) Overhaul ─────────────────────── */
+@media (max-width: 640px) {
+  html, body { max-width: 100vw; overflow-x: hidden; }
+  .frame, .hdr-inner { padding-left: 16px; padding-right: 16px; border-left: none; border-right: none; }
+
+  /* Header & Touch Targets */
+  .hdr { height: 54px; }
+  .hdr-inner { gap: 8px; }
+  .hdr-right { gap: 8px; min-width: 0; }
+  .hdr-right .btn-solid, .hdr-right .btn-line { padding: 7px 11px; font-size: 12px; white-space: nowrap; }
+  .acct-pill { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Hero — fits headline, description, CTAs & CLI above the fold on 375x667 */
+  .hero { min-height: auto; }
+  .hero-inner { padding-top: 14px; }
+  .hero-top-meta { padding-bottom: 10px; gap: 6px; font-size: 9.5px; letter-spacing: 0.06em; }
+  .hero-top-meta > span:last-child { display: none; }
+  .hero-main { padding: 20px 0 22px; }
+  .hero-main h1 { font-size: clamp(36px, 10.5vw, 48px); line-height: 1.0; margin-bottom: 14px; letter-spacing: -0.042em; }
+  .hero-sub-grid { grid-template-columns: 1fr; gap: 16px; }
+  .hero-desc { font-size: 14px; line-height: 1.5; padding: 2px 0; max-width: 100%; }
+  .hero-cta-block { width: 100%; gap: 10px; }
+  .hero-btns { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .hero-btns .btn-solid, .hero-btns .btn-line, .hero-btns .btn-vermilion {
+    width: 100%; padding: 11px 10px; font-size: 12.5px; min-height: 44px;
+  }
+  .cli-strip { width: 100%; max-width: 100%; justify-content: space-between; overflow-x: auto; }
+  .cli-strip code { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hero-bottom-bar { margin: 0 -16px; grid-template-columns: repeat(2, 1fr); }
+  .hb-cell { padding: 12px 14px; flex-direction: column; gap: 2px; border-bottom: 1px solid var(--line); }
+  .hb-cell:nth-child(2n) { border-right: none; }
+  .hb-v { font-size: 14px; }
+
+  /* Studio Dropzone, Inputs & Results */
+  .studio-drop { flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; }
+  .sd-text { font-size: 13.5px; line-height: 1.4; width: 100%; }
+  .sd-meta { font-size: 10.5px; line-height: 1.4; }
+  .studio-bar-actions { padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
+  .studio-bar-actions button { flex: 1 1 130px; min-height: 42px; }
+  .studio-gh-bar, .studio-acct-bar {
+    flex-direction: column; align-items: stretch; gap: 8px; padding: 14px 16px;
+  }
+  .studio-gh-bar .sgh-label, .studio-acct-bar .sgh-label { min-width: 0; width: auto; }
+  .studio-gh-bar .sgh-input { width: 100%; min-width: 0; font-size: 16px; padding: 10px 12px; }
+  .studio-gh-bar button, .studio-acct-bar button { width: 100%; min-height: 42px; }
+  .studio-opts { padding: 12px 16px; gap: 6px; }
+  .opt-chip { font-size: 10.5px; padding: 6px 8px; }
+  .status-msg { padding: 10px 14px; font-size: 11px; word-break: break-word; }
+  .text-input, input[type="text"], input[type="url"], input[type="email"] {
+    min-width: 0; width: 100%; max-width: 100%; font-size: 16px;
+  }
+  .tabs { padding: 0 12px; gap: 4px; -webkit-overflow-scrolling: touch; }
+  .tab { white-space: nowrap; flex-shrink: 0; padding: 10px 12px; font-size: 12px; }
+  .res-score-cell, .res-kpi { padding: 16px; }
+  .wfp-bar { padding: 10px 12px; }
+  .sv-body { grid-template-columns: 1fr; height: auto; }
+  .sv-code, .diff-body, .finding-match, .ai-fix-code, pre {
+    max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  }
+
+  /* General Sections, Pricing & Spacing */
+  section, .sec, .arch-sticky, .beam-sticky { padding-top: 44px; padding-bottom: 44px; }
+  .studio-head { margin-bottom: 20px; }
+  h2, .sec-title { font-size: clamp(26px, 7.5vw, 34px); line-height: 1.1; }
+  .pt-col { padding: 22px 18px; }
+  .billing-toggle { max-width: 100%; flex-wrap: wrap; justify-content: center; }
+}
+
+@media (max-width: 420px) {
+  .brand-ver { display: none; }
+}
