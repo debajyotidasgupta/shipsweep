@@ -719,6 +719,10 @@ await test('First-party daily metrics: DAU dedup, bot filter, disk persistence, 
       headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36' },
     });
     assert.equal(home1.status, 200);
+    const home1Cookies = typeof home1.headers.getSetCookie === 'function'
+      ? home1.headers.getSetCookie().join('; ')
+      : String(home1.headers.get('set-cookie') || '');
+    assert.ok(home1Cookies.includes('ss_src=x'), 'Expected ss_src=x first-touch cookie on UTM landing');
     const home1Csp = home1.headers.get('content-security-policy') || '';
     assert.ok(home1Csp.includes('https://www.googletagmanager.com'), 'CSP must include googletagmanager');
     const home1Html = await home1.text();
@@ -751,7 +755,11 @@ await test('First-party daily metrics: DAU dedup, bot filter, disk persistence, 
       headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36' },
     });
     assert.equal(sl.status, 302);
-    const sc = await fetch(`${base}/api/scan/sample`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const sc = await fetch(`${base}/api/scan/sample`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: 'ss_src=reddit' },
+      body: '{}',
+    });
     assert.equal(sc.status, 200);
 
     // /admin/metrics?key=... sets cookie and redirects cleanly
@@ -772,6 +780,8 @@ await test('First-party daily metrics: DAU dedup, bot filter, disk persistence, 
     assert.equal(m.today.scansTotal, 1, 'Expected 1 scan event');
     assert.ok(m.today.topSources.some((s) => s.name === 'x'), 'Expected x source');
     assert.ok(m.today.topSources.some((s) => s.name === 'reddit'), 'Expected reddit source');
+    assert.ok(m.today.scansBySource.some((s) => s.name === 'reddit' && s.count === 1), 'Expected reddit scan attribution');
+    assert.ok(m.window.scansBySource.some((s) => s.name === 'reddit' && s.count === 1), 'Expected reddit scan attribution in window');
 
     const csvRes = await fetch(`${base}/api/admin/metrics.csv?days=7`, { headers: { 'x-admin-key': adminKey } });
     assert.equal(csvRes.status, 200);
@@ -789,6 +799,7 @@ await test('First-party daily metrics: DAU dedup, bot filter, disk persistence, 
     const m2 = await (await fetch(`${base}/api/admin/metrics?days=7`, { headers: { Authorization: `Bearer ${adminKey}` } })).json();
     assert.equal(m2.today.dau, 2, 'DAU must persist across restart');
     assert.equal(m2.today.pageviews, 3, 'Pageviews must persist across restart');
+    assert.ok(m2.today.scansBySource.some((s) => s.name === 'reddit' && s.count === 1), 'Scan attribution must persist across restart');
 
     const noGa = await fetch(`${base}/`, { headers: { 'User-Agent': 'curl/8.4.0' } });
     const noGaHtml = await noGa.text();

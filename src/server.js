@@ -64,6 +64,7 @@ import {
   flushMetricsSync,
   formatMetricsCsv,
   getMetricsSummary,
+  isBotRequest,
   recordEvent,
   recordPageView,
 } from './metrics.js';
@@ -549,7 +550,17 @@ function sendCompressedPublicFile(fileName, contentType = 'text/html; charset=ut
     try {
       let content = fs.readFileSync(fullPath, 'utf8');
       if (trackPageView) {
-        recordPageView(req, req.path || '/');
+        const pv = recordPageView(req, req.path || '/');
+        if (pv && pv.counted && pv.source) {
+          const existingSrc = getCookieValue(req, 'ss_src').trim().toLowerCase();
+          if (!existingSrc || (existingSrc === 'direct' && pv.source !== 'direct')) {
+            const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+            res.append(
+              'Set-Cookie',
+              `ss_src=${encodeURIComponent(pv.source)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${isHttps ? '; Secure' : ''}`
+            );
+          }
+        }
       }
       if (isHtml && fileName !== 'admin-metrics.html') {
         content = injectGa4Snippet(content, getGa4Id());
@@ -580,7 +591,15 @@ const HEYCATCH_PLATFORMS = {
 app.get(/^\/([a-z0-9])$/, (req, res) => {
   const ch = req.params[0];
   const platform = HEYCATCH_PLATFORMS[ch];
-  recordEvent(req, 'shortlink', platform || ch);
+  const srcVal = platform || ch;
+  recordEvent(req, 'shortlink', srcVal);
+  if (!isBotRequest(req)) {
+    const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+    res.append(
+      'Set-Cookie',
+      `ss_src=${encodeURIComponent(srcVal)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${isHttps ? '; Secure' : ''}`
+    );
+  }
   const destination = platform
     ? `/?utm_source=${platform}&utm_campaign=heycatch&utm_content=${ch}`
     : `/?utm_campaign=heycatch&utm_content=${ch}`;

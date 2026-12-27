@@ -252,6 +252,23 @@
       </div>
     </section>
 
+    <section class="grid-2" style="margin-top:20px;">
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-head">
+          <div class="card-title" id="scansBySourceTitle">Scans by Source (30D)</div>
+          <span class="badge" id="realScansBadge">First-Touch Cookie</span>
+        </div>
+        <div class="bar-list" id="scansBySourceList"></div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-head">
+          <div class="card-title" id="checkoutsBySourceTitle">Checkouts by Source (30D)</div>
+          <span class="badge">First-Touch Cookie</span>
+        </div>
+        <div class="bar-list" id="checkoutsBySourceList"></div>
+      </div>
+    </section>
+
     <section class="card" style="margin-top:20px;">
       <div class="card-head">
         <div class="card-title">Daily Breakdown (UTC)</div>
@@ -394,6 +411,8 @@
       document.getElementById('csvBtn').href = `/api/admin/metrics.csv?days=${days}`;
       document.getElementById('sourcesTitle').textContent = `Traffic Sources (${days}D)`;
       document.getElementById('pagesTitle').textContent = `Top Pages (${days}D)`;
+      document.getElementById('scansBySourceTitle').textContent = `Scans by Source (${days}D)`;
+      document.getElementById('checkoutsBySourceTitle').textContent = `Checkouts by Source (${days}D)`;
 
       const res = await fetch(`/api/admin/metrics?days=${days}`, { cache: 'no-store' });
       if (res.status === 401) {
@@ -430,6 +449,12 @@
       renderChart(data.daily);
       renderBarList(document.getElementById('sourcesList'), data.window.topSources, '#3730a3');
       renderBarList(document.getElementById('pagesList'), data.window.topPages, '#0b0d21');
+      const realScans = data.window.realScansBySource || [];
+      document.getElementById('realScansBadge').textContent = realScans.length
+        ? `Real: ${realScans.slice(0, 3).map((x) => `${x.name} (${x.count})`).join(', ')}`
+        : 'First-Touch Cookie';
+      renderBarList(document.getElementById('scansBySourceList'), data.window.scansBySource, '#0d9488');
+      renderBarList(document.getElementById('checkoutsBySourceList'), data.window.checkoutsBySource, '#e63e26');
 
       const tbody = document.getElementById('dailyBody');
       tbody.innerHTML = [...data.daily].reverse().map((r) => `

@@ -51,6 +51,9 @@ function emptyDay() {
     botHits: 0,
     pages: {},
     sources: {},
+    scansBySource: {},
+    realScansBySource: {},
+    checkoutsBySource: {},
     events: emptyEvents(),
   };
 }
@@ -136,6 +139,9 @@ function ensureDay(dateStr) {
   if (!Array.isArray(day.visitorHashes)) day.visitorHashes = [];
   if (!day.pages || typeof day.pages !== 'object') day.pages = {};
   if (!day.sources || typeof day.sources !== 'object') day.sources = {};
+  if (!day.scansBySource || typeof day.scansBySource !== 'object') day.scansBySource = {};
+  if (!day.realScansBySource || typeof day.realScansBySource !== 'object') day.realScansBySource = {};
+  if (!day.checkoutsBySource || typeof day.checkoutsBySource !== 'object') day.checkoutsBySource = {};
   if (!day.events || typeof day.events !== 'object') day.events = emptyEvents();
   return day;
 }
@@ -205,6 +211,23 @@ function visitorHash(dateStr, req) {
     .slice(0, 16);
 }
 
+function getSourceCookie(req) {
+  const raw = String(req?.headers?.cookie || '');
+  const m = raw.match(/(?:^|;\s*)ss_src=([^;]+)/);
+  if (!m) return '';
+  try {
+    return decodeURIComponent(m[1]).trim().toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 48);
+  } catch {
+    return '';
+  }
+}
+
+function resolveEventSource(req) {
+  const fromCookie = getSourceCookie(req);
+  if (fromCookie) return fromCookie;
+  return extractTrafficSource(req);
+}
+
 export function extractTrafficSource(req) {
   const utm = String(req?.query?.utm_source || '').trim().toLowerCase();
   if (utm) {
@@ -259,10 +282,11 @@ export function recordPageView(req, routePath = '/') {
     day.visitorHashes.push(hash);
   }
   const cleanRoute = String(routePath || '/').split('?')[0].slice(0, 64) || '/';
+  const source = extractTrafficSource(req);
   incMap(day.pages, cleanRoute);
-  incMap(day.sources, extractTrafficSource(req));
+  incMap(day.sources, source);
   scheduleFlush();
-  return { counted: true, bot: false };
+  return { counted: true, bot: false, source };
 }
 
 export function recordEvent(req, eventType, detail = '') {
@@ -287,12 +311,19 @@ export function recordEvent(req, eventType, detail = '') {
     else if (detail === 'zip') ev.scansZip = Number(ev.scansZip || 0) + 1;
     else if (detail === 'github') ev.scansGithub = Number(ev.scansGithub || 0) + 1;
     else if (detail === 'url') ev.scansUrl = Number(ev.scansUrl || 0) + 1;
+    const src = resolveEventSource(req);
+    incMap(day.scansBySource, src);
+    if (detail === 'zip' || detail === 'github' || detail === 'url') {
+      incMap(day.realScansBySource, src);
+    }
     scheduleFlush();
     return;
   }
 
   if (eventType === 'checkout') {
     ev.checkoutsStarted = Number(ev.checkoutsStarted || 0) + 1;
+    const src = resolveEventSource(req);
+    incMap(day.checkoutsBySource, src);
     scheduleFlush();
     return;
   }
@@ -340,6 +371,9 @@ function summarizeSingleDay(dateStr, raw) {
     topSource: sources.length ? sources[0].name : '-',
     sources,
     pages,
+    scansBySource: topEntries(day.scansBySource, 10),
+    realScansBySource: topEntries(day.realScansBySource, 10),
+    checkoutsBySource: topEntries(day.checkoutsBySource, 10),
   };
 }
 
@@ -364,6 +398,9 @@ function aggregateWindow(daysList, rawDays) {
   let shortLinkClicks = 0;
   const mergedSources = {};
   const mergedPages = {};
+  const mergedScansBySource = {};
+  const mergedRealScansBySource = {};
+  const mergedCheckoutsBySource = {};
 
   for (const dateStr of daysList) {
     const raw = rawDays[dateStr];
@@ -383,6 +420,15 @@ function aggregateWindow(daysList, rawDays) {
     for (const [k, v] of Object.entries(raw.pages || {})) {
       mergedPages[k] = Number(mergedPages[k] || 0) + Number(v || 0);
     }
+    for (const [k, v] of Object.entries(raw.scansBySource || {})) {
+      mergedScansBySource[k] = Number(mergedScansBySource[k] || 0) + Number(v || 0);
+    }
+    for (const [k, v] of Object.entries(raw.realScansBySource || {})) {
+      mergedRealScansBySource[k] = Number(mergedRealScansBySource[k] || 0) + Number(v || 0);
+    }
+    for (const [k, v] of Object.entries(raw.checkoutsBySource || {})) {
+      mergedCheckoutsBySource[k] = Number(mergedCheckoutsBySource[k] || 0) + Number(v || 0);
+    }
   }
 
   return {
@@ -398,6 +444,9 @@ function aggregateWindow(daysList, rawDays) {
     shortLinkClicks,
     topSources: topEntries(mergedSources, 12),
     topPages: topEntries(mergedPages, 12),
+    scansBySource: topEntries(mergedScansBySource, 12),
+    realScansBySource: topEntries(mergedRealScansBySource, 12),
+    checkoutsBySource: topEntries(mergedCheckoutsBySource, 12),
   };
 }
 
