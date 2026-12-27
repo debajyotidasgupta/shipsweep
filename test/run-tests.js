@@ -723,10 +723,11 @@ await test('First-party daily metrics: DAU dedup, bot filter, disk persistence, 
     assert.ok(home1Csp.includes('https://www.googletagmanager.com'), 'CSP must include googletagmanager');
     const home1Html = await home1.text();
     assert.ok(home1Html.includes('https://www.googletagmanager.com/gtm.js?id=GTM-K7CVS5ZD'), 'HTML must include GTM-K7CVS5ZD');
+    assert.ok(home1Html.includes('https://www.googletagmanager.com/gtm.js?id=GTM-5KRFG4RZ'), 'HTML must include GTM-5KRFG4RZ');
     assert.equal(
       (home1Html.match(/googletagmanager\.com\//g) || []).length,
-      1,
-      'Must have exactly 1 Google tag even when GA4_MEASUREMENT_ID is set'
+      2,
+      'Must have exactly 2 GTM containers (GTM-K7CVS5ZD + GTM-5KRFG4RZ) even when GA4_MEASUREMENT_ID is set'
     );
 
     // Same IP + UA -> same DAU, incremented pageview

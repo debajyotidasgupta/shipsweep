@@ -756,6 +756,11 @@ function trackXSignUpConversion(user) {
   if (emailAddress) payload.email_address = emailAddress;
 
   window.twq('event', 'tw-rocza-roe7x', payload);
+  if (typeof window.gtag === 'function') {
+    const sg = { method: 'clerk' };
+    if (emailAddress) sg.user_data = { email_address: emailAddress };
+    window.gtag('event', 'sign_up', sg);
+  }
 
   try {
     const raw = localStorage.getItem(X_SIGNUP_SENT_KEY);
@@ -1067,7 +1072,17 @@ async function startSubscriptionCheckout({ plan, interval, scanId = '', buttonEl
     buttonEl.textContent = 'Opening Checkout…';
   }
   try {
-    hcTrack('checkout_started', { plan, interval: interval || state.billingInterval });
+    const coInterval = interval || state.billingInterval;
+    const coVal = typeof PLAN_PRICING !== 'undefined' ? PLAN_PRICING?.[plan]?.[coInterval] : undefined;
+    hcTrack('checkout_started', { plan, interval: coInterval });
+    if (typeof window.gtag === 'function') {
+      const bc = {
+        currency: 'USD',
+        items: [{ item_id: `${plan}_${coInterval}`, item_name: `ShipSweep ${plan}`, item_category: 'Subscription', quantity: 1 }],
+      };
+      if (typeof coVal === 'number') bc.value = coVal;
+      window.gtag('event', 'begin_checkout', bc);
+    }
     const endpoint = scanId ? `/api/scan/${encodeURIComponent(scanId)}/checkout` : '/api/checkout';
     const res = await fetch(endpoint, {
       method: 'POST',
@@ -1997,6 +2012,30 @@ function trackXPurchaseConversion({ plan, interval, conversionId, email } = {}) 
     value: priceUsd,
     currency: 'USD',
   });
+
+  if (typeof window.gtag === 'function') {
+    const emailAddr =
+      String(email || '').trim() ||
+      state.clerkUser?.primaryEmailAddress?.emailAddress ||
+      state.clerkUser?.emailAddresses?.[0]?.emailAddress ||
+      '';
+    const gtagPayload = {
+      transaction_id: convId,
+      value: priceUsd,
+      currency: 'USD',
+      items: [
+        {
+          item_id: `${planId}_${billingInterval}`,
+          item_name: `ShipSweep ${meta.name} (${billingInterval === 'monthly' ? 'Monthly' : 'Annual'})`,
+          item_category: 'Subscription',
+          price: priceUsd,
+          quantity: 1,
+        },
+      ],
+    };
+    if (emailAddr) gtagPayload.user_data = { email_address: emailAddr };
+    window.gtag('event', 'purchase', gtagPayload);
+  }
 
   if (typeof window.twq !== 'function') return false;
   const emailAddress =
